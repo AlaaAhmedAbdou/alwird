@@ -444,6 +444,17 @@
           <h2>تطوّر أدائي — آخر ٧ أيام</h2>
           <div id="trendChart"></div>
         </div>
+        <div class="card">
+          <h2>📿 إحصائيات الذكر العددي</h2>
+          <div class="rowflex">
+            <label>المقارنة:</label>
+            <select id="dhikrPeriod" style="width:auto">
+              <option value="daily">يومية</option><option value="monthly">شهرية</option><option value="yearly">سنوية</option>
+            </select>
+          </div>
+          <div style="height:.6rem"></div>
+          <div id="dhikrStats"></div>
+        </div>
       </section>
 
       <!-- ===== Personal agenda ===== -->
@@ -634,7 +645,7 @@
       quran:{read:0, readTarget:5, mem:0, memTarget:5, rev:0, revTarget:5},
       custom:[], weeklyDone:{}, monthlyDone:{},
       notifs:[], notifSettings:{channel:"none", cats:{prayers:true, dhikr:true, deeds:true, agenda:true}},
-      finishedDays:[]
+      finishedDays:[], dhikrLog:{}
     };
     NIGHT_NAMES.forEach(n => state.night.nameCounts[n] = 0);
     PRAYERS.forEach(p => state.prayers[p.id] = {done:false, mode:"جماعة", ontime:"في وقتها", sunnahDone:{}, khatam:false});
@@ -737,11 +748,12 @@
         agenda:state.agenda, prayers:state.prayers, nawafil:state.nawafil, wird:state.wird,
         counters:state.counters, night:state.night, quran:state.quran, custom:state.custom,
         weeklyDone:state.weeklyDone, monthlyDone:state.monthlyDone,
-        notifs:state.notifs.slice(0, 30), notifSettings:state.notifSettings, finishedDays:state.finishedDays };
+        notifs:state.notifs.slice(0, 30), notifSettings:state.notifSettings, finishedDays:state.finishedDays, dhikrLog:state.dhikrLog };
     }
     function saveData(){
       if(!storageOK){ setSaveStatus(); return; }
       if(!state.user || !state.userId){ setSaveStatus(); return; }
+      try{ logDhikr(); }catch(e){}
       try{
         localStorage.setItem(currentStorageKey(), JSON.stringify(snapshot()));
       }catch(e){
@@ -777,6 +789,7 @@
     }
     function applySnapshot(s){
       if(!s || typeof s !== "object") return false;
+      state.dhikrLog = (s.dhikrLog && typeof s.dhikrLog === "object" && !Array.isArray(s.dhikrLog)) ? s.dhikrLog : {};
       if(s.user && s.user.name) state.user = {name:String(s.user.name), id:state.userId || s.user.id || null};
       if(typeof s.points === "number") state.points = s.points;
       ["images", "formulas", "notifSettings"].forEach(k => { if(s[k] && typeof s[k] === "object") Object.assign(state[k], s[k]); });
@@ -817,6 +830,7 @@
           const pct = progressParts().pct;
           if(pct > 0 && !state.finishedDays.some(d => d.key === m.day)) state.finishedDays.push({date:m.day, key:m.day, pct});
         }catch(e){}
+        try{ logDhikr(m.day); }catch(e){}
         resetDaily();
       }
       if(m.week && m.week !== weekKey()) resetWeekly();
@@ -853,6 +867,7 @@
       state.notifs = [];
       state.notifSettings = {channel:"none", cats:{prayers:true, dhikr:true, deeds:true, agenda:true}};
       state.finishedDays = [];
+      state.dhikrLog = {};
       state._loadedDay = dayKey();
     }
 
@@ -1336,10 +1351,12 @@
       PRAYERS.forEach(p => { const st = state.prayers[p.id]; total += 1 + p.sunnah.length + 1; if(st.done) done++; p.sunnah.forEach((_, i) => { if(st.sunnahDone[i]) done++; }); if(st.khatam) done++; });
       NAWAFIL.forEach(([id]) => { total++; if(state.nawafil[id]) done++; });
       total += 2; if(state.wird.morning) done++; if(state.wird.evening) done++;
-      state.counters.forEach(c => { total++; if(c.count >= c.target) done++; });
-      total++; if(state.night.today >= state.night.target) done++;
+      /* العناصر العددية بتحسب تقدمها الجزئي: كل عنصر = min(العدد ÷ الهدف، ١) */
+      const part = (n, t) => Math.min(1, Math.max(0, Number(n) || 0) / Math.max(1, Number(t) || 1));
+      state.counters.forEach(c => { total++; done += part(c.count, c.target); });
+      total++; done += part(state.night.today, state.night.target);
       const q = state.quran; total += 3;
-      if(q.read >= q.readTarget) done++; if(q.mem >= q.memTarget) done++; if(q.rev >= q.revTarget) done++;
+      done += part(q.read, q.readTarget) + part(q.mem, q.memTarget) + part(q.rev, q.revTarget);
       state.custom.filter(d => d.period === "daily").forEach(d => { total++; if(d.type === "check" ? d.done : d.count >= d.target) done++; });
       return {total, done, pct: total ? Math.round(done / total * 100) : 0};
     }
@@ -1354,7 +1371,7 @@
       const {pct, done, total} = progressParts();
       $("#matrixPct").textContent = matrixPctCalc() + "%";
       $("#dayPct").textContent = pct + "%"; $("#dayBar").style.width = pct + "%";
-      $("#daySummary").textContent = `أنجزت ${fmt(done)} من ${fmt(total)} عنصرًا اليوم — نقاطك الحالية: ${fmt(state.points)} نقطة.`;
+      $("#daySummary").textContent = `أنجزت ${fmt(Math.round(done * 10) / 10)} من ${fmt(total)} عنصرًا اليوم — نقاطك الحالية: ${fmt(state.points)} نقطة.`;
       renderReports();
       saveData();
     }
@@ -1367,6 +1384,7 @@
     });
     function renderReports(){
       if(!state.user) return;
+      try{ logDhikr(); renderDhikrStats(); }catch(e){}
       const period = $("#reportPeriod").value;
       const cats = [
         ["الصلوات والسنن والختم", matrixPctCalc()],
@@ -1385,6 +1403,89 @@
       </svg>`;
     }
     $("#reportPeriod").addEventListener("change", renderReports);
+
+    /* ---------- إحصائيات الذكر العددي: يومي / شهري / سنوي ----------
+       بيتسجل لكل يوم عدد الاستغفار والصلاة على النبي والذكر الليلي في state.dhikrLog
+       (مفتاح اليوم → الأعداد). التسجيل بيبدأ من أول يوم اتفتح فيه التطبيق بهذا الإصدار. */
+    const DHIKR_SERIES = [["istighfar", "الاستغفار"], ["salat", "الصلاة على النبي ﷺ"], ["night", "الذكر الليلي (أسماء الله)"]];
+    function logDhikr(day){
+      if(!state.dhikrLog || typeof state.dhikrLog !== "object") state.dhikrLog = {};
+      day = day || state._loadedDay || dayKey();
+      const e = {night: Number(state.night.today) || 0};
+      state.counters.forEach(c => { e[c.id] = Number(c.count) || 0; });
+      state.dhikrLog[day] = e;
+    }
+    function dkParse(k){ const p = k.split("-"); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+    function dkDaysBetween(a, b){ return Math.round((dkParse(b) - dkParse(a)) / 86400000); }
+    function dkSum(prefix, id){
+      let t = 0; const L = state.dhikrLog || {};
+      Object.keys(L).forEach(k => { if(k.indexOf(prefix) === 0) t += Number(L[k][id]) || 0; });
+      return t;
+    }
+    function dkDay(k, id){ const e = (state.dhikrLog || {})[k]; return e ? (Number(e[id]) || 0) : 0; }
+    function dkAddDays(k, n){ const d = dkParse(k); d.setDate(d.getDate() + n); return dayKey(d); }
+    function dkMonthKey(y, m){ const d = new Date(y, m, 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+    function dkDelta(cur, prev){
+      if(!prev) return "";
+      const p = Math.round((cur - prev) / prev * 100);
+      if(p === 0) return ' <span class="hint">(نفس المستوى)</span>';
+      return ` <span style="color:${p > 0 ? "var(--green2)" : "var(--danger)"};font-size:.85rem" dir="ltr">${p > 0 ? "▲" : "▼"} ${fmt(Math.abs(p))}%</span>`;
+    }
+    function dkRows(rows){
+      return rows.map(r => `<div class="rowflex" style="justify-content:space-between;padding:.28rem 0;border-bottom:1px dashed var(--line)"><span>${r[0]}</span><b>${r[1]}${r[2] || ""}</b></div>`).join("");
+    }
+    function dkBars(items){
+      const mx = Math.max(1, ...items.map(i => i[1]));
+      return `<div style="margin-top:.55rem">` + items.map(i => `<div style="margin-bottom:.4rem"><div class="rowflex" style="justify-content:space-between;font-size:.85rem"><span>${i[0]}</span><b>${fmt(i[1])}</b></div><div class="progress" style="height:8px"><i style="width:${Math.round(i[1] / mx * 100)}%"></i></div></div>`).join("") + `</div>`;
+    }
+    function renderDhikrStats(){
+      const box = $("#dhikrStats");
+      if(!box || !state.user) return;
+      const L = state.dhikrLog || {};
+      const keys = Object.keys(L).sort();
+      if(!keys.length){ box.innerHTML = '<p class="hint">لسه مفيش تسجيلات — هتظهر هنا أول ما تعد أي ذكر.</p>'; return; }
+      const start = keys[0], today = dayKey(), period = $("#dhikrPeriod").value;
+      const y = new Date().getFullYear(), mo = new Date().getMonth();
+      const curM = dkMonthKey(y, mo), prevM = dkMonthKey(y, mo - 1), curY = String(y), prevY = String(y - 1);
+      const monthStart = curM + "-01";
+      const daysM = dkDaysBetween(start > monthStart ? start : monthStart, today) + 1;
+      const yearStart = curY + "-01-01";
+      const daysY = dkDaysBetween(start > yearStart ? start : yearStart, today) + 1;
+      const startMonth = start.slice(0, 7);
+      const monthsY = (mo - (startMonth.slice(0, 4) === curY ? Number(startMonth.slice(5)) - 1 : 0)) + 1;
+      const prevMEnd = dkAddDays(monthStart, -1);
+      const hasPrevM = start <= prevMEnd, hasPrevY = start.slice(0, 4) <= prevY;
+      const mName = i => new Date(y, i, 1).toLocaleDateString("ar-EG", {month:"long"});
+      const avg = (t, n) => Math.round(t / Math.max(1, n));
+      const dash = "—";
+      const sinceTxt = new Date(dkParse(start)).toLocaleDateString("ar-EG", {day:"numeric", month:"long", year:"numeric"});
+      box.innerHTML = `<p class="hint">التسجيل شغال من ${sinceTxt}. الأيام قبلها مكانتش بتتسجل، فالمتوسطات بتتحسب من أول يوم تسجيل.</p>` + DHIKR_SERIES.map(([id, label]) => {
+        let body = "";
+        if(period === "daily"){
+          const t = dkDay(today, id), yd = dkDay(dkAddDays(today, -1), id), hasY = start <= dkAddDays(today, -1);
+          const mTot = dkSum(curM, id);
+          const bars = [];
+          for(let i = 6; i >= 0; i--){ const k = dkAddDays(today, -i); if(k < start) continue; bars.push([i === 0 ? "اليوم" : dkParse(k).toLocaleDateString("ar-EG", {weekday:"long"}), dkDay(k, id)]); }
+          body = dkRows([["النهارده", fmt(t), hasY ? dkDelta(t, yd) : ""], ["امبارح", hasY ? fmt(yd) : dash], ["متوسطك اليومي هذا الشهر", fmt(avg(mTot, daysM))]]) + dkBars(bars);
+        } else if(period === "monthly"){
+          const mTot = dkSum(curM, id), pTot = dkSum(prevM, id);
+          const avgNow = avg(mTot, daysM), pDays = Number(prevMEnd.slice(8));
+          const pStartDays = start > prevM + "-01" ? dkDaysBetween(start, prevMEnd) + 1 : pDays;
+          const avgPrev = avg(pTot, pStartDays);
+          const yTot = dkSum(curY, id);
+          const bars = [];
+          for(let i = 5; i >= 0; i--){ const mk = dkMonthKey(y, mo - i); if(mk < startMonth) continue; bars.push([new Date(y, mo - i, 1).toLocaleDateString("ar-EG", {month:"long"}), dkSum(mk, id)]); }
+          body = dkRows([["هذا الشهر (لحد دلوقتي)", fmt(mTot)], ["الشهر الماضي", hasPrevM ? fmt(pTot) : dash], ["متوسطك اليومي هذا الشهر", fmt(avgNow), hasPrevM ? dkDelta(avgNow, avgPrev) : ""], ["متوسطك الشهري", fmt(avg(yTot, monthsY))]]) + dkBars(bars) + (hasPrevM ? '<p class="hint" style="font-size:.78rem">النسبة بتقارن متوسطك اليومي بمتوسط الشهر الماضي.</p>' : "");
+        } else {
+          const yTot = dkSum(curY, id), pTot = dkSum(prevY, id);
+          const bars = [];
+          for(let i = 0; i <= mo; i++){ const mk = dkMonthKey(y, i); if(mk < startMonth) continue; bars.push([mName(i), dkSum(mk, id)]); }
+          body = dkRows([["هذه السنة (لحد دلوقتي)", fmt(yTot)], ["السنة الماضية", hasPrevY ? fmt(pTot) : dash], ["متوسطك الشهري", fmt(avg(yTot, monthsY))], ["متوسطك اليومي", fmt(avg(yTot, daysY))]]) + dkBars(bars);
+        }
+        return `<div style="margin-bottom:1rem"><div style="font-weight:700;margin-bottom:.2rem">${label}</div>${body}</div>`;
+      }).join("");
+    }
+    $("#dhikrPeriod").addEventListener("change", renderDhikrStats);
 
     /* ---------- personal agenda ---------- */
     function renderAgenda(){
@@ -1679,6 +1780,7 @@
           if(pct > 0 && !state.finishedDays.some(d => d.key === state._loadedDay)) state.finishedDays.push({date:state._loadedDay, key:state._loadedDay, pct});
         }catch(e){}
         const yest = new Date(Date.now() - 86400000);
+        try{ logDhikr(state._loadedDay); }catch(e){}
         resetDaily();
         if(weekKey() !== weekKey(yest)) resetWeekly();
         if(monthKey() !== dayKey(yest).slice(0, 7)) resetMonthly();
