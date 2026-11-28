@@ -643,15 +643,17 @@
     const WEEKLY_DEFAULTS = [
       {id:"kahf", name:"سورة الكهف", note:"يوم الجمعة"},
       {id:"silah", name:"صلة الرحم", note:"اتصال أو زيارة"},
-      {id:"sadaqaW", name:"صدقة الأسبوع", note:"ولو بالقليل"}
+      {id:"sadaqaW", name:"صدقة الأسبوع", note:"ولو بالقليل"},
+      {id:"hadra", name:"الحضرة الخليلية", note:"هل تم حضورها؟"}
     ];
     const MONTHLY_DEFAULTS = [
       {id:"khatma", name:"ختمة قراءة القرآن", note:"إتمام ختمة هذا الشهر", type:"count", target:30, unit:"جزء"},
       {id:"ayam", name:"صيام الأيام البيض", note:"١٣ و١٤ و١٥ من الشهر الهجري"},
-      {id:"sadaqaM", name:"صدقة الشهر", note:"ولو بالقليل"}
+      {id:"sadaqaM", name:"صدقة الشهر", note:"ولو بالقليل"},
+      {id:"ahl", name:"زيارة آل البيت", note:"هل تمت الزيارة؟"}
     ];
     WEEKLY_DEFAULTS.forEach(d => state.weeklyDone[d.id] = false);
-    state.monthlyDone = {khatma:0, ayam:false, sadaqaM:false};
+    state.monthlyDone = {khatma:0, ayam:false, sadaqaM:false, ahl:false};
 
     /* ---------- حفظ البيانات على الموبايل (تخزين محلي دائم على الجهاز) ---------- */
     const STORAGE_KEY = "alwird_khalili_phone_v1";
@@ -770,7 +772,7 @@
       state.custom.forEach(d => { if(d.period === "weekly"){ d.done = false; d.count = 0; } });
     }
     function resetMonthly(){
-      state.monthlyDone = {khatma:0, ayam:false, sadaqaM:false};
+      state.monthlyDone = {khatma:0, ayam:false, sadaqaM:false, ahl:false};
       state.custom.forEach(d => { if(d.period === "monthly"){ d.done = false; d.count = 0; } });
     }
     function applySnapshot(s){
@@ -847,7 +849,7 @@
       state.quran = {read:0, readTarget:5, mem:0, memTarget:5, rev:0, revTarget:5};
       state.custom = [];
       WEEKLY_DEFAULTS.forEach(d => { state.weeklyDone[d.id] = false; });
-      state.monthlyDone = {khatma:0, ayam:false, sadaqaM:false};
+      state.monthlyDone = {khatma:0, ayam:false, sadaqaM:false, ahl:false};
       state.notifs = [];
       state.notifSettings = {channel:"none", cats:{prayers:true, dhikr:true, deeds:true, agenda:true}};
       state.finishedDays = [];
@@ -1312,10 +1314,10 @@
       }).join("");
       html += state.custom.filter(d => d.period === "monthly").map(deedCard).join("");
       $("#monthlyList").innerHTML = html;
-      const checks = [m.khatma >= 30, m.ayam, m.sadaqaM].filter(Boolean).length;
+      const checks = [m.khatma >= 30, m.ayam, m.sadaqaM, m.ahl].filter(Boolean).length;
       const customs = state.custom.filter(d => d.period === "monthly");
       const cDone = customs.filter(d => d.type === "check" ? d.done : d.count >= d.target).length;
-      const total = 3 + customs.length, done = checks + cDone;
+      const total = 4 + customs.length, done = checks + cDone;
       const pct = total ? Math.round(done / total * 100) : 0;
       $("#monthPct").textContent = pct + "%"; $("#monthBar").style.width = pct + "%";
     }
