@@ -151,7 +151,25 @@
       .spacer{flex:1}
       nav.tabs{position:fixed;bottom:0;right:0;left:0;z-index:50;background:var(--surface);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 18px rgba(0,0,0,.08)}
       nav.tabs button{flex:1 1 0;min-width:0;padding:.5rem .1rem .6rem;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.78rem;font-weight:700;color:var(--muted);border-top:3px solid transparent;min-height:3.8rem}
-      nav.tabs button .ic{font-size:1.3rem;line-height:1.2}
+      .app-icon{display:inline-block;position:relative;width:1.05rem;height:1.05rem;flex:none;color:inherit;box-sizing:border-box}
+      .app-icon::before,.app-icon::after{position:absolute;box-sizing:border-box}
+      .ic-daily{border-radius:50%;box-shadow:inset .28rem -.18rem 0 currentColor;transform:rotate(-18deg)}
+      .ic-weekly,.ic-monthly{border:2px solid currentColor;border-radius:3px}
+      .ic-weekly::before,.ic-monthly::before{content:"";inset:.17rem 0 auto;border-top:2px solid currentColor}
+      .ic-monthly::after{content:"";inset:.43rem .18rem auto;border-top:2px dotted currentColor}
+      .ic-reports{border-inline-start:2px solid currentColor;border-bottom:2px solid currentColor}
+      .ic-reports::before{content:"";inset:auto .1rem .12rem auto;width:.15rem;height:.58rem;background:currentColor;box-shadow:-.25rem .16rem 0 currentColor,-.5rem .32rem 0 currentColor}
+      .ic-agenda,.ic-msg{border:2px solid currentColor;border-radius:3px}
+      .ic-agenda::before,.ic-msg::before{content:"";inset:.2rem .13rem auto;border-top:2px solid currentColor;box-shadow:0 .25rem 0 currentColor}
+      .ic-settings{border:2px solid currentColor;border-radius:50%}
+      .ic-settings::before{content:"";inset:.2rem;border:2px solid currentColor;border-radius:50%}
+      .ic-bell{width:.85rem;height:.77rem;border:2px solid currentColor;border-top-left-radius:50%;border-top-right-radius:50%;margin-bottom:.16rem}
+      .ic-bell::after{content:"";inset:auto .2rem -.27rem;height:.14rem;background:currentColor;border-radius:2px}
+      .ic-quests{border:2px solid currentColor;border-radius:50%}
+      .ic-quests::before{content:"";inset:.2rem;border:2px solid currentColor;border-radius:50%}
+      .ward-yesterday summary{cursor:pointer;font-weight:700;color:var(--green2)}
+      .ward-yesterday .field{display:grid;grid-template-columns:1fr minmax(7.5rem,1fr);gap:.5rem;align-items:center}
+      .ward-yesterday select{min-width:0}
       nav.tabs button.active{color:var(--green);border-top-color:var(--gold)}
       @media (prefers-color-scheme: dark){nav.tabs button.active{color:var(--gold)}}
       @media (min-width:820px){
@@ -411,18 +429,18 @@
             <div class="points"><span class="pw"><b id="uiLevel">🌱 بداية</b> ·</span> <span class="pw">نقاطي: <b id="uiPoints">0</b> نقطة</span></div>
           </div>
           <div class="spacer"></div>
-          <button class="bell" id="bellBtn" aria-label="الإشعارات">🔔<span class="badge hidden" id="bellBadge">0</span></button>
+          <button class="bell" id="bellBtn" aria-label="الإشعارات"><span class="app-icon ic-bell" aria-hidden="true"></span><span class="badge hidden" id="bellBadge">0</span></button>
           <button class="btn ghost small" id="logoutBtn">خروج</button>
         </div>
         <div class="savestat" id="saveStatus">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
       </header>
       <nav class="tabs" id="tabsBar">
-        <button data-tab="daily" class="active"><span class="ic">🌙</span>يومي</button>
-        <button data-tab="weekly"><span class="ic">🗓️</span>أسبوعي</button>
-        <button data-tab="monthly"><span class="ic">📅</span>شهري</button>
-        <button data-tab="reports"><span class="ic">📊</span>تقاريري</button>
-        <button data-tab="agenda"><span class="ic">📌</span>أجندتي</button>
-        <button data-tab="settings"><span class="ic">⚙️</span>الإعدادات</button>
+        <button data-tab="daily" class="active"><span class="app-icon ic-daily" aria-hidden="true"></span>يومي</button>
+        <button data-tab="weekly"><span class="app-icon ic-weekly" aria-hidden="true"></span>أسبوعي</button>
+        <button data-tab="monthly"><span class="app-icon ic-monthly" aria-hidden="true"></span>شهري</button>
+        <button data-tab="reports"><span class="app-icon ic-reports" aria-hidden="true"></span>تقاريري</button>
+        <button data-tab="agenda"><span class="app-icon ic-agenda" aria-hidden="true"></span>أجندتي</button>
+        <button data-tab="settings"><span class="app-icon ic-settings" aria-hidden="true"></span>الإعدادات</button>
       </nav>
 
       <!-- ===== Daily ===== -->
@@ -433,8 +451,8 @@
           <div class="progress"><i id="gtbBar" style="width:0%"></i><span class="pmark" style="right:50%"></span></div>
           <span class="gtb-chip" id="gtbLevel">🌱 بداية</span>
           <span class="gtb-chip" id="gtbStreak">🔥 ٠</span>
-          <button class="gtb-icon" id="btnMsg" aria-label="رسالة اليوم" title="رسالة اليوم">📜<span class="dot hidden" id="dotMsg"></span></button>
-          <button class="gtb-icon" id="btnQuests" aria-label="مهمات اليوم" title="مهمات اليوم">🎯<span class="dot hidden" id="dotQuests"></span></button>
+          <button class="gtb-icon" id="btnMsg" aria-label="رسالة اليوم" title="رسالة اليوم"><span class="app-icon ic-msg" aria-hidden="true"></span><span class="dot hidden" id="dotMsg"></span></button>
+          <button class="gtb-icon" id="btnQuests" aria-label="مهمات اليوم" title="مهمات اليوم"><span class="app-icon ic-quests" aria-hidden="true"></span><span class="dot hidden" id="dotQuests"></span></button>
         </div>
         <section class="card ward-card" aria-labelledby="wardTitle">
           <div>
@@ -443,6 +461,7 @@
           </div>
           <button class="btn ward-primary" id="wardOpen" type="button">افتح الورد</button>
         </section>
+        <p class="ward-goal" id="wardGoalLine" aria-live="polite"></p>
         <div class="card" id="gamiTopCard">
           <div class="daybar">
             <div class="rowflex" style="justify-content:space-between;align-items:baseline">
@@ -597,6 +616,15 @@
         <div class="card">
           <h2>🧭 ملخص الأسبوع</h2>
           <div id="gamiWeek"></div>
+          <details class="ward-yesterday">
+            <summary>تصحيح ورد امبارح</summary>
+            <p class="hint" id="wardYesterdayDate"></p>
+            <form id="wardYesterdayForm">
+              <div id="wardYesterdayFields"></div>
+              <p class="hint">التصحيح بيحدّث سجل الورد وهدفك الأسبوعي. نقاط ومهام اليوم تفضل زي ما هي.</p>
+              <button class="btn small" type="submit">حفظ تصحيح امبارح</button>
+            </form>
+          </details>
         </div>
         <div class="card">
           <h2>🏆 مستواي وشاراتي</h2>
@@ -684,7 +712,6 @@
               </div>
             </div>
           </details>
-          <p class="ward-goal" id="wardGoalLine"></p>
         </div>
 
         <div class="card">
@@ -733,6 +760,18 @@
           <h2>إعدادات التنبيهات</h2>
           <div class="switch-row"><label><input type="checkbox" id="notifReminders" /> تذكيرات الأعمال في مواعيدها (اختياري)</label></div>
           <p class="hint" style="margin:.2rem 0 .7rem">اختيارية ومقفولة افتراضيًا. بتذكّرك بالأذكار والأعمال المضافة اللي لها وقت، ومواعيد الأجندة اللي لها تاريخ ووقت. لازم التطبيق يفضل مفتوح، والمتصفح ممكن يأخّر التذكير في الخلفية. مواقيت الصلاة مش محسوبة هنا.</p>
+          <form id="wardReminderForm">
+            <h3>تذكير الورد</h3>
+            <div class="switch-row"><label><input id="wardReminderEnabled" type="checkbox" /> فعّل تذكير الورد</label></div>
+            <div class="grid2">
+              <div class="field"><label for="wardReminderKind">الورد</label>
+                <select id="wardReminderKind"><option value="morning">الورد الصباحي</option><option value="evening">الورد المسائي</option><option value="quran">قراءة القرآن</option></select>
+              </div>
+              <div class="field"><label for="wardReminderTime">الساعة</label><input id="wardReminderTime" type="time" value="08:00" required /></div>
+            </div>
+            <p class="hint">مرة واحدة في يوم التسجيل عند فتح التطبيق بعد المعاد، لو ما سجّلتش الورد ده.</p>
+            <button class="btn small" type="submit">حفظ تذكير الورد</button>
+          </form>
           <h3>طريقة وصول التنبيهات</h3>
           <div class="switch-row"><label><input type="radio" name="notifChannel" value="browser" /> الجرس داخل التطبيق وتنبيه المتصفح عند السماح</label></div>
           <div class="switch-row"><label><input type="radio" name="notifChannel" value="none" checked /> الجرس داخل التطبيق فقط</label></div>
@@ -1529,6 +1568,7 @@
       }
       if(!silent) addNotif("أهلا بك في الورد الخليلى", "يوم مبارك — ابدأ بتسجيل صلواتك وأورادك.", "deeds");
       saveData();
+      checkWardReminder();
     }
     $("#loginForm").addEventListener("submit", async e => {
       e.preventDefault();
@@ -1861,27 +1901,95 @@
       return key === "quran" ? secOn("quran") && actOn("q_read") : actOn("w_" + key);
     }
 
+    const WARD_SHORT = {morning:"الصباحي", evening:"المسائي", quran:"القرآن"};
+    function wardQuickKey(day = todayKey()){
+      const preferred = state.wardPrefs.focus;
+      const enabled = WARD_KEYS.filter(wardEnabled);
+      const ordered = [preferred, ...enabled.filter(key => key !== preferred)].filter(wardEnabled);
+      const partial = ordered.find(key => wardDayStatus(day, key) === "partial");
+      if(partial) return partial;
+      const otherWird = preferred === "morning" ? "evening" : preferred === "evening" ? "morning" : null;
+      if(wardDayStatus(day, preferred) === "done" && otherWird &&
+        enabled.includes(otherWird) && wardDayStatus(day, otherWird) !== "done") return otherWird;
+      return ordered[0] || preferred;
+    }
     function renderWardFocus(){
       if(!state.user) return;
-      const key = state.wardPrefs.focus;
+      const preferred = state.wardPrefs.focus;
+      const key = wardQuickKey();
       const visible = wardEnabled(key);
       const status = wardDayStatus(todayKey(), key);
-      const statusText = status === "done" ? "مكتمل" : status === "partial" ? "جزء مسجّل" : "";
-      $("#wardFocus").value = key;
+      const resume = status === "partial" || (status !== "done" && state.wardReader[key] > .01);
+      $("#wardFocus").value = preferred;
       $("#wardTarget").value = String(state.wardPrefs.target);
+      const statusText = status === "done" ? " · مكتمل" : status === "partial" ? " · جزء مسجّل" : "";
+      const summary = WARD_TITLES[key] + (visible ? statusText : " · مخفي");
       const statusTextNode = $("#wardFocusState");
-      const summary = WARD_TITLES[key] + (visible ? (statusText ? " · " + statusText : "") : " · مخفي");
       if(statusTextNode.textContent !== summary) statusTextNode.textContent = summary;
       const open = $("#wardOpen");
       open.disabled = !visible;
-      open.textContent = key === "quran" ? "سجّل صفحات القراءة" : ((status === "partial" || (status !== "done" && state.wardReader[key] > .01)) ? "كمّل وردك" : "افتح الورد");
-      const week = wardWindow(key);
+      open.dataset.ward = key;
+      open.textContent = key === "quran" ? (resume ? "كمّل القرآن" : "سجّل الصفحات")
+        : resume ? "كمّل " + WARD_SHORT[key] : status === "done" ? "عرض الورد" : "اقرأ " + WARD_SHORT[key];
+      const week = wardWindow(preferred);
       const target = state.wardPrefs.target;
-      const progress = "آخر ٧ أيام: " + fmt(week.done) + " من " + fmt(target) + " أيام لهدفك";
-      const detail = week.partial ? " · قراءة جزئية في " + fmt(week.partial) + " يوم" : "";
-      const reached = week.done >= target ? " · حققت هدفك" : "";
-      $("#wardGoalLine").textContent = progress + detail + reached;
+      const remaining = Math.max(0, target - week.done);
+      const left = remaining === 1 ? "فاضل يوم" : remaining === 2 ? "فاضل يومين" : "فاضل " + fmt(remaining) + " أيام";
+      const goal = $("#wardGoalLine");
+      goal.textContent = "هدف " + WARD_SHORT[preferred] + " في آخر ٧ أيام · " + fmt(week.done) + " من " + fmt(target)
+        + (remaining ? " · " + left : " · حقّقت هدفك");
     }
+    function renderWardYesterday(){
+      const form = $("#wardYesterdayForm");
+      const day = dkAddDays(todayKey(), -1);
+      form.dataset.day = day;
+      $("#wardYesterdayDate").textContent = dkParse(day).toLocaleDateString("ar-EG", {
+        weekday:"long", day:"numeric", month:"long", year:"numeric"
+      });
+      const entry = state.wardHistory[day] || {};
+      $("#wardYesterdayFields").innerHTML = WARD_KEYS.map(key => `
+        <div class="field"><label for="yesterday-${key}">${WARD_TITLES[key]}</label>
+          <select id="yesterday-${key}" name="${key}">
+            <option value="" ${!entry[key] ? "selected" : ""}>بلا تسجيل</option>
+            <option value="partial" ${entry[key] === "partial" ? "selected" : ""}>جزء من الورد</option>
+            <option value="done" ${entry[key] === "done" ? "selected" : ""}>ورد مكتمل</option>
+          </select>
+        </div>`).join("");
+    }
+    $("#wardYesterdayForm").addEventListener("submit", event => {
+      event.preventDefault();
+      if(!state.user) return;
+      const day = dkAddDays(todayKey(), -1);
+      const form = event.currentTarget;
+      if(form.dataset.day !== day){
+        renderWardYesterday();
+        toast("يوم التسجيل اتغيّر. راجع تاريخ امبارح وحاول تاني.");
+        return;
+      }
+      const previous = state.wardHistory[day];
+      const previousStart = state.wardTrackingStart;
+      const record = {};
+      WARD_KEYS.forEach(key => {
+        const value = form.elements.namedItem(key).value;
+        if(value === "partial" || value === "done") record[key] = value;
+      });
+      if(Object.keys(record).length){
+        state.wardHistory[day] = record;
+        if(!previousStart || day < previousStart) state.wardTrackingStart = day;
+      }else{
+        delete state.wardHistory[day];
+      }
+      if(!saveData()){
+        if(previous) state.wardHistory[day] = previous;
+        else delete state.wardHistory[day];
+        state.wardTrackingStart = previousStart;
+        toast("ما قدرناش نحفظ التصحيح. راجع حالة الحفظ وحاول تاني.");
+        return;
+      }
+      renderWardFocus();
+      renderWeeklySummary();
+      toast("اتحفظ تصحيح ورد امبارح");
+    });
 
     let wardOpenKey = null;
     let wardReturnFocus = null;
@@ -1960,7 +2068,7 @@
       updateProgress();
     }
 
-    $("#wardOpen").addEventListener("click", e => openWardReader(state.wardPrefs.focus, e.currentTarget));
+    $("#wardOpen").addEventListener("click", e => openWardReader(wardQuickKey(), e.currentTarget));
     $("#wardUndo").addEventListener("click", () => {
       if(!wardOpenKey || !wardDayStatus(todayKey(), wardOpenKey)) return;
       setWardStatus(wardOpenKey, "");
@@ -2682,6 +2790,10 @@
       $$('input[name="notifChannel"]').forEach(r => r.checked = r.value === state.notifSettings.channel);
       const nr = $("#notifReminders");
       if(nr) nr.checked = !!state.notifSettings.reminders;
+      const ward = state.notifSettings.wardReminder;
+      $("#wardReminderEnabled").checked = ward?.enabled === true;
+      $("#wardReminderKind").value = WARD_KEYS.includes(ward?.kind) ? ward.kind : state.wardPrefs.focus;
+      $("#wardReminderTime").value = validReminderTime(ward?.time) ? ward.time : "08:00";
     }
     document.addEventListener("change", e => {
       if(e.target.id === "dayStartHour"){ setDayStart(Number(e.target.value)); return; }
@@ -2703,6 +2815,48 @@
     });
     $("#testNotifBtn").addEventListener("click", () => addNotif("تنبيه تجريبي", "ده تنبيه تجريبي حسب طريقة التنبيه اللي اخترتها.", "test"));
 
+    function validReminderTime(time){
+      return /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(time);
+    }
+    $("#wardReminderForm").addEventListener("submit", event => {
+      event.preventDefault();
+      if(!state.user) return;
+      const time = $("#wardReminderTime").value;
+      const kind = $("#wardReminderKind").value;
+      if(!validReminderTime(time) || !WARD_KEYS.includes(kind)) return;
+      const previous = state.notifSettings.wardReminder;
+      state.notifSettings.wardReminder = {enabled:$("#wardReminderEnabled").checked, kind, time, sentDay:previous?.sentDay || ""};
+      if(!saveData()){
+        state.notifSettings.wardReminder = previous;
+        toast("ما قدرناش نحفظ التذكير.");
+        return;
+      }
+      toast("اتحفظ تذكير الورد");
+      checkWardReminder();
+    });
+    function checkWardReminder(now = new Date()){
+      if(!state.user || document.visibilityState !== "visible") return;
+      const day = todayKey(now);
+      const r = state.notifSettings.wardReminder;
+      if(state._loadedDay !== day || r?.enabled !== true || r.sentDay === day || !validReminderTime(r.time)
+        || !WARD_KEYS.includes(r.kind) || !wardEnabled(r.kind) || wardDayStatus(day, r.kind)) return;
+      const [hour, minute] = r.time.split(":").map(Number);
+      const due = dkParse(day);
+      if(hour < dayStartHour()) due.setDate(due.getDate() + 1);
+      due.setHours(hour, minute, 0, 0);
+      if(now < due) return;
+      const title = "تذكير " + WARD_TITLES[r.kind];
+      const previousDay = r.sentDay;
+      r.sentDay = day;
+      state.notifs.unshift({title, body:"افتح تبويب يومي عشان تبدأ وردك.", time:now.toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit"})});
+      if(!saveData()){
+        r.sentDay = previousDay;
+        state.notifs.shift();
+        return;
+      }
+      renderNotifs();
+      toast(title);
+    }
     const REMINDER_WINDOW_MS = 5 * 60 * 1000;
     function checkReminders(now = new Date()){
       const settings = state.notifSettings;
@@ -2733,9 +2887,14 @@
       });
       if(delivered) saveData();
     }
-    setInterval(checkReminders, 30000);
+    setInterval(() => { checkWardReminder(); checkReminders(); }, 30000);
+    window.addEventListener("focus", () => { refreshProfilePeriods(); checkWardReminder(); });
     document.addEventListener("visibilitychange", () => {
-      if(document.visibilityState === "visible") checkReminders();
+      if(document.visibilityState === "visible"){
+        refreshProfilePeriods();
+        checkWardReminder();
+        checkReminders();
+      }
     });
 
     /* ---------- settings: images (bundled library + device upload only) ---------- */
@@ -2972,7 +3131,6 @@
       if(document.visibilityState === "hidden") flushSave();
       else refreshProfilePeriods();
     });
-    window.addEventListener("focus", refreshProfilePeriods);
     window.addEventListener("pageshow", refreshProfilePeriods);
     ["click", "change", "submit"].forEach(type => document.addEventListener(type, e => {
       if(!e.target.closest?.("#app, #tasbihOverlay, #gamiSheetWrap, #wardReader, #khatamModal") || !refreshProfilePeriods()) return;
@@ -3777,12 +3935,13 @@
     function ensureTab(tab){
       if(tab === "settings" && !lazyTabs.settings){ lazyTabs.settings = true; try{ renderSettings(); renderAccounts(); renderNotifSettings(); }catch(e){} }
       if(tab === "agenda" && !lazyTabs.agenda){ lazyTabs.agenda = true; try{ renderAgenda(); }catch(e){} }
-      if(tab === "reports"){ try{ renderReports(); }catch(e){} }
+      if(tab === "reports"){ try{ renderReports(); renderWardYesterday(); }catch(e){} }
     }
     function renderAll(){
       lazyTabs = {};
       $("#uiPoints").textContent = fmt(state.points);
       renderPrayers(); renderWird(); renderCounters(); renderQuran(); renderCustom();
+      if(state.user) renderWardYesterday();
       try{ renderDayStartLine(); }catch(e){}
       updateProgress();
     }
