@@ -174,39 +174,25 @@
       .bigpct{font-size:1.6rem;font-weight:800;color:var(--green)}
       @media (prefers-color-scheme: dark){.bigpct{color:var(--gold)}}
 
-      /* banner (kept — scrolls with the page, compact height) */
-      .banner-wrap{position:relative;margin-bottom:1rem;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);line-height:0}
-      .page-banner{display:block;width:100%;height:118px;object-fit:cover;border:none;border-radius:0;box-shadow:none}
-      @media (min-width:720px){.page-banner{height:150px}}
-      .banner-madad{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-family:Georgia,"Times New Roman",serif;font-weight:800;font-size:clamp(2.3rem,11vw,3.6rem);line-height:1.25;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.8),0 0 26px rgba(0,0,0,.6),0 1px 0 rgba(0,0,0,.7);background:rgba(8,30,22,.22);padding:.5rem;pointer-events:none}
-
-      /* Prayer cards keep the main action visible and put secondary actions behind details. */
-      .matrix{display:grid;gap:.45rem}
-      .prayer-main .prayer-actions{display:flex;gap:.3rem;align-items:center;flex-wrap:wrap}
-      .prayer-main .prayer-actions button{min-height:2.75rem;min-width:2.75rem;padding:.25rem .45rem}
-      .prayer-main .prayer-name{flex:1 0 3.25rem}
-      .prayer-main .prayer-toggle{margin-inline-start:auto}
+      .brand-profile{display:flex;align-items:center;gap:.8rem;padding:.6rem .8rem;margin:.3rem 0 .5rem;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+      .brand-profile img{width:clamp(3.5rem,15vw,4.75rem);aspect-ratio:1;object-fit:cover;object-position:center 27%;border-radius:50%;border:2px solid var(--gold);flex:none}
+      .brand-profile strong{font-size:clamp(1.35rem,4.8vw,1.85rem);line-height:1.3;color:var(--green2)}
+      .day-heading{margin:.6rem 0 .45rem;font-size:.84rem;color:var(--muted)}
+      .prayer-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0 .24rem}
+      .prayer-table col:first-child{width:20%}
+      .prayer-table .khatam-badge{font-size:1.15rem}
+      #openKhatamFormula{min-height:44px;padding:.25rem .65rem;white-space:nowrap}
+      .prayer-table thead th{color:var(--muted);font-size:clamp(.63rem,2.1vw,.8rem);font-weight:700;padding:0 0 .15rem;text-align:center;white-space:nowrap}
+      .prayer-row th,.prayer-row td{background:var(--surface2);padding:.1rem;text-align:center;vertical-align:middle}
+      .prayer-row th{border-start-start-radius:8px;border-end-start-radius:8px;font-size:clamp(.7rem,2.4vw,1rem);white-space:nowrap}
+      .prayer-row td:last-child{border-start-end-radius:8px;border-end-end-radius:8px}
+      .prayer-table button{width:100%;min-width:0;min-height:44px;margin:0;padding:0 .08rem;font-size:clamp(.61rem,2.05vw,.83rem);line-height:1;white-space:nowrap;border-radius:7px}
+      .prayer-table button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+      .prayer-table button[aria-pressed="true"]{background:var(--green);color:white;border-color:var(--green)}
+      .prayer-table .khatam-badge[aria-pressed="true"]{background:var(--gold);color:#1b1811;border-color:var(--gold)}
       #khatamModal{border:0;padding:0;background:transparent;color:var(--ink);max-width:min(94vw,560px)}
       #khatamModal::backdrop{background:rgba(10,20,15,.62)}
       #khatamTextView{overflow:auto;overscroll-behavior:contain}
-      .prayer-row{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:.45rem .55rem}
-      .prayer-main,.prayer-details{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
-      .prayer-name{flex:1 0 5rem}
-      .pname{font-size:1rem;font-weight:800}
-      .ptime{display:block;color:var(--muted);font-size:.75rem}
-      .donebtn{border-radius:8px;padding:.2rem .55rem;font-weight:800;font-size:.88rem;background:var(--surface);border:1.5px solid var(--line);min-height:2.1rem}
-      .donebtn.done{background:var(--green);color:#fff;border-color:var(--green)}
-      .prayer-main .donebtn,.prayer-main .prayer-toggle,.prayer-details button,#nawafilRow button{min-height:2.75rem;min-width:2.75rem}
-      .prayer-main .donebtn{background:var(--green);color:#fff;font-size:.95rem;padding:.4rem .8rem}
-      .prayer-main .donebtn.done{background:var(--surface);color:var(--green);border-color:var(--green)}
-      @media (prefers-color-scheme: dark){.prayer-main .donebtn.done{color:var(--gold);border-color:var(--gold)}}
-      .prayer-toggle{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.4rem .6rem;font-size:.86rem;font-weight:700}
-      .prayer-details{margin-top:.45rem;padding-top:.45rem;border-top:1px solid var(--line)}
-      .prayer-details .sunnah-chip{margin:0}
-      .prayer-details .iconbtn{width:auto;padding-inline:.65rem;font-size:.85rem;font-weight:700}
-      .tgl{display:inline-flex;align-items:center;background:var(--surface);border:1.5px solid var(--line);border-radius:8px;padding:.25rem .55rem;font-size:.85rem;font-weight:700;color:var(--muted)}
-      .tgl.on{background:var(--green);color:#fff;border-color:var(--green)}
-      .tgl.on.goldb{background:var(--gold);color:#231a02;border-color:var(--gold)}
       .sunnah-chip{display:inline-flex;align-items:center;gap:.25rem;background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:.15rem .5rem;font-size:.83rem;font-weight:700;margin:0 0 .25rem .25rem;min-height:2.1rem}
       .sunnah-chip.done{background:var(--gold-soft);border-color:var(--gold);color:#7a5c07}
       @media (prefers-color-scheme: dark){.sunnah-chip.done{color:var(--gold)}}
@@ -335,13 +321,11 @@
       .acct-row .avatar{width:36px;height:36px;font-size:1.05rem}
       .acct-row .aname{font-weight:800;flex:1 1 auto;min-width:0}
       .acct-row .cur{color:var(--green2);font-weight:700;font-size:.85rem}
-      .ward-card{border-inline-start:4px solid var(--gold);padding:1rem;scroll-margin-top:8rem}
-      .ward-card h2{margin:0;font-size:1.4rem}
-      .ward-intro{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem;flex-wrap:wrap}
-      .ward-status{font-weight:700;color:var(--muted);margin:.2rem 0 .7rem}
-      .ward-actions{display:flex;gap:.45rem;flex-wrap:wrap}
-      .ward-actions button,.ward-preferences summary,.ward-reader button{min-height:44px}
-      .ward-actions .ward-primary{flex:1 0 10rem}
+      .ward-card{display:flex;align-items:center;justify-content:space-between;gap:.55rem;border-inline-start:4px solid var(--gold);padding:.42rem .6rem}
+      .ward-card h2{margin:0;font-size:1rem}
+      .ward-card .ward-status{margin:0;color:var(--muted);font-size:.75rem;line-height:1.25}
+      .ward-card .ward-primary{flex:none;min-height:44px;padding:.3rem .6rem;white-space:nowrap}
+      .ward-reader button{min-height:44px}
       .ward-goal{margin:.7rem 0 .15rem;font-size:.88rem;color:var(--muted)}
       .ward-preferences{margin-top:.25rem}
       .ward-preferences summary{display:list-item;padding:.55rem 0;cursor:pointer;color:var(--green2)}
@@ -415,6 +399,10 @@
 
     <!-- ================= App ================= -->
     <div id="app" class="hidden">
+      <div class="brand-profile">
+        <img id="bannerImg" src="data:," alt="فضيلة الشيخ صالح أبو خليل" />
+        <strong>مدد يا عم</strong>
+      </div>
       <header class="topbar">
         <div class="userrow">
           <div class="avatar" id="avatarInit">ع</div>
@@ -439,6 +427,7 @@
 
       <!-- ===== Daily ===== -->
       <section class="page active" id="page-daily">
+        <p class="day-heading" id="activeDayLabel"></p>
         <div class="gami-topbar" id="gamiTopBar">
           <span class="gtb-pct" id="gtbPct">٠٪</span>
           <div class="progress"><i id="gtbBar" style="width:0%"></i><span class="pmark" style="right:50%"></span></div>
@@ -448,29 +437,11 @@
           <button class="gtb-icon" id="btnQuests" aria-label="مهمات اليوم" title="مهمات اليوم">🎯<span class="dot hidden" id="dotQuests"></span></button>
         </div>
         <section class="card ward-card" aria-labelledby="wardTitle">
-          <div class="ward-intro">
-            <div>
-              <h2 id="wardTitle">وردي الأساسي</h2>
-              <p id="wardFocusState" class="ward-status" aria-live="polite"></p>
-            </div>
+          <div>
+            <h2 id="wardTitle">وردي الأساسي</h2>
+            <p id="wardFocusState" class="ward-status" aria-live="polite"></p>
           </div>
-          <div class="ward-actions">
-            <button class="btn ward-primary" id="wardOpen" type="button">افتح الورد</button>
-            <button class="btn ghost hidden" id="wardUndo" type="button">إلغاء التسجيل</button>
-          </div>
-          <p class="ward-goal" id="wardGoalLine"></p>
-          <p class="hint" id="gamiDayLine" style="margin:.3rem 0 0"></p>
-          <details class="ward-preferences">
-            <summary>اختيار الورد والهدف</summary>
-            <div class="grid2">
-              <div><label for="wardFocus">الورد الأساسي</label>
-                <select id="wardFocus"><option value="morning">الورد الصباحي</option><option value="evening">الورد المسائي</option><option value="quran">ورد قراءة القرآن</option></select>
-              </div>
-              <div><label for="wardTarget">هدفك في آخر ٧ أيام</label>
-                <select id="wardTarget"><option value="1">يوم واحد</option><option value="2">يومان</option><option value="3">٣ أيام</option><option value="4">٤ أيام</option><option value="5">٥ أيام</option><option value="6">٦ أيام</option><option value="7">٧ أيام</option></select>
-              </div>
-            </div>
-          </details>
+          <button class="btn ward-primary" id="wardOpen" type="button">افتح الورد</button>
         </section>
         <div class="card" id="gamiTopCard">
           <div class="daybar">
@@ -488,6 +459,7 @@
           <div class="progress" style="margin-top:.6rem"><i id="gamiLevelBar" style="width:0%"></i></div>
           <p class="hint" id="gamiLevelHint" style="margin:.4rem 0 0"></p>
           <p class="hint" id="gamiWeekLine" style="margin:.3rem 0 0"></p>
+          <p class="hint" id="gamiDayLine"></p>
           <p class="hint" id="gamiReturnLine" style="margin:.3rem 0 0"></p>
         </div>
         <div class="card quote-card">
@@ -507,12 +479,21 @@
           <div id="gamiQuests"></div>
         </div>
         <div class="card matrix-card">
-          <h2>🕌 الصلاة</h2>
           <div class="rowflex" style="justify-content:space-between">
-            <span class="hint">سجّل الفرض من سطر الصلاة وافتح التفاصيل لتسجيل طريقة الأداء والسنن والختام.</span>
-            <span class="bigpct" id="matrixPct" style="font-size:1.15rem">0%</span>
+            <h2>الصلاة</h2>
+            <button class="btn ghost small" id="openKhatamFormula" type="button">صيغة الختام</button>
+            <span class="bigpct" id="matrixPct" style="font-size:1rem">٠٪</span>
           </div>
-          <div class="matrix" id="prayerBody" aria-label="الصلوات والسنن"></div>
+          <table class="prayer-table" aria-label="الصلوات والسنن">
+            <colgroup><col><col span="6"></colgroup>
+            <thead><tr>
+              <th scope="col">الصلاة</th><th scope="col">الفرض</th>
+              <th scope="col">الأداء</th><th scope="col">الوقت</th>
+              <th scope="col">قبلية</th><th scope="col">بعدية</th>
+              <th scope="col">الختام</th>
+            </tr></thead>
+            <tbody id="prayerBody"></tbody>
+          </table>
           <h3>نوافل</h3>
           <div class="rowflex" id="nawafilRow"></div>
         </div>
@@ -559,10 +540,6 @@
           </details>
         </div>
 
-        <div class="banner-wrap">
-          <img id="bannerImg" class="page-banner" src="data:," alt="صورة فضيلة الشيخ صالح أبو خليل" />
-          <div class="banner-madad" aria-hidden="true">مدد يا عم 🤲</div>
-        </div>
         <div class="card">
           <h2>نتيجة اليوم</h2>
           <div class="rowflex" style="justify-content:space-between">
@@ -696,6 +673,18 @@
             </select>
           </div>
           <p class="hint" id="dayStartNow" style="margin:.5rem 0 0"></p>
+          <details class="ward-preferences">
+            <summary>اختيار الورد والهدف</summary>
+            <div class="grid2">
+              <div><label for="wardFocus">الورد الأساسي</label>
+                <select id="wardFocus"><option value="morning">الورد الصباحي</option><option value="evening">الورد المسائي</option><option value="quran">ورد قراءة القرآن</option></select>
+              </div>
+              <div><label for="wardTarget">هدفك في آخر ٧ أيام</label>
+                <select id="wardTarget"><option value="1">يوم واحد</option><option value="2">يومان</option><option value="3">٣ أيام</option><option value="4">٤ أيام</option><option value="5">٥ أيام</option><option value="6">٦ أيام</option><option value="7">٧ أيام</option></select>
+              </div>
+            </div>
+          </details>
+          <p class="ward-goal" id="wardGoalLine"></p>
         </div>
 
         <div class="card">
@@ -787,12 +776,11 @@
     <dialog id="khatamModal" aria-labelledby="khatamTitle">
       <div class="modal-box">
         <div class="rowflex" style="justify-content:space-between">
-          <h3 id="khatamTitle" style="margin:0">ختام الصلاة — <span id="khatamPrayerName"></span></h3>
+          <h3 id="khatamTitle" style="margin:0">صيغة ختام الصلاة</h3>
           <button class="iconbtn" id="khatamClose" aria-label="إغلاق">✕</button>
         </div>
         <img id="khatamImgView" src="data:," alt="صورة فضيلة الشيخ صالح أبو خليل" />
         <div class="formula" id="khatamTextView" style="max-height:44dvh" tabindex="0"></div>
-        <button class="btn" id="khatamComplete" type="button">تم الختام</button>
       </div>
     </dialog>
 
@@ -807,6 +795,7 @@
         <p class="hint">سجّل اللي قرأته. تقدر تكمّل من نفس المكان بعدين.</p>
         <button class="btn ghost" id="wardReaderPartial" type="button">قرأت جزءًا</button>
         <button class="btn" id="wardReaderDone" type="button">أتممت الورد</button>
+        <button class="btn ghost hidden" id="wardUndo" type="button">إلغاء تسجيل الورد اليوم</button>
       </div>
     </dialog>
 
@@ -1101,6 +1090,7 @@
       const tk = todayKey();
       let dayTxt = tk;
       try{ dayTxt = dkParse(tk).toLocaleDateString("ar-EG", {weekday:"long", day:"numeric", month:"long"}); }catch(e){}
+      $("#activeDayLabel").textContent = "يوم التسجيل: " + dayTxt + " · يبدأ " + HOUR_TXT[dayStartHour()];
       el.textContent = "دلوقتي: يومك الحالي " + dayTxt + "، وبيخلص الساعة " + (HOUR_TXT[dayStartHour()] || "٤ الفجر") + ".";
     }
     /* تغيير بداية اليوم: لو التغيير نقل «دلوقتي» ليوم تاني، بننقل تسجيل اليوم
@@ -1415,7 +1405,9 @@
       }
       const m = s.meta || {};
       loadWardState(s);
-      setLoadedPeriods(m.day || todayKey(), m);
+      const savedAt = Number(s.savedAt);
+      const savedDay = savedAt > 0 && Number.isFinite(savedAt) ? todayKey(new Date(savedAt)) : todayKey();
+      setLoadedPeriods(m.day || savedDay, m);
       rollProfilePeriods();
       /* ترحيل النسخ القديمة: النسخة اللي قبل سجل المكافآت بتتعلّم مرة واحدة
          عشان مفيش نقاط بأثر رجعي ولا نقاط مكررة بعد التحديث */
@@ -1749,45 +1741,30 @@
       if(Number(n.today) < Number(n.target)) return;
       awardOnce("night", "day", 5, "هدف الذكر الليلي");
     }
-    function setPrayerDetails(button, panel, open){
-      button.setAttribute("aria-expanded", String(open));
-      button.textContent = open ? "إخفاء التفاصيل" : "التفاصيل";
-      panel.classList.toggle("hidden", !open);
-    }
     function renderPrayers(){
       const list = $("#prayerBody");
-      const open = new Set([...list.querySelectorAll('[data-prayer-details][aria-expanded="true"]')].map(b => b.dataset.prayerDetails));
       const focusKey = document.activeElement?.dataset.prayerControl;
       list.innerHTML = "";
       PRAYERS.forEach(p => {
         if(actOff("p_" + p.id)) return;
         const st = state.prayers[p.id];
-        const row = document.createElement("div");
+        const row = document.createElement("tr");
         row.className = "prayer-row";
-        row.setAttribute("role", "group");
-        row.setAttribute("aria-labelledby", "prayer-name-" + p.id);
-        const sunnahChips = p.sunnah.map(([label, rak], i) =>
-          `<button class="sunnah-chip ${st.sunnahDone[i] ? "done" : ""}" data-sunnah="${p.id}:${i}" data-prayer-control="s:${p.id}:${i}" aria-pressed="${!!st.sunnahDone[i]}">${label} · ${fmt(rak)} ${st.sunnahDone[i] ? "✓" : ""}</button>`
-        ).join("");
+        const sunnah = type => {
+          const i = p.sunnah.findIndex(([label]) => label === type);
+          if(i < 0) return "—";
+          const count = fmt(p.sunnah[i][1]);
+          return `<button type="button" class="sunnah-chip" data-sunnah="${p.id}:${i}" data-prayer-control="s:${p.id}:${i}" aria-label="سنة ${p.name} ${type}، ${count} ركعات" aria-pressed="${!!st.sunnahDone[i]}">${count}${st.sunnahDone[i] ? " ✓" : ""}</button>`;
+        };
         row.innerHTML = `
-          <div class="prayer-main">
-            <div class="prayer-name"><span class="pname" id="prayer-name-${p.id}">${p.name}</span><span class="ptime">${p.time}</span></div>
-            <button class="donebtn ${st.done ? "done" : ""}" data-pdone="${p.id}" data-prayer-control="p:${p.id}" aria-label="تسجيل الفرض: ${p.name}" aria-pressed="${st.done}">${st.done ? "تم ✓" : "تسجيل الفرض"}</button>
-            <div class="prayer-actions">
-              ${sunnahChips}
-              <button class="iconbtn" data-khatam-open="${p.id}" data-prayer-control="formula:${p.id}" aria-label="عرض صيغة ختام صلاة ${p.name}">الصيغة</button>
-              <button class="khatam-badge ${st.khatam ? "done" : ""}" data-khatam="${p.id}" data-prayer-control="khatam:${p.id}" aria-label="تم الختام لصلاة ${p.name}" aria-pressed="${!!st.khatam}">الختام${st.khatam ? " ✓" : ""}</button>
-            </div>
-            <button class="prayer-toggle" data-prayer-details="${p.id}" data-prayer-control="details:${p.id}" aria-controls="prayer-details-${p.id}"></button>
-          </div>
-          <div class="prayer-details hidden" id="prayer-details-${p.id}">
-            <button class="tgl ${st.mode === "جماعة" ? "on" : ""}" data-pmode="${p.id}" data-prayer-control="mode:${p.id}" aria-label="طريقة الأداء: ${st.mode === "جماعة" ? "جماعة" : "فردية"}، اضغط للتبديل">${st.mode === "جماعة" ? "جماعة" : "فردية"}</button>
-            <button class="tgl ${st.ontime === "في وقتها" ? "on goldb" : ""}" data-ptime="${p.id}" data-prayer-control="time:${p.id}" aria-label="وقت الأداء: ${st.ontime === "في وقتها" ? "في وقتها" : "قضاء"}، اضغط للتبديل">${st.ontime === "في وقتها" ? "في وقتها" : "قضاء"}</button>
-          </div>`;
-        const disclosure = row.querySelector("[data-prayer-details]");
-        const panel = row.querySelector(".prayer-details");
-        setPrayerDetails(disclosure, panel, open.has(p.id));
-        disclosure.addEventListener("click", () => setPrayerDetails(disclosure, panel, panel.classList.contains("hidden")));
+          <th scope="row" title="${p.time}">${p.name}</th>
+          <td><button type="button" class="donebtn" data-pdone="${p.id}" data-prayer-control="p:${p.id}" aria-label="تسجيل فرض ${p.name}" aria-pressed="${!!st.done}">${st.done ? "✓ تم" : "سجّل"}</button></td>
+          <td><button type="button" class="tgl" data-pmode="${p.id}" data-prayer-control="mode:${p.id}" aria-label="أداء ${p.name}: ${st.mode}، اضغط للتبديل" aria-pressed="${st.mode === "جماعة"}">${st.mode === "جماعة" ? "جماعة" : "فردي"}</button></td>
+          <td><button type="button" class="tgl" data-ptime="${p.id}" data-prayer-control="time:${p.id}" aria-label="وقت ${p.name}: ${st.ontime}، اضغط للتبديل" aria-pressed="${st.ontime === "في وقتها"}">${st.ontime === "في وقتها" ? "وقتها" : "قضاء"}</button></td>
+          <td>${sunnah("قبلية")}</td>
+          <td>${sunnah("بعدية")}</td>
+          <td><button type="button" class="khatam-badge" data-khatam="${p.id}" data-prayer-control="khatam:${p.id}" aria-label="تسجيل ختام ${p.name}" aria-pressed="${!!st.khatam}"><span aria-hidden="true">${st.khatam ? "✓" : "○"}</span></button></td>
+        `;
         list.appendChild(row);
       });
       const nawafil = $("#nawafilRow");
@@ -1798,7 +1775,7 @@
       updateProgress();
     }
     document.addEventListener("click", e => {
-      const t = e.target.closest("[data-pdone],[data-pmode],[data-ptime],[data-sunnah],[data-khatam],[data-khatam-open],[data-nawafil]");
+      const t = e.target.closest("[data-pdone],[data-pmode],[data-ptime],[data-sunnah],[data-khatam],[data-nawafil]");
       if(!t) return;
       if(t.dataset.pdone){ const st = state.prayers[t.dataset.pdone]; st.done = !st.done; const pr = PRAYERS.find(x => x.id === t.dataset.pdone); if(st.done) awardOnce("p:" + t.dataset.pdone, "day", 5, "فرض " + (pr ? pr.name : "")); }
       if(t.dataset.pmode){ const [id, v] = t.dataset.pmode.split(":"); state.prayers[id].mode = v || (state.prayers[id].mode === "جماعة" ? "فردية" : "جماعة"); }
@@ -1810,33 +1787,15 @@
         recordQuestProgress("n_" + id, () => { state.nawafil[id] = !state.nawafil[id]; });
         if(state.nawafil[id]) awardOnce("n:" + id, "day", 2, (NAWAFIL.find(x => x[0] === id) || [id, id])[1], true);
       }
-      if(t.dataset.khatamOpen){ openKhatam(t.dataset.khatamOpen); return; }
       renderPrayers();
     });
-    let khatamPrayer = null;
-    function openKhatam(pid){
-      const p = PRAYERS.find(x => x.id === pid);
-      const dialog = $("#khatamModal");
-      khatamPrayer = pid;
-      $("#khatamPrayerName").textContent = p.name;
+    $("#openKhatamFormula").addEventListener("click", () => {
       $("#khatamTextView").innerHTML = formulaHTML(state.formulas.khatam);
       $("#khatamImgView").src = state.images.khatam;
-      $("#khatamComplete").textContent = state.prayers[pid].khatam ? "الختام مسجّل ✓" : "تم الختام";
-      dialog.showModal();
+      $("#khatamModal").showModal();
       $("#khatamTextView").scrollTop = 0;
-    }
+    });
     $("#khatamClose").addEventListener("click", () => $("#khatamModal").close());
-    $("#khatamComplete").addEventListener("click", () => {
-      const id = khatamPrayer;
-      if(!id) return;
-      $("#khatamModal").close();
-      if(!state.prayers[id].khatam) document.querySelector('[data-khatam="' + id + '"]').click();
-    });
-    $("#khatamModal").addEventListener("close", () => {
-      const id = khatamPrayer;
-      khatamPrayer = null;
-      if(id) document.querySelector('[data-khatam-open="' + id + '"]')?.focus({preventScroll:true});
-    });
 
     /* ---------- wird ---------- */
     /* صيغة الورد بتتعرض بشكل صفحة كتاب: كل سطر فقرة، والسطور القصيرة (الأذكار
@@ -1907,16 +1866,15 @@
       const key = state.wardPrefs.focus;
       const visible = wardEnabled(key);
       const status = wardDayStatus(todayKey(), key);
-      const statusText = status === "done" ? "اكتمل اليوم" : status === "partial" ? "سجّلت جزءًا اليوم" : "لسه ما تسجّلش النهارده";
+      const statusText = status === "done" ? "مكتمل" : status === "partial" ? "جزء مسجّل" : "";
       $("#wardFocus").value = key;
       $("#wardTarget").value = String(state.wardPrefs.target);
       const statusTextNode = $("#wardFocusState");
-      const summary = WARD_TITLES[key] + " · " + (visible ? statusText : "مخفي من الإعدادات");
+      const summary = WARD_TITLES[key] + (visible ? (statusText ? " · " + statusText : "") : " · مخفي");
       if(statusTextNode.textContent !== summary) statusTextNode.textContent = summary;
       const open = $("#wardOpen");
       open.disabled = !visible;
       open.textContent = key === "quran" ? "سجّل صفحات القراءة" : ((status === "partial" || (status !== "done" && state.wardReader[key] > .01)) ? "كمّل وردك" : "افتح الورد");
-      $("#wardUndo").classList.toggle("hidden", !visible || !status || key === "quran");
       const week = wardWindow(key);
       const target = state.wardPrefs.target;
       const progress = "آخر ٧ أيام: " + fmt(week.done) + " من " + fmt(target) + " أيام لهدفك";
@@ -1965,6 +1923,9 @@
       if(dialog.open) return;
       wardOpenKey = key;
       wardReturnFocus = trigger;
+      const undo = $("#wardUndo");
+      undo.textContent = "إلغاء تسجيل " + WARD_TITLES[key] + " اليوم";
+      undo.classList.toggle("hidden", !wardDayStatus(todayKey(), key));
       $("#wardReaderTitle").textContent = WARD_TITLES[key];
       const view = $("#wardReaderText");
       view.innerHTML = formulaHTML(state.formulas[key]);
@@ -2001,8 +1962,9 @@
 
     $("#wardOpen").addEventListener("click", e => openWardReader(state.wardPrefs.focus, e.currentTarget));
     $("#wardUndo").addEventListener("click", () => {
-      setWardStatus(state.wardPrefs.focus, "");
-      $("#wardOpen").focus({preventScroll:true});
+      if(!wardOpenKey || !wardDayStatus(todayKey(), wardOpenKey)) return;
+      setWardStatus(wardOpenKey, "");
+      $("#wardReader").close();
       toast("اتلغى تسجيل الورد النهارده");
     });
     $("#wardFocus").addEventListener("change", e => {
@@ -2998,6 +2960,10 @@
     /* ---------- حفظ تلقائي مستمر + بداية يوم جديد ---------- */
     function refreshProfilePeriods(){
       if(!state.user || !rollProfilePeriods()) return false;
+      ["#wardReader", "#khatamModal"].forEach(id => {
+        const dialog = $(id);
+        if(dialog.open) dialog.close();
+      });
       renderAll();
       saveData();
       return true;
@@ -3009,7 +2975,7 @@
     window.addEventListener("focus", refreshProfilePeriods);
     window.addEventListener("pageshow", refreshProfilePeriods);
     ["click", "change", "submit"].forEach(type => document.addEventListener(type, e => {
-      if(!e.target.closest?.("#app, #tasbihOverlay, #gamiSheetWrap") || !refreshProfilePeriods()) return;
+      if(!e.target.closest?.("#app, #tasbihOverlay, #gamiSheetWrap, #wardReader, #khatamModal") || !refreshProfilePeriods()) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       toast("بدأ يوم جديد ولسه تسجيلاتك السابقة محفوظة. سجّل العمل مرة تانية في يومك الجديد.");
