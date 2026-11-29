@@ -1,4 +1,4 @@
-const CACHE = "alwird-v2";
+const CACHE = "alwird-v4";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png",
   "images/library-1.jpg", "images/library-2.webp", "images/library-3.webp", "images/library-4.webp", "images/library-5.webp"];
 self.addEventListener("install", e => {
