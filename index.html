@@ -388,6 +388,21 @@
         html{scroll-behavior:auto}
         *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
       }
+      .brand-profile{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(6.8rem,27vw,10rem);background:linear-gradient(115deg,#103f30,#155840 72%,#0a3024);border:1px solid #9b8043;border-radius:16px;padding:0;margin:.35rem 0 .6rem}
+      .brand-profile .portrait{position:absolute;inset:0 0 0 auto;width:48%;overflow:hidden;mask-image:linear-gradient(to left,#000 75%,transparent)}
+      .brand-profile img{position:absolute;inset:0 auto auto 50%;transform:translateX(-50%);width:148%;height:100%;max-width:none;object-fit:cover;object-position:50% 30%;border:0;border-radius:0}
+      .brand-copy{margin-inline-start:50%;color:#fff5da;padding:.6rem;line-height:1.4}
+      .brand-profile strong{display:block;color:#fff5da;font:700 clamp(1.8rem,7vw,3rem)/1.25 Georgia,serif}
+      .brand-copy small{display:block;color:#ead7a0;margin-bottom:.25rem}
+      .history-nav,.daily-wird-row,.day-dialog header{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
+      .history-nav{margin:.35rem 0}.history-nav button{min-height:44px}
+      .history-nav #activeDayLabel{font-size:.84rem;margin:0}
+      .ward-card{display:block}.daily-wird-row{padding:.35rem 0;border-top:1px solid var(--line)}
+      .daily-wird-row .btn{min-width:5rem}.ward-card h2{margin:.2rem 0 .5rem}
+      .day-dialog{width:min(92vw,30rem);max-height:82dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;color:var(--ink);background:var(--surface);padding:1rem}
+      .day-dialog::backdrop{background:#10261eb3}.day-dialog h2{font-size:1.2rem;margin:0}
+      .day-dialog ul{padding-inline-start:1.3rem}.day-dialog li{padding:.2rem 0}
+      #gtbPct{border:0;background:transparent;color:var(--green2);text-decoration:underline;text-underline-offset:.2rem}
     </style>
   </head>
   <body>
@@ -439,8 +454,8 @@
     <!-- ================= App ================= -->
     <div id="app" class="hidden">
       <div class="brand-profile">
-        <img id="bannerImg" src="data:," alt="فضيلة الشيخ صالح أبو خليل" />
-        <strong>مدد يا عم</strong>
+        <div class="portrait"><img id="bannerImg" src="data:," alt="فضيلة الشيخ صالح أبو خليل" /></div>
+        <div class="brand-copy"><small>الورد الخليلي</small><strong>مدد يا عم</strong></div>
       </div>
       <header class="topbar">
         <div class="userrow">
@@ -466,9 +481,9 @@
 
       <!-- ===== Daily ===== -->
       <section class="page active" id="page-daily">
-        <p class="day-heading" id="activeDayLabel"></p>
+        <nav class="history-nav" aria-label="تاريخ التسجيل"><button type="button" class="btn ghost small" id="activeDayLabel" aria-haspopup="dialog"></button><button type="button" class="btn ghost small" id="openYesterday">امبارح</button></nav>
         <div class="gami-topbar" id="gamiTopBar">
-          <span class="gtb-pct" id="gtbPct">٠٪</span>
+          <button type="button" class="gtb-pct" id="gtbPct" aria-label="تفاصيل نسبة إنجاز اليوم" aria-haspopup="dialog">٠٪</button>
           <div class="progress"><i id="gtbBar" style="width:0%"></i><span class="pmark" style="right:50%"></span></div>
           <span class="gtb-chip" id="gtbLevel">🌱 بداية</span>
           <span class="gtb-chip" id="gtbStreak">🔥 ٠</span>
@@ -476,13 +491,9 @@
           <button class="gtb-icon" id="btnQuests" aria-label="مهمات اليوم" title="مهمات اليوم"><span class="app-icon ic-quests" aria-hidden="true"></span><span class="dot hidden" id="dotQuests"></span></button>
         </div>
         <section class="card ward-card" aria-labelledby="wardTitle">
-          <div>
-            <h2 id="wardTitle">وردي الأساسي</h2>
-            <p id="wardFocusState" class="ward-status" aria-live="polite"></p>
-          </div>
-          <button class="btn ward-primary" id="wardOpen" type="button">افتح الورد</button>
+          <h2 id="wardTitle">ورد اليوم</h2>
+          <div id="dailyWirdRows"></div><small id="dailyWirdState" aria-live="polite"></small>
         </section>
-        <p class="ward-goal" id="wardGoalLine" aria-live="polite"></p>
         <div class="card" id="gamiTopCard">
           <div class="daybar">
             <div class="rowflex" style="justify-content:space-between;align-items:baseline">
@@ -644,7 +655,7 @@
             <p class="hint" id="wardYesterdayDate"></p>
             <form id="wardYesterdayForm">
               <div id="wardYesterdayFields"></div>
-              <p class="hint">التصحيح بيحدّث سجل الورد وهدفك الأسبوعي. نقاط ومهام اليوم تفضل زي ما هي.</p>
+              <p class="hint">إكمال الورد الصباحي أو المسائي يمنح ٥ نقاط ليومه مرة واحدة. التراجع يرجّعها.</p>
               <button class="btn small" type="submit">حفظ تصحيح امبارح</button>
             </form>
           </details>
@@ -724,17 +735,6 @@
             </select>
           </div>
           <p class="hint" id="dayStartNow" style="margin:.5rem 0 0"></p>
-          <details class="ward-preferences">
-            <summary>اختيار الورد والهدف</summary>
-            <div class="grid2">
-              <div><label for="wardFocus">الورد الأساسي</label>
-                <select id="wardFocus"><option value="morning">الورد الصباحي</option><option value="evening">الورد المسائي</option><option value="quran">ورد قراءة القرآن</option></select>
-              </div>
-              <div><label for="wardTarget">هدفك في آخر ٧ أيام</label>
-                <select id="wardTarget"><option value="1">يوم واحد</option><option value="2">يومان</option><option value="3">٣ أيام</option><option value="4">٤ أيام</option><option value="5">٥ أيام</option><option value="6">٦ أيام</option><option value="7">٧ أيام</option></select>
-              </div>
-            </div>
-          </details>
         </div>
 
         <div class="card">
@@ -835,6 +835,12 @@
     </div>
 
     <!-- khatam modal -->
+    <dialog class="day-dialog" id="dayReview" aria-labelledby="dayReviewTitle">
+      <header><h2 id="dayReviewTitle">سجل اليوم</h2><button class="btn ghost small" id="backToday">ارجع للنهارده</button></header>
+      <label for="reviewDate">اختار يوم من التقويم</label><input type="date" id="reviewDate">
+      <p id="reviewSummary"></p><ul id="reviewItems"></ul>
+      <button type="button" class="btn small" id="editYesterday">تصحيح ورد امبارح</button>
+    </dialog>
     <dialog id="khatamModal" aria-labelledby="khatamTitle">
       <div class="modal-box">
         <div class="rowflex" style="justify-content:space-between">
@@ -952,7 +958,7 @@
       custom:[], weeklyDone:{}, monthlyDone:{}, itemsOff:{},
       notifs:[], notifSettings:{channel:"none", reminders:false, cats:{prayers:true, dhikr:true, deeds:true, agenda:true}},
       finishedDays:[], dhikrLog:{}, sections:{quran:true, weekly:true, monthly:true}, gam:null,
-      wardHistory:{}, wardPrefs:{focus:"morning", target:4, readerSize:"normal"}, wardReader:{},
+      wardHistory:{}, wardPrefs:{focus:"morning", readerSize:"normal"}, wardReader:{},
       dayStart:4
     };
     state.gam = gamDefaults();
@@ -1408,7 +1414,6 @@
         .sort()[0];
       state.wardPrefs = {
         focus:PROFILE_WARD_IDS.includes(p.focus) ? p.focus : "morning",
-        target:Number.isInteger(p.target) && p.target >= 1 && p.target <= 7 ? p.target : 4,
         readerSize:p.readerSize === "large" ? "large" : "normal"
       };
       state.wardReader = {morning:position(r.morning), evening:position(r.evening)};
@@ -1904,7 +1909,11 @@
 
     function wardDayStatus(day, kind){
       const entry = state.wardHistory[day] || {};
-      const values = kind ? [entry[kind]] : WARD_KEYS.map(key => entry[key]);
+      if(!kind){
+        if(entry.morning === "done" && entry.evening === "done") return "done";
+        return entry.morning || entry.evening ? "partial" : "";
+      }
+      const values = [entry[kind]];
       if(values.includes("done")) return "done";
       if(values.includes("partial")) return "partial";
       return "";
@@ -1937,44 +1946,60 @@
       return key === "quran" ? secOn("quran") && actOn("q_read") : actOn("w_" + key);
     }
 
-    const WARD_SHORT = {morning:"الصباحي", evening:"المسائي", quran:"القرآن"};
-    function wardQuickKey(day = todayKey()){
-      const preferred = state.wardPrefs.focus;
-      const enabled = WARD_KEYS.filter(wardEnabled);
-      const ordered = [preferred, ...enabled.filter(key => key !== preferred)].filter(wardEnabled);
-      const partial = ordered.find(key => wardDayStatus(day, key) === "partial");
-      if(partial) return partial;
-      const otherWird = preferred === "morning" ? "evening" : preferred === "evening" ? "morning" : null;
-      if(wardDayStatus(day, preferred) === "done" && otherWird &&
-        enabled.includes(otherWird) && wardDayStatus(day, otherWird) !== "done") return otherWird;
-      return ordered[0] || preferred;
-    }
     function renderWardFocus(){
       if(!state.user) return;
-      const preferred = state.wardPrefs.focus;
-      const key = wardQuickKey();
-      const visible = wardEnabled(key);
-      const status = wardDayStatus(todayKey(), key);
-      const resume = status === "partial" || (status !== "done" && state.wardReader[key] > .01);
-      $("#wardFocus").value = preferred;
-      $("#wardTarget").value = String(state.wardPrefs.target);
-      const statusText = status === "done" ? " · مكتمل" : status === "partial" ? " · جزء مسجّل" : "";
-      const summary = WARD_TITLES[key] + (visible ? statusText : " · مخفي");
-      const statusTextNode = $("#wardFocusState");
-      if(statusTextNode.textContent !== summary) statusTextNode.textContent = summary;
-      const open = $("#wardOpen");
-      open.disabled = !visible;
-      open.dataset.ward = key;
-      open.textContent = key === "quran" ? (resume ? "كمّل القرآن" : "سجّل الصفحات")
-        : resume ? "كمّل " + WARD_SHORT[key] : status === "done" ? "عرض الورد" : "اقرأ " + WARD_SHORT[key];
-      const week = wardWindow(preferred);
-      const target = state.wardPrefs.target;
-      const remaining = Math.max(0, target - week.done);
-      const left = remaining === 1 ? "فاضل يوم" : remaining === 2 ? "فاضل يومين" : "فاضل " + fmt(remaining) + " أيام";
-      const goal = $("#wardGoalLine");
-      goal.textContent = "هدف " + WARD_SHORT[preferred] + " في آخر ٧ أيام · " + fmt(week.done) + " من " + fmt(target)
-        + (remaining ? " · " + left : " · حقّقت هدفك");
+      const day = todayKey();
+      const keys = ["morning","evening"].filter(wardEnabled);
+      const complete = ["morning","evening"].every(key => wardDayStatus(day,key) === "done");
+      $("#dailyWirdState").textContent = complete ? "اكتمل ورد اليوم ✓" : "";
+      $("#dailyWirdRows").innerHTML = keys.map(key => {
+        const status = wardDayStatus(day,key);
+        const label = status === "done" ? "اكتمل ✓" : status === "partial" || state.wardReader[key] > .01 ? "كمّل القراءة" : "اقرأ";
+        return `<div class="daily-wird-row"><b>${WARD_TITLES[key]}</b><button type="button" class="btn ${status === "done" ? "" : "ghost"} small" data-ward-read="${key}">${label}</button></div>`;
+      }).join("");
+      $(".ward-card").classList.toggle("hidden", !keys.length);
     }
+    function showDayReview(day){
+      const dialog = $("#dayReview");
+      const today = todayKey();
+      const date = $("#reviewDate");
+      if(!dataDate(day) || day > today) day = today;
+      date.max = today;
+      date.value = day;
+      const current = day === today;
+      const stored = state.finishedDays.find(entry => entry.key === day);
+      const items = [];
+      const stats = current ? progressParts(items) : null;
+      const pct = current ? stats.pct : stored?.pct;
+      $("#dayReviewTitle").textContent = dkParse(day).toLocaleDateString("ar-EG",{weekday:"long",month:"long",day:"numeric"});
+      $("#reviewSummary").textContent = pct == null ? "مفيش نسبة إنجاز محفوظة لليوم ده." : "نسبة الإنجاز: " + fmt(pct) + "٪";
+      if(current){
+        $("#reviewSummary").textContent += " · " + fmt(Math.round(stats.done*100)/100) + " من " + fmt(stats.total) + " عناصر";
+        if(!items.length) items.push("لسه مفيش أعمال مسجّلة.");
+      }else{
+        const record = state.wardHistory[day] || {};
+        WARD_KEYS.forEach(key => {
+          if(record[key]) items.push(WARD_TITLES[key] + (record[key] === "done" ? " · مكتمل" : " · قراءة جزئية"));
+        });
+        if(!items.length) items.push("مفيش تفاصيل ورد محفوظة.");
+      }
+      $("#reviewItems").replaceChildren(...items.map(item => {
+        const li=document.createElement("li"); li.textContent=item; return li;
+      }));
+      $("#editYesterday").hidden = day !== dkAddDays(today,-1);
+      if(!dialog.open) dialog.showModal();
+    }
+    $("#activeDayLabel").onclick = $("#gtbPct").onclick = () => showDayReview(todayKey());
+    $("#openYesterday").onclick = () => showDayReview(dkAddDays(todayKey(),-1));
+    $("#reviewDate").onchange = e => showDayReview(e.target.value);
+    $("#backToday").onclick = () => $("#dayReview").close();
+    $("#editYesterday").onclick = () => {
+      $("#dayReview").close();
+      $('[data-tab="reports"]').click();
+      $(".ward-yesterday").open = true;
+      renderWardYesterday();
+      $("#yesterday-morning").focus();
+    };
     function renderWardYesterday(){
       const form = $("#wardYesterdayForm");
       const day = dkAddDays(todayKey(), -1);
@@ -2004,11 +2029,28 @@
       }
       const previous = state.wardHistory[day];
       const previousStart = state.wardTrackingStart;
+      const oldPoints = state.points;
+      const oldLog = [...(state.gam.rewardLog || [])];
+      const credits = state.gam.wardCredits || (state.gam.wardCredits = {});
+      const oldCredits = {...credits};
       const record = {};
       WARD_KEYS.forEach(key => {
         const value = form.elements.namedItem(key).value;
         if(value === "partial" || value === "done") record[key] = value;
       });
+      for(const key of ["morning","evening"]){
+        if(previous?.[key] === record[key]) continue;
+        const id = "w:" + key, stamp = day + "/" + key;
+        const logged = oldLog.filter(e => e.k === id && rewardLogDay(e) === day);
+        const wasPaid = credits[stamp] ?? (rewardLedger()[id] === day ||
+          logged.reduce((n,e) => n + Number(e.p || 0),0) > 0);
+        const shouldPay = record[key] === "done";
+        credits[stamp] = shouldPay;
+        if(shouldPay === wasPaid) continue;
+        const delta = shouldPay ? 5 : -Math.min(5,state.points);
+        state.points += delta;
+        rewardLogPush(id,delta,"تصحيح " + WARD_TITLES[key],day,day);
+      }
       if(Object.keys(record).length){
         state.wardHistory[day] = record;
         if(!previousStart || day < previousStart) state.wardTrackingStart = day;
@@ -2019,11 +2061,15 @@
         if(previous) state.wardHistory[day] = previous;
         else delete state.wardHistory[day];
         state.wardTrackingStart = previousStart;
+        state.points = oldPoints;
+        state.gam.rewardLog = oldLog;
+        state.gam.wardCredits = oldCredits;
         toast("ما قدرناش نحفظ التصحيح. راجع حالة الحفظ وحاول تاني.");
         return;
       }
+      $("#uiPoints").textContent = fmt(state.points);
       renderWardFocus();
-      renderWeeklySummary();
+      renderGamification();
       toast("اتحفظ تصحيح ورد امبارح");
     });
 
@@ -2100,27 +2146,18 @@
         rewardLogPush(reward, -removed, "تصحيح تسجيل " + WARD_TITLES[key], rewardPeriodKey("day", day), day);
         $("#uiPoints").textContent = fmt(state.points);
       }
+      const credits = state.gam.wardCredits || (state.gam.wardCredits = {});
+      credits[day + "/" + key] = status === "done";
       renderWird();
       updateProgress();
     }
 
-    $("#wardOpen").addEventListener("click", e => openWardReader(wardQuickKey(), e.currentTarget));
+
     $("#wardUndo").addEventListener("click", () => {
       if(!wardOpenKey || !wardDayStatus(todayKey(), wardOpenKey)) return;
       setWardStatus(wardOpenKey, "");
       $("#wardReader").close();
       toast("اتلغى تسجيل الورد النهارده");
-    });
-    $("#wardFocus").addEventListener("change", e => {
-      if(!WARD_KEYS.includes(e.target.value)) return;
-      state.wardPrefs.focus = e.target.value;
-      renderWardFocus();
-      saveDataSoon();
-    });
-    $("#wardTarget").addEventListener("change", e => {
-      state.wardPrefs.target = Math.max(1, Math.min(7, Number(e.target.value) || 4));
-      renderWardFocus();
-      saveDataSoon();
     });
     $("#wardReaderText").addEventListener("scroll", rememberWardPosition, {passive:true});
     const wardDialog = $("#wardReader");
@@ -2128,8 +2165,8 @@
     wardDialog.addEventListener("close", () => {
       wardOpenKey = null;
       renderWardFocus();
-      const target = wardReturnFocus && wardReturnFocus.isConnected ? wardReturnFocus : $("#wardOpen");
-      target.focus({preventScroll:true});
+      const target = wardReturnFocus?.isConnected ? wardReturnFocus : document.querySelector(".daily-wird-row button");
+      target?.focus({preventScroll:true});
       wardReturnFocus = null;
     });
     $("#wardReaderClose").addEventListener("click", () => {
@@ -2480,26 +2517,36 @@
     });
 
     /* ---------- progress & personal reports ---------- */
-    function progressParts(){
+    function progressParts(items){
       let total = 0, done = 0;
-      PRAYERS.forEach(p => { if(actOff("p_" + p.id)) return; const st = state.prayers[p.id]; total += 1 + p.sunnah.length + 1; if(st.done) done++; p.sunnah.forEach((_, i) => { if(st.sunnahDone[i]) done++; }); if(st.khatam) done++; });
-      NAWAFIL.forEach(([id]) => { if(actOff("n_" + id)) return; total++; if(state.nawafil[id]) done++; });
-      if(actOn("w_morning")){ total++; if(state.wird.morning) done++; }
-      if(actOn("w_evening")){ total++; if(state.wird.evening) done++; }
-      /* العناصر العددية بتحسب تقدمها الجزئي: كل عنصر = min(العدد ÷ الهدف، ١) */
-      const part = (n, t) => Math.min(1, Math.max(0, Number(n) || 0) / Math.max(1, Number(t) || 1));
-      state.counters.forEach(c => { if(actOff("c_" + c.id)) return; total++; done += part(c.count, c.target); });
-      if(actOn("night")){ total++; done += part(state.night.today, state.night.target); }
-      if(secOn("quran")){ const q = state.quran;
-        if(actOn("q_read")){ total++; done += part(q.read, q.readTarget); }
-        if(actOn("q_mem")){ total++; done += part(q.mem, q.memTarget); }
-        if(actOn("q_rev")){ total++; done += part(q.rev, q.revTarget); } }
-      state.custom.filter(d => d.period === "daily").forEach(d => {
+      function add(label, value, target){
+        const fraction = target === undefined ? Number(!!value) : Math.min(1,Math.max(0,Number(value)||0)/Math.max(1,Number(target)||1));
         total++;
-        done += d.type === "check" ? (d.done ? 1 : 0) : part(d.count, d.target);
+        done += fraction;
+        if(items && fraction) items.push(label + (target === undefined ? "" : " · " + fmt(value) + " من " + fmt(target)));
+      }
+      PRAYERS.forEach(p => {
+        if(actOff("p_" + p.id)) return;
+        const st = state.prayers[p.id];
+        add("فرض " + p.name,st.done);
+        p.sunnah.forEach(([label],i) => add("سنة " + p.name + " " + label,st.sunnahDone[i]));
+        add("ختام " + p.name,st.khatam);
       });
-      const pct = !total ? 0 : done >= total ? 100 : Math.min(99, Math.round(done / total * 100));
-      return {total, done, pct};
+      NAWAFIL.forEach(([id,name]) => { if(actOn("n_"+id)) add(name,state.nawafil[id]); });
+      ["morning","evening"].forEach(key => { if(actOn("w_"+key)) add(WARD_TITLES[key],state.wird[key]); });
+      state.counters.forEach(c => { if(actOn("c_"+c.id)) add(c.name,c.count,c.target); });
+      if(actOn("night")) add("الذكر الليلي",state.night.today,state.night.target);
+      if(secOn("quran")){
+        const q = state.quran;
+        for(const [key,label] of [["read","قراءة القرآن"],["mem","الحفظ"],["rev","المراجعة"]]){
+          if(actOn("q_"+key)) add(label,q[key],q[key+"Target"]);
+        }
+      }
+      state.custom.filter(d => d.period === "daily").forEach(d => {
+        if(d.type === "check") add(d.name,d.done);
+        else add(d.name,d.count,d.target);
+      });
+      return {total,done,pct:!total ? 0 : done >= total ? 100 : Math.min(99,Math.round(done/total*100))};
     }
     function matrixPctCalc(){
       let total = 0, done = 0;
@@ -3583,7 +3630,9 @@
       const comparable = first <= dkAddDays(todayKey(), -13);
       const pct = n => n === null ? "—" : fmt(n) + "٪";
       const rows = [
-        ["أيام فيها ورد مكتمل", fmt(cur.counted) + " من " + fmt(observedDays), fmt(prev.counted)],
+        ["الورد الصباحي المكتمل",fmt(wardWindow("morning").done),fmt(wardWindow("morning",1).done)],
+        ["الورد المسائي المكتمل",fmt(wardWindow("evening").done),fmt(wardWindow("evening",1).done)],
+        ["أيام اكتمل فيها الصباحي والمسائي", fmt(cur.counted) + " من " + fmt(observedDays), fmt(prev.counted)],
         ["أيام فيها قراءة جزئية فقط", fmt(cur.partial), fmt(prev.partial)],
         ["متوسط إنجاز الأيام المسجّلة", pct(cur.avg), pct(prev.avg)],
         ["إجمالي الذكر", fmt(cur.dh), fmt(prev.dh)]
