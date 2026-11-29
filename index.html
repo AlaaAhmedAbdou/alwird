@@ -431,6 +431,7 @@
           <button class="gtb-icon" id="btnMsg" aria-label="رسالة اليوم" title="رسالة اليوم">📜<span class="dot hidden" id="dotMsg"></span></button>
           <button class="gtb-icon" id="btnQuests" aria-label="مهمات اليوم" title="مهمات اليوم">🎯<span class="dot hidden" id="dotQuests"></span></button>
         </div>
+        <p class="hint" id="gamiDayLine" style="margin:-.35rem 0 .6rem"></p>
         <div class="card" id="gamiTopCard">
           <div class="daybar">
             <div class="rowflex" style="justify-content:space-between;align-items:baseline">
@@ -446,6 +447,8 @@
           </div>
           <div class="progress" style="margin-top:.6rem"><i id="gamiLevelBar" style="width:0%"></i></div>
           <p class="hint" id="gamiLevelHint" style="margin:.4rem 0 0"></p>
+          <p class="hint" id="gamiWeekLine" style="margin:.3rem 0 0"></p>
+          <p class="hint" id="gamiReturnLine" style="margin:.3rem 0 0"></p>
         </div>
         <div class="card quote-card">
           <div class="rowflex" style="justify-content:space-between;align-items:baseline">
@@ -460,7 +463,7 @@
             <h2 style="margin:0">🎯 مهمات اليوم</h2>
             <span class="hint" id="gamiQuestCount"></span>
           </div>
-          <p class="hint" style="margin:.3rem 0 .55rem">٣ مهمات صغيرة من وردك — اختيارية، وكل واحدة +١٥ نقطة.</p>
+          <p class="hint" style="margin:.3rem 0 .55rem">٣ مهمات صغيرة من وردك — اختيارية، وكل واحدة +٥ نقاط. المهمة بتتحسب أول ما تتحقق، مرة واحدة في اليوم، ولو العمل مخفي أو مكتمل من قبل مش هتتحسب.</p>
           <div id="gamiQuests"></div>
         </div>
         <div class="card matrix-card">
@@ -583,7 +586,7 @@
         </div>
         <div class="card">
           <h2>🏆 مستواي وشاراتي</h2>
-          <p class="hint">المستويات بتتحسب من نقاطك اللي بتجمعها من تسجيلاتك — وكل ما توصل مستوى بتحتفل بيه هنا.</p>
+          <p class="hint">المستويات شارات تقدير، ومفيش مزايا بتتفتح وراها. النقاط بتيجي من أول إنجاز لكل عمل في فترته (يوم / أسبوع / شهر) — مش من تكرار الدوس. الأهم عندنا الاستمرار وعدد الأيام اللي فيها ورد، مش مجموع النقاط.</p>
           <div id="gamiLevels" style="margin-top:.5rem"></div>
           <h3 style="margin-top:1.1rem">الشارات</h3>
           <div class="badge-grid" id="gamiBadges"></div>
@@ -662,7 +665,7 @@
           <div class="switch-row"><label><input type="checkbox" id="gamiPause" /> إيقاف مؤقت للسلسلة (سفر أو مرض)</label></div>
           <p class="hint">وانت موقّف، الأيام بتتحسب متخطية — السلسلة تفضل زي ما هي، وترجع تكمل من مكانك.</p>
           <div class="switch-row" style="margin-top:.6rem"><label><input type="checkbox" id="gamiFx" checked /> احتفالات المستويات والشارات</label></div>
-          <p class="hint">لو أطفيتها، كل حاجة بتتسجل عادي من غير نوافذ احتفال.</p>
+          <p class="hint">لو أطفيتها، كل حاجة بتتسجل عادي من غير نوافذ احتفال ولا رسوم متحركة — أهدى لو مش حابب النوافذ تقاطعك.</p>
           <p class="hint" id="gamiGraceLine" style="margin-top:.5rem"></p>
         </div>
         <div class="card">
@@ -701,6 +704,8 @@
 
         <div class="card">
           <h2>إعدادات التنبيهات</h2>
+          <div class="switch-row"><label><input type="checkbox" id="notifReminders" /> تذكيرات الأعمال في مواعيدها (اختياري)</label></div>
+          <p class="hint" style="margin:.2rem 0 .7rem">مقفولة افتراضيًا. لو شغّلتها هيوصلك تنبيه في وقت كل ذكر أو عمل مسجّل وقته — ولو مش عايزها، سيبها مقفولة ومش هيوصلك أي تذكير.</p>
           <h3>طريقة وصول التنبيهات</h3>
           <div class="switch-row"><label><input type="radio" name="notifChannel" value="browser" /> تنبيهات المتصفح على أيقونة الشاشة الرئيسية</label></div>
           <div class="switch-row"><label><input type="radio" name="notifChannel" value="none" checked /> بدون تنبيهات</label></div>
@@ -840,7 +845,7 @@
       night:{nameIdx:0, nameCounts:{}, today:0, min:2000, target:2000},
       quran:{read:0, readTarget:5, mem:0, memTarget:5, rev:0, revTarget:5},
       custom:[], weeklyDone:{}, monthlyDone:{}, itemsOff:{},
-      notifs:[], notifSettings:{channel:"none", cats:{prayers:true, dhikr:true, deeds:true, agenda:true}},
+      notifs:[], notifSettings:{channel:"none", reminders:false, cats:{prayers:true, dhikr:true, deeds:true, agenda:true}},
       finishedDays:[], dhikrLog:{}, sections:{quran:true, weekly:true, monthly:true}, gam:null,
       dayStart:4
     };
@@ -1041,6 +1046,7 @@
     }
     function resetWeekly(){
       WEEKLY_DEFAULTS.forEach(d => state.weeklyDone[d.id] = false);
+      if(state.gam) state.gam.weeklyAt = {};
       state.custom.forEach(d => { if(d.period === "weekly"){ d.done = false; d.count = 0; } });
     }
     function resetMonthly(){
@@ -1049,12 +1055,16 @@
     }
     function applySnapshot(s){
       if(!s || typeof s !== "object") return false;
+      const hadRewardLedger = !!(s.gam && s.gam.ledger && typeof s.gam.ledger === "object" && !Array.isArray(s.gam.ledger));
       state.dhikrLog = (s.dhikrLog && typeof s.dhikrLog === "object" && !Array.isArray(s.dhikrLog)) ? s.dhikrLog : {};
       state.gam = Object.assign(gamDefaults(), (s.gam && typeof s.gam === "object" && !Array.isArray(s.gam)) ? s.gam : {});
       state.gam.badges = (state.gam.badges && typeof state.gam.badges === "object") ? state.gam.badges : {};
       if(s.user && s.user.name) state.user = {name:String(s.user.name), id:state.userId || s.user.id || null};
       if(typeof s.points === "number") state.points = s.points;
       ["images", "formulas", "notifSettings", "sections", "itemsOff"].forEach(k => { if(s[k] && typeof s[k] === "object") Object.assign(state[k], s[k]); });
+        /* التذكيرات اختيارية: النسخ القديمة اللي كانت مختارة تنبيهات المتصفح بتفضل شغالة،
+           وغيرها بيبدأ مقفول */
+        if(!s.notifSettings || s.notifSettings.reminders === undefined) state.notifSettings.reminders = state.notifSettings.channel === "browser";
       /* بداية اليوم لازم تترجع قبل ما نقارن يوم الحفظ باليوم الحالي */
       if(s.dayStart != null && isFinite(Number(s.dayStart))) state.dayStart = Math.min(12, Math.max(0, Math.floor(Number(s.dayStart))));
       /* نقل الصيغ القديمة الافتراضية إلى الصيغ الجديدة */
@@ -1105,6 +1115,9 @@
       }
       if(m.week && m.week !== weekKey()) resetWeekly();
       if(m.month && m.month !== monthKey()) resetMonthly();
+      /* ترحيل النسخ القديمة: النسخة اللي قبل سجل المكافآت بتتعلّم مرة واحدة
+         عشان مفيش نقاط بأثر رجعي ولا نقاط مكررة بعد التحديث */
+      if(!hadRewardLedger) seedRewardLedger();
       state._loadedDay = todayKey();
       return true;
     }
@@ -1150,7 +1163,7 @@
       WEEKLY_DEFAULTS.forEach(d => { state.weeklyDone[d.id] = false; });
       state.monthlyDone = {khatma:0, ayam:false, sadaqaM:false, ahl:false, nafha:false, khatmaGroup:false};
       state.notifs = [];
-      state.notifSettings = {channel:"none", cats:{prayers:true, dhikr:true, deeds:true, agenda:true}};
+      state.notifSettings = {channel:"none", reminders:false, cats:{prayers:true, dhikr:true, deeds:true, agenda:true}};
       state.finishedDays = [];
       state.dayStart = 4;
       state.dhikrLog = {};
@@ -1288,8 +1301,99 @@
       if(!e.target.closest("#notifPop") && !e.target.closest("#bellBtn")) $("#notifPop").classList.remove("open");
     });
 
-    /* ---------- prayer matrix ---------- */
-    function award(pts){ state.points += pts; $("#uiPoints").textContent = fmt(state.points); saveDataSoon(); try{ renderGamification(); }catch(e){} }
+    /* ---------- محرك المكافآت المركزي ----------
+       كل نقاط التطبيق بتمر من هنا. كل مكافأة مربوطة بمعرّف العمل وفترة استحقاقه
+       (يوم / أسبوع / شهر) وبتُمنح أول مرة بس في الفترة. يعني: «تم» ← «لم يتم» ← «تم»
+       تاني = نقاط مرة واحدة، وتحديث الصفحة أو استرجاع نسخة احتياطية مش بيمنح نقاط جديدة. */
+    const REWARD_LEDGER_VERSION = 1;
+    function rewardPeriodKey(period){
+      if(period === "week") return weekKey();
+      if(period === "month") return monthKey();
+      return todayKey();
+    }
+    function rewardLedger(){
+      const g = state.gam || (state.gam = gamDefaults());
+      if(!g.ledger || typeof g.ledger !== "object" || Array.isArray(g.ledger)) g.ledger = {};
+      g.ledgerVersion = REWARD_LEDGER_VERSION;
+      return g.ledger;
+    }
+    function rewardLogPush(itemId, pts, label, periodKey){
+      const g = state.gam;
+      if(!g) return;
+      if(!Array.isArray(g.rewardLog)) g.rewardLog = [];
+      g.rewardLog.unshift({t:Date.now(), k:itemId, p:Number(pts) || 0, l:String(label || ""), d:periodKey});
+      if(g.rewardLog.length > 80) g.rewardLog.length = 80;
+    }
+    function rewardPointsToday(){
+      const tk = todayKey();
+      return (state.gam && Array.isArray(state.gam.rewardLog) ? state.gam.rewardLog : [])
+        .filter(e => e && e.d === tk).reduce((sum, e) => sum + (Number(e.p) || 0), 0);
+    }
+    function hasReward(itemId, period){ return rewardLedger()[itemId] === rewardPeriodKey(period); }
+    /* المكافأة المركزية: بترجع true لو النقاط اتمنحت دلوقتي، وfalse لو العمل خد
+       مكافأته خلاص في الفترة دي */
+    function awardOnce(itemId, period, pts, label, silent){
+      if(!state.user || !itemId) return false;
+      const pk = rewardPeriodKey(period);
+      const led = rewardLedger();
+      if(led[itemId] === pk) return false;
+      led[itemId] = pk;
+      state.points = (Number(state.points) || 0) + (Number(pts) || 0);
+      rewardLogPush(itemId, pts, label, pk);
+      const up = $("#uiPoints");
+      if(up) up.textContent = fmt(state.points);
+      saveDataSoon();
+      try{ renderGamification(); }catch(e){}
+      /* النقاط بقت أقل والتنبيهات أخف: مفيش توست لكل عمل — التفاصيل في سجل المكافآت */
+      if(!silent && Number(pts) >= 20) toast(String(label || "مكافأة") + " — +" + fmt(pts) + " نقطة");
+      return true;
+    }
+    /* ترحيل آمن: أي عمل متسجل بالفعل في الفترة الحالية بيتعلّم «مستحق» عشان
+       التحديث ما يمنحش نقاط بأثر رجعي ولا يعيد منحها لما تبدّل الحالة */
+    function seedRewardLedger(){
+      if(!state.gam) state.gam = gamDefaults();
+      const led = rewardLedger();
+      const tk = todayKey(), wk = weekKey(), mo = monthKey();
+      PRAYERS.forEach(p => {
+        const st = state.prayers[p.id] || {};
+        if(st.done) led["p:" + p.id] = tk;
+        Object.keys(st.sunnahDone || {}).forEach(i => { if(st.sunnahDone[i]) led["s:" + p.id + ":" + i] = tk; });
+        if(st.khatam) led["k:" + p.id] = tk;
+      });
+      NAWAFIL.forEach(([id]) => { if(state.nawafil[id]) led["n:" + id] = tk; });
+      if(state.wird.morning) led["w:morning"] = tk;
+      if(state.wird.evening) led["w:evening"] = tk;
+      if(state.wird.fawatihMorning) led["f:fawatihMorning"] = tk;
+      if(state.wird.fawatihEvening) led["f:fawatihEvening"] = tk;
+      state.counters.forEach(c => { if(Number(c.count) >= Number(c.target)) led["c:" + c.id] = tk; });
+      if(Number(state.night.today) >= Number(state.night.target)) led["night"] = tk;
+      state.custom.forEach(d => {
+        const pk = d.period === "weekly" ? wk : d.period === "monthly" ? mo : tk;
+        if(d.type === "check" && d.done) led["d:" + d.id] = pk;
+      });
+      WEEKLY_DEFAULTS.forEach(d => { if(state.weeklyDone[d.id]) led["wk:" + d.id] = wk; });
+      MONTHLY_DEFAULTS.forEach(d => { if(state.monthlyDone[d.id]) led["mo:" + d.id] = mo; });
+      const qd = (state.gam.quests && state.gam.quests.done) || {};
+      Object.keys(qd).forEach(id => { if(qd[id] === tk) led["q:" + id] = tk; });
+    }
+    /* هدف العداد: مكافأة واحدة في اليوم لكل عداد، مهما زاد العدد أو اتغيّر
+       الهدف أو اتصفّر ورجع */
+    function counterCheck(c){
+      if(!c) return;
+      if(Number(c.count) < Number(c.target)) return;
+      const g = state.gam || (state.gam = gamDefaults());
+      if(g.hits && g.hits[c.id] === todayKey()) return; /* اتحقق النهاردة قبل كده */
+      const granted = awardOnce("c:" + c.id, "day", 5, "هدف " + c.name + " لليوم", true);
+      onCounterTargetHit(c);
+      toast("وصلت هدف " + c.name + (granted ? " — +٥ نقاط" : "") + " ✨ هدف بكرة: " + fmt((g.nextTarget || {})[c.id] || c.target));
+    }
+    /* هدف الذكر الليلي: مرة واحدة في اليوم مهما اتغيّر الهدف */
+    function nightCheck(){
+      const n = state.night;
+      if(!n) return;
+      if(Number(n.today) < Number(n.target)) return;
+      awardOnce("night", "day", 5, "هدف الذكر الليلي");
+    }
     function renderPrayers(){
       const tb = $("#prayerBody"); tb.innerHTML = "";
       PRAYERS.forEach(p => {
@@ -1325,12 +1429,12 @@
     document.addEventListener("click", e => {
       const t = e.target.closest("[data-pdone],[data-pmode],[data-ptime],[data-sunnah],[data-khatam],[data-khatam-open],[data-nawafil]");
       if(!t) return;
-      if(t.dataset.pdone){ const st = state.prayers[t.dataset.pdone]; st.done = !st.done; if(st.done) award(10); }
+      if(t.dataset.pdone){ const st = state.prayers[t.dataset.pdone]; st.done = !st.done; const pr = PRAYERS.find(x => x.id === t.dataset.pdone); if(st.done) awardOnce("p:" + t.dataset.pdone, "day", 5, "فرض " + (pr ? pr.name : "")); }
       if(t.dataset.pmode){ const [id, v] = t.dataset.pmode.split(":"); state.prayers[id].mode = v || (state.prayers[id].mode === "جماعة" ? "فردية" : "جماعة"); }
       if(t.dataset.ptime){ const [id, v] = t.dataset.ptime.split(":"); state.prayers[id].ontime = v || (state.prayers[id].ontime === "في وقتها" ? "قضاء" : "في وقتها"); }
-      if(t.dataset.sunnah){ const [id, i] = t.dataset.sunnah.split(":"); const st = state.prayers[id]; st.sunnahDone[i] = !st.sunnahDone[i]; if(st.sunnahDone[i]) award(3); }
-      if(t.dataset.khatam){ const st = state.prayers[t.dataset.khatam]; st.khatam = !st.khatam; if(st.khatam) award(3); }
-      if(t.dataset.nawafil){ const id = t.dataset.nawafil; state.nawafil[id] = !state.nawafil[id]; if(state.nawafil[id]) award(5); }
+      if(t.dataset.sunnah){ const [id, i] = t.dataset.sunnah.split(":"); const st = state.prayers[id]; st.sunnahDone[i] = !st.sunnahDone[i]; const pr = PRAYERS.find(x => x.id === id); if(st.sunnahDone[i]) awardOnce("s:" + id + ":" + i, "day", 1, "سنة " + (pr ? pr.name : "") + ((pr && pr.sunnah[i] && pr.sunnah[i][0]) ? " " + pr.sunnah[i][0] : ""), true); }
+      if(t.dataset.khatam){ const st = state.prayers[t.dataset.khatam]; st.khatam = !st.khatam; const pr = PRAYERS.find(x => x.id === t.dataset.khatam); if(st.khatam) awardOnce("k:" + t.dataset.khatam, "day", 1, "ختم صلاة " + (pr ? pr.name : ""), true); }
+      if(t.dataset.nawafil){ const id = t.dataset.nawafil; state.nawafil[id] = !state.nawafil[id]; if(state.nawafil[id]) awardOnce("n:" + id, "day", 2, (NAWAFIL.find(x => x[0] === id) || [id, id])[1], true); }
       if(t.dataset.khatamOpen){ openKhatam(t.dataset.khatamOpen); return; }
       renderPrayers();
     });
@@ -1389,9 +1493,9 @@
     }
     document.addEventListener("click", e => {
       const w = e.target.closest("[data-wird]");
-      if(w){ const k = w.dataset.wird; state.wird[k] = !state.wird[k]; if(state.wird[k]) award(10); renderWird(); updateProgress(); }
+      if(w){ const k = w.dataset.wird; state.wird[k] = !state.wird[k]; if(state.wird[k]) awardOnce("w:" + k, "day", 5, k === "morning" ? "الورد الصباحي" : "الورد المسائي"); renderWird(); updateProgress(); }
       const fw = e.target.closest("[data-fawatih]");
-      if(fw){ const k2 = fw.dataset.fawatih; state.wird[k2] = !state.wird[k2]; if(state.wird[k2]) award(3); renderWird(); updateProgress(); }
+      if(fw){ const k2 = fw.dataset.fawatih; state.wird[k2] = !state.wird[k2]; if(state.wird[k2]) awardOnce("f:" + k2, "day", 1, k2 === "fawatihMorning" ? "فواتح الورد الصباحي" : "فواتح الورد المسائي", true); renderWird(); updateProgress(); }
       const f = e.target.closest("[data-formula]");
       if(f){ const box = $("#formula-" + f.dataset.formula); box.classList.toggle("hidden"); f.textContent = box.classList.contains("hidden") ? "الصيغة" : "إخفاء"; }
     });
@@ -1449,7 +1553,7 @@
         </div>`;
       const tb = $("#toggleNamesBtn");
       tb.addEventListener("click", () => { const l = $("#namesList"); l.classList.toggle("hidden"); tb.textContent = l.classList.contains("hidden") ? "الأسماء ▾" : "الأسماء ▴"; });
-      $("#nightTarget").addEventListener("change", e => { n.target = Math.max(n.min, Number(e.target.value) || n.min); e.target.value = n.target; updateProgress(); });
+      $("#nightTarget").addEventListener("change", e => { n.target = Math.max(n.min, Number(e.target.value) || n.min); e.target.value = n.target; nightCheck(); updateProgress(); });
       $$("#namesList [data-goto-name]").forEach(b => b.addEventListener("click", () => { n.nameIdx = Number(b.dataset.gotoName); renderNight(); updateTasbihLabels(); saveData(); }));
     }
     /* add an actual counted amount to the night dhikr at once — same effect as
@@ -1471,11 +1575,11 @@
           if(remaining > 0) toast(`اكتمل اسم «${doneName}» — انتقلت إلى «${NIGHT_NAMES[n.nameIdx]}»`);
         }
       }
-      if(wasBelow && n.today >= n.target) award(15);
+      if(n.today >= n.target) nightCheck();
     }
     document.addEventListener("click", e => {
       const add = e.target.closest("[data-add]");
-      if(add){ const [id, v] = add.dataset.add.split(":"); const c = state.counters.find(x => x.id === id); c.count += Number(v); if(c.count >= c.target) onCounterTargetHit(c); renderCounters(); updateProgress(); }
+      if(add){ const [id, v] = add.dataset.add.split(":"); const c = state.counters.find(x => x.id === id); c.count += Number(v); counterCheck(c); renderCounters(); updateProgress(); }
       const na = e.target.closest("[data-night-add]");
       if(na){ addNightCount(Number(na.dataset.nightAdd)); renderNight(); updateProgress(); }
       const rs = e.target.closest("[data-reset-counter]");
@@ -1487,7 +1591,7 @@
     });
     document.addEventListener("change", e => {
       const inp = e.target.closest("[data-target-for]");
-      if(inp){ const c = state.counters.find(x => x.id === inp.dataset.targetFor); c.target = Math.max(c.min, Number(inp.value) || c.min); inp.value = c.target; state.gam = state.gam || gamDefaults(); state.gam.chal = state.gam.chal || {}; state.gam.chal[c.id] = counterStepFromTarget(c); state.gam.lastEvent = state.gam.lastEvent || {}; state.gam.lastEvent[c.id] = ""; updateProgress(); }
+      if(inp){ const c = state.counters.find(x => x.id === inp.dataset.targetFor); c.target = Math.max(c.min, Number(inp.value) || c.min); inp.value = c.target; state.gam = state.gam || gamDefaults(); state.gam.chal = state.gam.chal || {}; state.gam.chal[c.id] = counterStepFromTarget(c); state.gam.lastEvent = state.gam.lastEvent || {}; state.gam.lastEvent[c.id] = ""; counterCheck(c); updateProgress(); }
     });
 
     function openTasbih(ctx){
@@ -1531,14 +1635,13 @@
       if(tasbihCtx.kind === "counter"){
         const c = state.counters.find(x => x.id === tasbihCtx.id);
         c.count++;
-        if(c.count === c.target) award(10);
-        if(c.count >= c.target) onCounterTargetHit(c);
+        counterCheck(c);
       } else if(tasbihCtx.kind === "custom"){
         const d = state.custom.find(x => x.id === tasbihCtx.id); if(d) d.count++;
       } else {
         const n = state.night, cur = NIGHT_NAMES[n.nameIdx];
         n.nameCounts[cur]++; n.today++;
-        if(n.today === n.target) award(15);
+        nightCheck();
         if(n.nameCounts[cur] >= NAME_TARGET){
           n.nameIdx = (n.nameIdx + 1) % NIGHT_NAMES.length;
           toast(`اكتمل اسم «${cur}» — انتقلت إلى «${NIGHT_NAMES[n.nameIdx]}»`);
@@ -1609,7 +1712,7 @@
     }
     document.addEventListener("click", e => {
       const dn = e.target.closest("[data-custom-done]");
-      if(dn){ const d = state.custom.find(x => x.id === dn.dataset.customDone); d.done = !d.done; if(d.done) award(5); renderCustom(); updateProgress(); }
+      if(dn){ const d = state.custom.find(x => x.id === dn.dataset.customDone); d.done = !d.done; if(d.done) awardOnce("d:" + d.id, d.period === "weekly" ? "week" : d.period === "monthly" ? "month" : "day", 2, d.name, true); renderCustom(); updateProgress(); }
       const ad = e.target.closest("[data-custom-add]");
       if(ad){ const [id, v] = ad.dataset.customAdd.split(":"); const d = state.custom.find(x => x.id === id); d.count += Number(v); renderCustom(); updateProgress(); }
       const del = e.target.closest("[data-custom-del]");
@@ -1662,9 +1765,17 @@
     }
     document.addEventListener("click", e => {
       const w = e.target.closest("[data-week-done]");
-      if(w){ state.weeklyDone[w.dataset.weekDone] = !state.weeklyDone[w.dataset.weekDone]; if(state.weeklyDone[w.dataset.weekDone]) award(10); renderWeekly(); saveData(); }
+      if(w){ const wid = w.dataset.weekDone; state.weeklyDone[wid] = !state.weeklyDone[wid];
+        state.gam = state.gam || gamDefaults();
+        if(state.weeklyDone[wid]){
+          state.gam.weeklyAt = state.gam.weeklyAt || {};
+          state.gam.weeklyAt[wid] = todayKey();
+          const wd = WEEKLY_DEFAULTS.find(x => x.id === wid);
+          awardOnce("wk:" + wid, "week", 5, "عمل أسبوعي: " + (wd ? wd.name : wid));
+        } else if(state.gam.weeklyAt){ delete state.gam.weeklyAt[wid]; }
+        renderWeekly(); saveData(); }
       const md = e.target.closest("[data-month-done]");
-      if(md){ state.monthlyDone[md.dataset.monthDone] = !state.monthlyDone[md.dataset.monthDone]; if(state.monthlyDone[md.dataset.monthDone]) award(10); renderMonthly(); saveData(); }
+      if(md){ const mid = md.dataset.monthDone; state.monthlyDone[mid] = !state.monthlyDone[mid]; if(state.monthlyDone[mid]){ const mdd = MONTHLY_DEFAULTS.find(x => x.id === mid); awardOnce("mo:" + mid, "month", 5, "عمل شهري: " + (mdd ? mdd.name : mid)); } renderMonthly(); saveData(); }
       const ma = e.target.closest("[data-month-add]");
       if(ma){ const [id, v] = ma.dataset.monthAdd.split(":"); state.monthlyDone[id] += Number(v); renderMonthly(); saveData(); }
     });
@@ -1975,9 +2086,17 @@
       $("#notifCats").innerHTML = cats.map(([k, label]) =>
         `<div class="switch-row"><label><input type="checkbox" data-notif-cat="${k}" ${state.notifSettings.cats[k] ? "checked" : ""} /> ${label}</label></div>`).join("");
       $$('input[name="notifChannel"]').forEach(r => r.checked = r.value === state.notifSettings.channel);
+      const nr = $("#notifReminders");
+      if(nr) nr.checked = !!state.notifSettings.reminders;
     }
     document.addEventListener("change", e => {
       if(e.target.id === "dayStartHour"){ setDayStart(Number(e.target.value)); return; }
+      if(e.target.id === "notifReminders"){
+        state.notifSettings.reminders = !!e.target.checked;
+        toast(e.target.checked ? "التذكيرات شغالة — هيوصلك تنبيه في مواعيد أعمالك" : "التذكيرات مقفولة — مفيش تنبيهات هتوصلك");
+        saveData();
+        return;
+      }
       if(e.target.name === "notifChannel"){
         state.notifSettings.channel = e.target.value;
         if(e.target.value === "browser" && "Notification" in window && Notification.permission === "default"){
@@ -1993,6 +2112,7 @@
     /* reminders: check every 30s against recorded times */
     setInterval(() => {
       if(!state.user) return;
+      if(!state.notifSettings || !state.notifSettings.reminders) return; /* التذكيرات اختيارية */
       const now = new Date(); const hhmm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
       const fired = state._fired || (state._fired = {});
       const check = (key, title, body, cat) => {
@@ -2289,17 +2409,17 @@
 
     /* ---------- مهمات اليوم: ٣ مهمات صغيرة من أعمالك المسجلة ---------- */
     const QUESTS = [
-      {id:"istighfar100", e:"📿", t:"١٠٠ استغفار", xp:15, ok:s => { const c = s.counters.find(x => x.id === "istighfar"); return !!c && c.count >= 100; }},
-      {id:"salat100", e:"🤲", t:"١٠٠ صلاة على النبي ﷺ", xp:15, ok:s => { const c = s.counters.find(x => x.id === "salat"); return !!c && c.count >= 100; }},
-      {id:"quran1", e:"📖", t:"صفحة قرآن", xp:15, ok:s => (Number(s.quran.read) || 0) >= 1},
-      {id:"witr", e:"🌙", t:"الوتر قبل النوم", xp:15, ok:s => !!s.nawafil.witr},
-      {id:"morning", e:"🌅", t:"أذكار الصباح", xp:15, ok:s => !!s.wird.morning},
-      {id:"evening", e:"🌇", t:"أذكار المساء", xp:15, ok:s => !!s.wird.evening},
-      {id:"duha", e:"☀️", t:"صلاة الضحى", xp:15, ok:s => !!s.nawafil.duha},
-      {id:"qiyam", e:"🌌", t:"قيام الليل", xp:15, ok:s => !!s.nawafil.qiyam},
-      {id:"nightTarget", e:"🌙", t:"هدف الذكر الليلي", xp:15, ok:s => (Number(s.night.today) || 0) >= (Number(s.night.target) || 1)},
-      {id:"kahf", e:"🕌", t:"سورة الكهف", xp:15, ok:s => !!s.weeklyDone.kahf},
-      {id:"sadaqa", e:"🤲", t:"صدقة الأسبوع", xp:15, ok:s => !!s.weeklyDone.sadaqaW}
+      {id:"istighfar100", e:"📿", t:"١٠٠ استغفار", xp:5, ok:s => { const c = s.counters.find(x => x.id === "istighfar"); return !!c && c.count >= 100; }},
+      {id:"salat100", e:"🤲", t:"١٠٠ صلاة على النبي ﷺ", xp:5, ok:s => { const c = s.counters.find(x => x.id === "salat"); return !!c && c.count >= 100; }},
+      {id:"quran1", e:"📖", t:"صفحة قرآن", xp:5, ok:s => (Number(s.quran.read) || 0) >= 1},
+      {id:"witr", e:"🌙", t:"الوتر قبل النوم", xp:5, ok:s => !!s.nawafil.witr},
+      {id:"morning", e:"🌅", t:"أذكار الصباح", xp:5, ok:s => !!s.wird.morning},
+      {id:"evening", e:"🌇", t:"أذكار المساء", xp:5, ok:s => !!s.wird.evening},
+      {id:"duha", e:"☀️", t:"صلاة الضحى", xp:5, ok:s => !!s.nawafil.duha},
+      {id:"qiyam", e:"🌌", t:"قيام الليل", xp:5, ok:s => !!s.nawafil.qiyam},
+      {id:"nightTarget", e:"🌙", t:"هدف الذكر الليلي", xp:5, ok:s => (Number(s.night.today) || 0) >= (Number(s.night.target) || 1)},
+      {id:"kahf", e:"🕌", t:"سورة الكهف", xp:5, ok:s => !!s.weeklyDone.kahf},
+      {id:"sadaqa", e:"🤲", t:"صدقة الأسبوع", xp:5, ok:s => !!s.weeklyDone.sadaqaW}
     ];
     function ensureQuests(){
       const g = state.gam;
@@ -2310,7 +2430,9 @@
       const friday = new Date().getDay() === 5;
       const pool = QUESTS.filter(x => (x.id !== "kahf" || friday)
         && (x.id !== "quran1" || secOn("quran"))
-        && ((x.id !== "kahf" && x.id !== "sadaqa") || secOn("weekly")));
+        && ((x.id !== "kahf" && x.id !== "sadaqa") || secOn("weekly"))
+        /* عمل أسبوعي مكتمل قبل كده مش بيرجع مهمة يومية جديدة بمكافأة */
+        && !(questWeeklyId(x) && state.weeklyDone[questWeeklyId(x)]));
       const n = Number(today.replace(/-/g, "")) || 1;
       const ids = [];
       for(let i = 0; ids.length < 3 && i < pool.length * 3; i++){
@@ -2331,13 +2453,17 @@
         if(!q || g.quests.done[id]) return;
         const qs = questSection(q);
         if(qs && !secOn(qs)) return;
+        if(!questOk(q)) return; /* العمل مربوط بمهمة مخفي أو مقفول = مفيش نقاط */
+        /* مهمة جاية من عمل أسبوعي: لازم إنجاز جديد النهاردة، مش عمل قديم */
+        const wid = questWeeklyId(q);
+        if(wid && !(state.weeklyDone[wid] && state.gam.weeklyAt && state.gam.weeklyAt[wid] === todayKey())) return;
         let ok = false;
         try{ ok = !!q.ok(state); }catch(e){}
         if(ok){
           g.quests.done[id] = todayKey();
-          state.points += q.xp;
-          n++;
-          if(!silent) toast("مهمة اليوم ✓ " + q.t + " — +" + fmt(q.xp) + " نقطة");
+          const granted = awardOnce("q:" + id, "day", q.xp, "مهمة اليوم: " + q.t, true);
+          if(granted) n++;
+          if(!silent && granted) toast("مهمة اليوم ✓ " + q.t + " — +" + fmt(q.xp) + " نقطة");
         }
       });
       if(n){
@@ -2375,6 +2501,13 @@
       return m[q.id] || "";
     }
     function questOk(q){ const it = questItem(q); return !it || actOn(it); }
+    /* المهمات اللي جاية من عمل أسبوعي: لازم إنجاز جديد جوه الأسبوع */
+    function questWeeklyId(q){
+      if(!q) return "";
+      if(q.id === "kahf") return "kahf";
+      if(q.id === "sadaqa") return "sadaqaW";
+      return "";
+    }
     function renderItemSwitches(){
       const box = $("#itemsOffList");
       if(!box) return;
@@ -2401,7 +2534,15 @@
         const lv = $("#gtbLevel");
         if(lv) lv.textContent = (li.cur.e ? li.cur.e + " " : "") + li.cur.name;
         const sk = $("#gtbStreak");
-        if(sk){ sk.innerHTML = "🔥 " + fmt(computeStreak()) + '<span class="gtb-u"> يوم</span>'; sk.title = fmt(computeStreak()) + " يوم متتابع"; }
+        if(sk){
+          const g0 = state.gam || {};
+          const now = computeStreak();
+          const best = Math.max(Number(g0.streakBest) || 0, now);
+          if(g0.paused){ sk.innerHTML = "⏸"; sk.title = "السلسلة موقوفة مؤقتًا"; }
+          else if(now > 0){ sk.innerHTML = "🔥 " + fmt(now) + '<span class="gtb-u"> يوم</span>'; sk.title = fmt(now) + " يوم متتابع" + (best > now ? " · أطول سلسلة " + fmt(best) : ""); }
+          else if(best > 0){ sk.innerHTML = "🌱 " + fmt(best) + '<span class="gtb-u"> أطول</span>'; sk.title = "أطول سلسلة " + fmt(best) + " يوم — النهاردة بداية"; }
+          else { sk.innerHTML = "🌱"; sk.title = "بداية"; }
+        }
       }catch(e){}
       const g = state.gam || {};
       const ids = gamiVisibleQuests();
@@ -2430,6 +2571,16 @@
         try{ ok = !!q.ok(state); }catch(e){}
         return '<div class="quest ' + (ok ? "done" : "") + '"><span class="qmark">' + (ok ? "✓" : "○") + '</span><span class="qt">' + (q.e ? q.e + " " : "") + q.t + '</span></div>';
       }).join("");
+      h += '<h3 style="margin:1.1rem 0 .3rem">🧾 سجل المكافآت</h3>';
+      h += '<p class="hint" style="margin:0 0 .45rem">كل عمل بيمنح نقاطه أول مرة بس في فترته: الصلاة والأوراد والعدادات كل يوم، الأعمال الأسبوعية مرة في الأسبوع، والشهرية مرة في الشهر. تكرار الدوس أو تحديث الصفحة مش بيمنح نقاط جديدة.</p>';
+      const rlog = Array.isArray(state.gam.rewardLog) ? state.gam.rewardLog.slice(0, 10) : [];
+      h += rlog.length
+        ? rlog.map(e => {
+            let when = "";
+            try{ when = new Date(Number(e.t) || 0).toLocaleTimeString("ar-EG", {hour:"numeric", minute:"2-digit"}); }catch(err){}
+            return '<div class="quest"><span class="qt">' + esc(e.l || "") + (when ? ' <span class="hint" style="font-size:.7rem">' + when + '</span>' : '') + '</span><span class="qxp">+' + fmt(Number(e.p) || 0) + '</span></div>';
+          }).join("")
+        : '<p class="hint">لسه مفيش مكافآت مسجّلة النهاردة.</p>';
       h += '<h3 style="margin:1.1rem 0 .5rem">سجل الإنجازات</h3>';
       h += '<div class="badge-grid">' + BADGES.map(b => {
         const got = g.badges && g.badges[b.id];
@@ -2543,35 +2694,84 @@
       }).join("");
     }
     /* ---------- ملخص الأسبوع: هادي، من غير درجات ولا مقارنات ---------- */
-    function renderWeeklySummary(){
-      const el = $("#gamiWeek");
-      if(!el) return;
+    /* رسالة رجوع بعد فجوة: ودّية، بتشجع على الورد الجاي، ومن غير أي لوم */
+    function returnLine(){
       const g = state.gam || {};
       const map = {};
       (state.finishedDays || []).forEach(d => { if(d && d.key) map[d.key] = Math.max(Number(map[d.key]) || 0, Number(d.pct) || 0); });
       const today = todayKey();
-      let counted = 0, sum = 0, best = 0, dh = 0;
+      for(let i = 1; i <= 60; i++){
+        const k = dkAddDays(today, -i);
+        const counted = (Number(map[k]) || 0) >= 50 || !!(g.protectedDays && g.protectedDays[k]) || !!(g.explicitDays && g.explicitDays[k]);
+        if(counted){
+          if(i >= 3) return "وحشتنا 🌿 آخر يوم فيه ورد كان قبل " + fmt(i - 1) + " يوم — الورد الجاي مستنيك، ومش لازم تعوّض اللي فات.";
+          return "";
+        }
+      }
+      return "";
+    }
+    /* عدد أيام الأسبوع اللي فيها ورد (٥٠٪ أو أكتر) — بيُعرض في كارت اليوم */
+    function weekCountedDays(){
+      const g = state.gam || {};
+      const map = {};
+      (state.finishedDays || []).forEach(d => { if(d && d.key) map[d.key] = Math.max(Number(map[d.key]) || 0, Number(d.pct) || 0); });
+      const today = todayKey();
+      let n = 0;
       for(let i = 0; i < 7; i++){
         const k = dkAddDays(today, -i);
         let p = i === 0 ? progressParts().pct : (Number(map[k]) || 0);
         if(g.protectedDays && g.protectedDays[k]) p = Math.max(p, 50);
+        if(p >= 50) n++;
+      }
+      return n;
+    }
+    /* إحصاء أسبوع: offset 0 = الأسبوع الحالي (٧ أيام لآخر النهاردة)، 1 = اللي فات */
+    function weekStats(offset){
+      const g = state.gam || {};
+      const map = {};
+      (state.finishedDays || []).forEach(d => { if(d && d.key) map[d.key] = Math.max(Number(map[d.key]) || 0, Number(d.pct) || 0); });
+      const today = todayKey();
+      let counted = 0, sum = 0, best = 0, dh = 0, active = 0;
+      for(let i = 0; i < 7; i++){
+        const k = dkAddDays(today, -(i + offset * 7));
+        let p = (offset === 0 && i === 0) ? progressParts().pct : (Number(map[k]) || 0);
+        if(g.protectedDays && g.protectedDays[k]) p = Math.max(p, 50);
         sum += p;
         if(p >= 50) counted++;
+        if(p > 0) active++;
         if(p > best) best = p;
         const e = (state.dhikrLog || {})[k] || {};
         dh += (Number(e.istighfar) || 0) + (Number(e.salat) || 0) + (Number(e.night) || 0);
       }
+      return { counted:counted, avg:Math.round(sum / 7), best:best, dh:dh, active:active };
+    }
+    /* رسالة الأسبوع: تشجيع على الرجوع للورد الجاي، من غير لوم ومن غير كلام عن تصفير */
+    function weekMessage(cur, prev){
+      if(!cur.active && !prev.active) return "لسه في البداية — ورد واحد النهاردة يكفي، والباقي بييجي لوحده.";
+      if(cur.counted > prev.counted) return "أحسن من الأسبوع اللي فات — كمّل بنفس الهدوء، من غير استعجال.";
+      if(cur.counted === prev.counted && cur.counted > 0) return "زي الأسبوع اللي فات — الثبات أهم من الزيادة، وده ثبات.";
+      if(cur.counted === 0) return "الأسبوع ده أهدى، ومفيش حاجة اتمسحت — الورد الجاي مستنيك زي ما هو.";
+      return "الأسبوع ده أهدى من اللي فات شوية، واللي فات مش محسوب عليك — ابدأ بالورد الجاي.";
+    }
+    function renderWeeklySummary(){
+      const el = $("#gamiWeek");
+      if(!el) return;
+      const cur = weekStats(0), prev = weekStats(1);
       const rows = [
-        ["أيام موصولة", fmt(counted) + " من ٧"],
-        ["متوسط الإنجاز", fmt(Math.round(sum / 7)) + "٪"],
-        ["أعلى يوم", fmt(best) + "٪"],
-        ["إجمالي الذكر", fmt(dh)]
+        ["أيام فيها ورد", fmt(cur.counted) + " من ٧", "الأسبوع اللي فات: " + fmt(prev.counted), cur.counted - prev.counted],
+        ["متوسط الإنجاز", fmt(cur.avg) + "٪", "الأسبوع اللي فات: " + fmt(prev.avg) + "٪", cur.avg - prev.avg],
+        ["إجمالي الذكر", fmt(cur.dh), "الأسبوع اللي فات: " + fmt(prev.dh), cur.dh - prev.dh],
+        ["أعلى يوم", fmt(cur.best) + "٪", "الأسبوع اللي فات: " + fmt(prev.best) + "٪", cur.best - prev.best]
       ];
-      el.innerHTML = '<div class="week-grid">' + rows.map(r =>
-        '<div class="wk"><span class="wkl">' + r[0] + '</span><span class="wkv">' + r[1] + '</span></div>').join("") + '</div>' +
-        '<p class="hint" style="margin:.6rem 0 0">' +
-        (counted >= 5 ? "أسبوع ثابت ما شاء الله — كمّل بنفس الهدوء." : "أسبوع فيه اجتهاد، واللي فات مش محسوب عليك — ابدأ من النهاردة.") +
-        '</p>';
+      el.innerHTML = '<div class="week-grid">' + rows.map(r => {
+        const up = r[3] > 0, down = r[3] < 0;
+        const mark = up ? "▲" : down ? "▽" : "=";
+        const col = up ? "var(--green)" : "var(--muted)";
+        return '<div class="wk"><span class="wkl">' + r[0] + '</span><span class="wkv">' + r[1] +
+          ' <span style="font-size:.7rem;color:' + col + '">' + mark + '</span></span>' +
+          '<span class="hint" style="font-size:.68rem;margin:0">' + r[2] + '</span></div>';
+      }).join("") + '</div>' +
+      '<p class="hint" style="margin:.6rem 0 0">' + weekMessage(cur, prev) + '</p>';
     }
     /* ---------- منازل الذكر الليلي: ربع رجل / نصف رجل / رجل كامل ---------- */
     function nightMilesHTML(){
@@ -2634,8 +2834,9 @@
 
     function gamDefaults(){
       return {badges:{}, lastLevel:0, streakBest:0, chal:{}, nextTarget:{}, lastTarget:{}, hits:{}, lastEvent:{},
-        explicitDays:{}, protectedDays:{}, grace:0, lastGrace:0, paused:false, nightMiles:{},
-        quests:{day:"", ids:[], done:{}}, backedUp:false, fx:true};
+        explicitDays:{}, protectedDays:{}, confirmedDays:{}, grace:0, lastGrace:0, paused:false, nightMiles:{},
+        quests:{day:"", ids:[], done:{}}, backedUp:false, fx:true,
+        ledger:{}, ledgerVersion:1, rewardLog:[], weeklyAt:{}};
     }
     function levelInfo(points){
       const p = Number(points) || 0;
@@ -2747,12 +2948,30 @@
         const chip = $("#gamiLevelChip");
         if(chip) chip.innerHTML = (li.cur.e || "🏆") + " <b>" + li.cur.name + "</b> · " + fmt(state.points) + " نقطة";
         const st = $("#gamiStreakChip");
-        if(st) st.innerHTML = (g.paused ? "⏸ السلسلة موقوفة مؤقتًا" : "🔥 <b>" + fmt(streak) + "</b> يوم متتابع") +
-          ((Number(g.grace) || 0) ? " · 🕊️ " + fmt(g.grace) + " سماح" : "");
+        if(st){
+          const best = Math.max(Number(g.streakBest) || 0, streak);
+          let stTxt;
+          if(g.paused) stTxt = "⏸ السلسلة موقوفة مؤقتًا";
+          else if(streak > 0) stTxt = "🔥 <b>" + fmt(streak) + "</b> يوم متتابع" + (best > streak ? " · أطول سلسلة " + fmt(best) : "");
+          else if(best > 0) stTxt = "🌱 أطول سلسلة: <b>" + fmt(best) + "</b> يوم — النهاردة بداية";
+          else stTxt = "🌱 بداية";
+          st.innerHTML = stTxt + ((Number(g.grace) || 0) ? " · 🕊️ " + fmt(g.grace) + " سماح" : "");
+        }
         const bar = $("#gamiLevelBar");
         if(bar) bar.style.width = li.pct + "%";
         const hint = $("#gamiLevelHint");
-        if(hint) hint.textContent = li.next ? "فاضل " + fmt(li.remaining) + " نقطة للمستوى «" + li.next.name + "»" : "وصلت أعلى مستوى — ربنا يبارك في وردك.";
+        if(hint) hint.textContent = li.next ? "فاضل " + fmt(li.remaining) + " نقطة للمستوى «" + li.next.name + "» (شارة تقدير)" : "وصلت أعلى مستوى — ربنا يبارك في وردك.";
+        const wl = $("#gamiWeekLine");
+        if(wl){
+          const wc = weekCountedDays();
+          const tp = rewardPointsToday();
+          wl.innerHTML = "هذا الأسبوع: <b>" + fmt(wc) + " من ٧</b> أيام فيها ورد" + (tp ? " · مكافآت النهاردة " + fmt(tp) + " نقطة" : "");
+        }
+        const rl = $("#gamiReturnLine");
+        if(rl) rl.textContent = returnLine();
+        /* سطر اليوم الظاهر تحت الشريط: رسالة رجوع لو في فجوة، وإلا ملخص الأسبوع */
+        const dl = $("#gamiDayLine");
+        if(dl) dl.textContent = returnLine() || ("هذا الأسبوع: " + fmt(weekCountedDays()) + " من ٧ أيام فيها ورد");
         let pct = 0;
         try{ pct = progressParts().pct; }catch(e){}
         const dp = $("#gamiDayPct"), db = $("#gamiDayBar"), dh = $("#gamiDayHint");
@@ -2833,8 +3052,8 @@
       const step = Math.min(999, (Number(g.chal[c.id]) || 0) + 1);
       g.chal[c.id] = step;
       g.nextTarget[c.id] = chalTargetFor(c, step);
-      g.lastEvent[c.id] = "up";
-      saveDataSoon();
+        g.lastEvent[c.id] = "up";
+        saveDataSoon();
       toast("وصلت هدف " + c.name + " — هدف بكرة: " + fmt(g.nextTarget[c.id]) + " ✨");
     }
     function gamRollover(prevDay){
@@ -2918,3 +3137,4 @@
     </script>
   </body>
 </html>
+
