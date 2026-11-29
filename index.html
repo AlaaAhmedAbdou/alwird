@@ -397,8 +397,8 @@
       .history-nav,.daily-wird-row,.day-dialog header{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
       .history-nav{margin:.35rem 0}.history-nav button{min-height:44px}
       .history-nav #activeDayLabel{font-size:.84rem;margin:0}
-      .ward-card{display:block}.daily-wird-row{padding:.35rem 0;border-top:1px solid var(--line)}
-      .daily-wird-row .btn{min-width:5rem}.ward-card h2{margin:.2rem 0 .5rem}
+
+
       .day-dialog{width:min(92vw,30rem);max-height:82dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;color:var(--ink);background:var(--surface);padding:1rem}
       .day-dialog::backdrop{background:#10261eb3}.day-dialog h2{font-size:1.2rem;margin:0}
       .day-dialog ul{padding-inline-start:1.3rem}.day-dialog li{padding:.2rem 0}
@@ -490,10 +490,6 @@
           <button class="gtb-icon" id="btnMsg" aria-label="رسالة اليوم" title="رسالة اليوم"><span class="app-icon ic-msg" aria-hidden="true"></span><span class="dot hidden" id="dotMsg"></span></button>
           <button class="gtb-icon" id="btnQuests" aria-label="مهمات اليوم" title="مهمات اليوم"><span class="app-icon ic-quests" aria-hidden="true"></span><span class="dot hidden" id="dotQuests"></span></button>
         </div>
-        <section class="card ward-card" aria-labelledby="wardTitle">
-          <h2 id="wardTitle">ورد اليوم</h2>
-          <div id="dailyWirdRows"></div><small id="dailyWirdState" aria-live="polite"></small>
-        </section>
         <div class="card" id="gamiTopCard">
           <div class="daybar">
             <div class="rowflex" style="justify-content:space-between;align-items:baseline">
@@ -551,8 +547,9 @@
           <div class="rowflex" id="nawafilRow"></div>
         </div>
 
-        <div class="card">
+        <div class="card" id="wirdCard">
           <h2>الورد</h2>
+          <small id="dailyWirdState" aria-live="polite"></small>
           <div class="deed" id="wirdMorning"></div>
           <div class="deed" id="wirdEvening"></div>
         </div>
@@ -1311,10 +1308,11 @@
       const weekChanged = !!state._loadedWeek && state._loadedWeek !== periods.week;
       const monthChanged = !!state._loadedMonth && state._loadedMonth !== periods.month;
       if(dayChanged){
-        const pct = progressParts().pct;
-        if(pct > 0 && !state.finishedDays.some(d => d.key === prevDay)){
-          state.finishedDays.push({date:prevDay, key:prevDay, pct});
-        }
+        const entries = [];
+        const {pct} = progressParts(null, entries);
+        const archived = state.finishedDays.find(d => d.key === prevDay);
+        if(archived) Object.assign(archived,{pct,entries});
+        else state.finishedDays.push({date:prevDay,key:prevDay,pct,entries});
         logDhikr(prevDay);
         if(typeof syncWardHistory === "function") syncWardHistory(prevDay);
         if(prevDay < periods.day) gamRollover(prevDay, periods.day);
@@ -1487,7 +1485,11 @@
       (state.finishedDays || []).forEach(d => {
         if(!d || !d.key) return;
         const cur = seen[d.key];
-        if(!cur) seen[d.key] = {date: d.date || d.key, key: d.key, pct: Number(d.pct) || 0};
+        if(!cur) {
+          const result = {date:d.date || d.key,key:d.key,pct:Number(d.pct)||0};
+          if(Array.isArray(d.entries) && d.entries.every(e => e && typeof e.label === "string" && Number.isFinite(e.value) && e.value >= 0 && Number.isFinite(e.target) && e.target > 0)) result.entries = d.entries;
+          seen[d.key] = result;
+        }
         else cur.pct = Math.max(cur.pct, Number(d.pct) || 0);
       });
       state.finishedDays = Object.keys(seen).sort().map(k => seen[k]);
@@ -1746,6 +1748,7 @@
       const led = rewardLedger();
       if(led[itemId] === pk) return false;
       led[itemId] = pk;
+      (state.gam.rewardAmounts ||= {})[itemId] = {period:pk, points:pts};
       state.points = (Number(state.points) || 0) + (Number(pts) || 0);
       rewardLogPush(itemId, pts, label, pk, day);
       const up = $("#uiPoints");
@@ -1754,6 +1757,24 @@
       try{ renderGamification(); }catch(e){}
       /* النقاط بقت أقل والتنبيهات أخف: مفيش توست لكل عمل — التفاصيل في سجل المكافآت */
       if(!silent && Number(pts) >= 20) toast(String(label || "مكافأة") + " — +" + fmt(pts) + " نقطة");
+      return true;
+    }
+    function syncCompletionReward(complete, id, period, points, label, silent){
+      if(complete) return awardOnce(id, period, points, label, silent);
+      if(!hasReward(id, period)) return false;
+      const periodId = rewardPeriodKey(period);
+      delete rewardLedger()[id];
+      const amounts = state.gam.rewardAmounts || {};
+      const logged = (state.gam.rewardLog || []).find(e => e.k === id && e.d === periodId && e.p > 0);
+      const paid = amounts[id]?.period === periodId ? amounts[id].points : Number(logged?.p || 0);
+      delete amounts[id];
+      const refund = Math.min(state.points, paid);
+      if(refund){
+        state.points -= refund;
+        rewardLogPush(id, -refund, "تصحيح " + label, periodId, todayKey());
+        $("#uiPoints").textContent = fmt(state.points);
+      }
+      saveDataSoon();
       return true;
     }
     function rewardPeriodForDeed(d){
@@ -1850,7 +1871,7 @@
     document.addEventListener("click", e => {
       const t = e.target.closest("[data-pdone],[data-pmode],[data-ptime],[data-sunnah],[data-khatam],[data-nawafil]");
       if(!t) return;
-      if(t.dataset.pdone){ const st = state.prayers[t.dataset.pdone]; st.done = !st.done; const pr = PRAYERS.find(x => x.id === t.dataset.pdone); if(st.done) awardOnce("p:" + t.dataset.pdone, "day", 5, "فرض " + (pr ? pr.name : "")); }
+      if(t.dataset.pdone){ const st = state.prayers[t.dataset.pdone]; st.done = !st.done; const pr = PRAYERS.find(x => x.id === t.dataset.pdone); syncCompletionReward(st.done, "p:" + t.dataset.pdone, "day", 5, "فرض " + (pr ? pr.name : "")); }
       if(t.dataset.pmode){
         const st = state.prayers[t.dataset.pmode];
         if(st.done || st.modeSet) st.mode = st.mode === "جماعة" ? "فردية" : "جماعة";
@@ -1861,12 +1882,12 @@
         if(st.done || st.timeSet) st.ontime = st.ontime === "في وقتها" ? "قضاء" : "في وقتها";
         st.timeSet = true;
       }
-      if(t.dataset.sunnah){ const [id, i] = t.dataset.sunnah.split(":"); const st = state.prayers[id]; st.sunnahDone[i] = !st.sunnahDone[i]; const pr = PRAYERS.find(x => x.id === id); if(st.sunnahDone[i]) awardOnce("s:" + id + ":" + i, "day", 1, "سنة " + (pr ? pr.name : "") + ((pr && pr.sunnah[i] && pr.sunnah[i][0]) ? " " + pr.sunnah[i][0] : ""), true); }
-      if(t.dataset.khatam){ const st = state.prayers[t.dataset.khatam]; st.khatam = !st.khatam; const pr = PRAYERS.find(x => x.id === t.dataset.khatam); if(st.khatam) awardOnce("k:" + t.dataset.khatam, "day", 1, "ختم صلاة " + (pr ? pr.name : ""), true); }
+      if(t.dataset.sunnah){ const [id, i] = t.dataset.sunnah.split(":"); const st = state.prayers[id]; st.sunnahDone[i] = !st.sunnahDone[i]; const pr = PRAYERS.find(x => x.id === id); syncCompletionReward(st.sunnahDone[i], "s:" + id + ":" + i, "day", 1, "سنة " + (pr ? pr.name : "") + ((pr && pr.sunnah[i] && pr.sunnah[i][0]) ? " " + pr.sunnah[i][0] : ""), true); }
+      if(t.dataset.khatam){ const st = state.prayers[t.dataset.khatam]; st.khatam = !st.khatam; const pr = PRAYERS.find(x => x.id === t.dataset.khatam); syncCompletionReward(st.khatam, "k:" + t.dataset.khatam, "day", 1, "ختم صلاة " + (pr ? pr.name : ""), true); }
       if(t.dataset.nawafil){
         const id = t.dataset.nawafil;
         recordQuestProgress("n_" + id, () => { state.nawafil[id] = !state.nawafil[id]; });
-        if(state.nawafil[id]) awardOnce("n:" + id, "day", 2, (NAWAFIL.find(x => x[0] === id) || [id, id])[1], true);
+        syncCompletionReward(state.nawafil[id], "n:" + id, "day", 2, (NAWAFIL.find(x => x[0] === id) || [id, id])[1], true);
       }
       renderPrayers();
     });
@@ -1952,12 +1973,7 @@
       const keys = ["morning","evening"].filter(wardEnabled);
       const complete = ["morning","evening"].every(key => wardDayStatus(day,key) === "done");
       $("#dailyWirdState").textContent = complete ? "اكتمل ورد اليوم ✓" : "";
-      $("#dailyWirdRows").innerHTML = keys.map(key => {
-        const status = wardDayStatus(day,key);
-        const label = status === "done" ? "اكتمل ✓" : status === "partial" || state.wardReader[key] > .01 ? "كمّل القراءة" : "اقرأ";
-        return `<div class="daily-wird-row"><b>${WARD_TITLES[key]}</b><button type="button" class="btn ${status === "done" ? "" : "ghost"} small" data-ward-read="${key}">${label}</button></div>`;
-      }).join("");
-      $(".ward-card").classList.toggle("hidden", !keys.length);
+      $("#wirdCard").classList.toggle("hidden", !keys.length);
     }
     function showDayReview(day){
       const dialog = $("#dayReview");
@@ -1976,7 +1992,12 @@
       if(current){
         $("#reviewSummary").textContent += " · " + fmt(Math.round(stats.done*100)/100) + " من " + fmt(stats.total) + " عناصر";
         if(!items.length) items.push("لسه مفيش أعمال مسجّلة.");
+      }else if(stored?.entries){
+        stored.entries.filter(e => e.value > 0).forEach(e => items.push(e.label +
+          (e.counted ? " · " + fmt(e.value) + " من " + fmt(e.target) : "")));
+        if(!items.length) items.push("مفيش أعمال مسجّلة.");
       }else{
+        if(stored) $("#reviewSummary").textContent += " · نسبة محفوظة قبل بدء سجل التفاصيل";
         const record = state.wardHistory[day] || {};
         WARD_KEYS.forEach(key => {
           if(record[key]) items.push(WARD_TITLES[key] + (record[key] === "done" ? " · مكتمل" : " · قراءة جزئية"));
@@ -2016,6 +2037,18 @@
             <option value="done" ${entry[key] === "done" ? "selected" : ""}>ورد مكتمل</option>
           </select>
         </div>`).join("");
+      const q = state.finishedDays.find(d => d.key === day)?.entries?.find(e => e.key === "quran");
+      if(q){
+        const field = document.createElement("label");
+        field.textContent = "الصفحات المقروءة من " + fmt(q.target);
+        const input = document.createElement("input");
+        input.id = "yesterdayPages"; input.type = "number"; input.min = "1"; input.value = String(q.value || "");
+        field.appendChild(input); $("#wardYesterdayFields").appendChild(field);
+        const select = $("#yesterday-quran");
+        const toggle = () => { field.hidden = select.value !== "partial"; };
+        select.addEventListener("change",toggle); toggle();
+        if(q.target <= 1) select.querySelector('[value="partial"]').disabled = true;
+      }
     }
     $("#wardYesterdayForm").addEventListener("submit", event => {
       event.preventDefault();
@@ -2029,6 +2062,9 @@
       }
       const previous = state.wardHistory[day];
       const previousStart = state.wardTrackingStart;
+      const archived = state.finishedDays.find(d => d.key === day);
+      const oldEntries = archived?.entries;
+      const oldPct = archived?.pct;
       const oldPoints = state.points;
       const oldLog = [...(state.gam.rewardLog || [])];
       const credits = state.gam.wardCredits || (state.gam.wardCredits = {});
@@ -2038,6 +2074,27 @@
         const value = form.elements.namedItem(key).value;
         if(value === "partial" || value === "done") record[key] = value;
       });
+      if(oldEntries){
+        const q = oldEntries.find(e => e.key === "quran");
+        let pages = q?.value || 0;
+        if(q && record.quran === "partial"){
+          const input = $("#yesterdayPages");
+          pages = Number(input.value);
+          if(!Number.isInteger(pages) || pages < 1 || pages >= q.target){
+            toast("اكتب عدد الصفحات المقروءة أقل من هدف اليوم.");
+            input.focus();
+            return;
+          }
+        }
+        archived.entries = oldEntries.map(e => {
+          if(!WARD_KEYS.includes(e.key)) return e;
+          const value = record[e.key] === "done" ? (e.key === "quran" ? Math.max(e.value,e.target) : 1)
+            : e.key === "quran" && record.quran === "partial" ? pages : 0;
+          return {...e,value};
+        });
+        const done = archived.entries.reduce((sum,e) => sum + Math.min(1,e.value/e.target),0);
+        archived.pct = resultPercent(done,archived.entries.length);
+      }
       for(const key of ["morning","evening"]){
         if(previous?.[key] === record[key]) continue;
         const id = "w:" + key, stamp = day + "/" + key;
@@ -2061,6 +2118,7 @@
         if(previous) state.wardHistory[day] = previous;
         else delete state.wardHistory[day];
         state.wardTrackingStart = previousStart;
+        if(oldEntries) Object.assign(archived,{entries:oldEntries,pct:oldPct});
         state.points = oldPoints;
         state.gam.rewardLog = oldLog;
         state.gam.wardCredits = oldCredits;
@@ -2137,15 +2195,7 @@
         syncWardHistory(day);
       });
       const reward = "w:" + key;
-      if(status === "done"){
-        awardOnce(reward, "day", 5, WARD_TITLES[key]);
-      }else if(hasReward(reward, "day")){
-        delete rewardLedger()[reward];
-        const removed = Math.min(5, Number(state.points) || 0);
-        state.points -= removed;
-        rewardLogPush(reward, -removed, "تصحيح تسجيل " + WARD_TITLES[key], rewardPeriodKey("day", day), day);
-        $("#uiPoints").textContent = fmt(state.points);
-      }
+      syncCompletionReward(status === "done", reward, "day", 5, WARD_TITLES[key]);
       const credits = state.gam.wardCredits || (state.gam.wardCredits = {});
       credits[day + "/" + key] = status === "done";
       renderWird();
@@ -2165,7 +2215,7 @@
     wardDialog.addEventListener("close", () => {
       wardOpenKey = null;
       renderWardFocus();
-      const target = wardReturnFocus?.isConnected ? wardReturnFocus : document.querySelector(".daily-wird-row button");
+      const target = wardReturnFocus?.isConnected ? wardReturnFocus : document.querySelector("#wirdCard [data-ward-read]");
       target?.focus({preventScroll:true});
       wardReturnFocus = null;
     });
@@ -2197,7 +2247,7 @@
           <button class="sunnah-chip ${state.wird[fwKey] ? "done" : ""}" data-fawatih="${fwKey}" title="الفواتح — اضغط لما تخلصها">فواتح${state.wird[fwKey] ? " ✓" : ""}</button>
           <div style="flex:1 1 auto;min-width:0"><span class="dname">${title}</span><span class="dmeta">${windowTxt}${wardDayStatus(todayKey(), key) === "partial" ? " · قراءة جزئية" : ""}</span></div>
           <button class="donebtn ${state.wird[key] ? "done" : ""}" data-wird="${key}" aria-pressed="${!!state.wird[key]}">${state.wird[key] ? "تم ✓" : "تم"}</button>
-          <button class="btn ghost small" data-ward-read="${key}" aria-label="قراءة ${title}">اقرأ</button>
+          <button class="btn ghost small" data-ward-read="${key}" aria-label="قراءة ${title}">${wardDayStatus(todayKey(),key) === "partial" ? "كمّل" : "اقرأ"}</button>
         </div>`;
       $("#wirdMorning").innerHTML = mk("morning", "الورد الصباحي", "من الفجر إلى المغرب", "fawatihMorning");
       $("#wirdEvening").innerHTML = mk("evening", "الورد المسائي", "من المغرب إلى الفجر", "fawatihEvening");
@@ -2211,7 +2261,7 @@
       const wardRead = e.target.closest("[data-ward-read]");
       if(wardRead) openWardReader(wardRead.dataset.wardRead, wardRead);
       const fw = e.target.closest("[data-fawatih]");
-      if(fw){ const k2 = fw.dataset.fawatih; state.wird[k2] = !state.wird[k2]; if(state.wird[k2]) awardOnce("f:" + k2, "day", 1, k2 === "fawatihMorning" ? "فواتح الورد الصباحي" : "فواتح الورد المسائي", true); renderWird(); updateProgress(); }
+      if(fw){ const k2 = fw.dataset.fawatih; state.wird[k2] = !state.wird[k2]; syncCompletionReward(state.wird[k2], "f:" + k2, "day", 1, k2 === "fawatihMorning" ? "فواتح الورد الصباحي" : "فواتح الورد المسائي", true); renderWird(); updateProgress(); }
       const f = e.target.closest("[data-formula]");
       if(f){ const box = $("#formula-" + f.dataset.formula); box.classList.toggle("hidden"); f.textContent = box.classList.contains("hidden") ? "الصيغة" : "إخفاء"; }
     });
@@ -2442,7 +2492,7 @@
     }
     document.addEventListener("click", e => {
       const dn = e.target.closest("[data-custom-done]");
-      if(dn){ const d = state.custom.find(x => x.id === dn.dataset.customDone); d.done = !d.done; if(d.done) awardOnce("d:" + d.id, rewardPeriodForDeed(d), 2, d.name, true); renderCustom(); updateProgress(); }
+      if(dn){ const d = state.custom.find(x => x.id === dn.dataset.customDone); d.done = !d.done; syncCompletionReward(d.done, "d:" + d.id, rewardPeriodForDeed(d), 2, d.name, true); renderCustom(); updateProgress(); }
       const ad = e.target.closest("[data-custom-add]");
       if(ad){ const [id, v] = ad.dataset.customAdd.split(":"); const d = state.custom.find(x => x.id === id); d.count += Number(v); renderCustom(); updateProgress(); }
       const del = e.target.closest("[data-custom-del]");
@@ -2504,23 +2554,27 @@
             (g.weeklyAt ||= {})[wid] = todayKey();
           }
         });
-        if(state.weeklyDone[wid]){
+        {
           const wd = WEEKLY_DEFAULTS.find(x => x.id === wid);
-          awardOnce("wk:" + wid, "week", 5, "عمل أسبوعي: " + (wd ? wd.name : wid));
+          syncCompletionReward(state.weeklyDone[wid], "wk:" + wid, "week", 5, "عمل أسبوعي: " + (wd ? wd.name : wid));
         }
         renderWeekly(); renderGamification(); saveData();
       }
       const md = e.target.closest("[data-month-done]");
-      if(md){ const mid = md.dataset.monthDone; state.monthlyDone[mid] = !state.monthlyDone[mid]; if(state.monthlyDone[mid]){ const mdd = MONTHLY_DEFAULTS.find(x => x.id === mid); awardOnce("mo:" + mid, "month", 5, "عمل شهري: " + (mdd ? mdd.name : mid)); } renderMonthly(); saveData(); }
+      if(md){ const mid = md.dataset.monthDone; state.monthlyDone[mid] = !state.monthlyDone[mid]; { const mdd = MONTHLY_DEFAULTS.find(x => x.id === mid); syncCompletionReward(state.monthlyDone[mid], "mo:" + mid, "month", 5, "عمل شهري: " + (mdd ? mdd.name : mid)); } renderMonthly(); saveData(); }
       const ma = e.target.closest("[data-month-add]");
       if(ma){ const [id, v] = ma.dataset.monthAdd.split(":"); state.monthlyDone[id] += Number(v); renderMonthly(); renderGamification(); saveData(); }
     });
 
     /* ---------- progress & personal reports ---------- */
-    function progressParts(items){
+    function resultPercent(done,total){
+      return !total ? 0 : done >= total ? 100 : Math.min(99,Math.round(done/total*100));
+    }
+    function progressParts(items, entries){
       let total = 0, done = 0;
-      function add(label, value, target){
+      function add(label, value, target, key){
         const fraction = target === undefined ? Number(!!value) : Math.min(1,Math.max(0,Number(value)||0)/Math.max(1,Number(target)||1));
+        if(entries) entries.push({label,value:Number(value)||0,target:Number(target)||1,counted:target !== undefined,key:key || ""});
         total++;
         done += fraction;
         if(items && fraction) items.push(label + (target === undefined ? "" : " · " + fmt(value) + " من " + fmt(target)));
@@ -2533,20 +2587,20 @@
         add("ختام " + p.name,st.khatam);
       });
       NAWAFIL.forEach(([id,name]) => { if(actOn("n_"+id)) add(name,state.nawafil[id]); });
-      ["morning","evening"].forEach(key => { if(actOn("w_"+key)) add(WARD_TITLES[key],state.wird[key]); });
+      ["morning","evening"].forEach(key => { if(actOn("w_"+key)) add(WARD_TITLES[key],state.wird[key],undefined,key); });
       state.counters.forEach(c => { if(actOn("c_"+c.id)) add(c.name,c.count,c.target); });
       if(actOn("night")) add("الذكر الليلي",state.night.today,state.night.target);
       if(secOn("quran")){
         const q = state.quran;
         for(const [key,label] of [["read","قراءة القرآن"],["mem","الحفظ"],["rev","المراجعة"]]){
-          if(actOn("q_"+key)) add(label,q[key],q[key+"Target"]);
+          if(actOn("q_"+key)) add(label,q[key],q[key+"Target"],key === "read" ? "quran" : "");
         }
       }
       state.custom.filter(d => d.period === "daily").forEach(d => {
         if(d.type === "check") add(d.name,d.done);
         else add(d.name,d.count,d.target);
       });
-      return {total,done,pct:!total ? 0 : done >= total ? 100 : Math.min(99,Math.round(done/total*100))};
+      return {total,done,pct:resultPercent(done,total)};
     }
     function matrixPctCalc(){
       let total = 0, done = 0;
