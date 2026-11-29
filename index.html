@@ -259,7 +259,19 @@
       .deed .donebtn{min-height:2rem;padding:.12rem .42rem;font-size:.78rem;border-radius:7px;white-space:nowrap}
       .deed .iconbtn{width:2rem;height:2rem;min-height:2rem;font-size:.82rem;border-radius:7px;padding:0}
       .deed .progress{height:6px;margin-top:.28rem;border:none}
-      .formula{background:var(--surface);border:1px dashed var(--gold);border-radius:10px;padding:.7rem .8rem;margin-top:.45rem;white-space:pre-wrap;line-height:2;font-family:Georgia,"Times New Roman",serif;font-size:1.05rem;max-height:46vh;overflow:auto}
+      .formula{position:relative;background:linear-gradient(180deg,#fdfaf0 0%,#f8f1de 100%);border:1px solid #e2d1a6;border-radius:14px;padding:1.05rem 1.15rem 1.2rem;margin-top:.55rem;box-shadow:inset 0 0 0 1px rgba(255,255,255,.65),inset 0 0 30px rgba(150,120,60,.10),0 2px 10px rgba(80,60,20,.07);font-family:"Amiri","Scheherazade New",Georgia,"Times New Roman",serif;font-size:1.08rem;line-height:2.1;color:#2e2a20;max-height:46vh;overflow:auto}
+      .formula::before{content:"❖";display:block;text-align:center;color:#c0a76e;font-size:.8rem;margin:-.15rem 0 .55rem;letter-spacing:.35em}
+      .formula p{margin:0 0 .55rem;text-align:justify;text-justify:inter-word}
+      .formula p:last-child{margin-bottom:0}
+      .formula p.fq{text-align:center;color:#24402f;font-weight:600;margin:.6rem 0;font-size:.97rem;line-height:1.95;text-wrap:balance}
+      .formula p.fh{text-align:center;font-weight:700;font-size:1.16rem;color:#1f3a2a;margin:1.1rem 0 .6rem;letter-spacing:.01em}
+      .formula p.fn{text-align:center;color:#7c6a44;font-size:.95rem;margin:.5rem 0 .8rem}
+      .daylog{display:flex;align-items:center;gap:.5rem;padding:.35rem 0;border-bottom:1px solid var(--line);font-size:.86rem}
+      .daylog:last-child{border-bottom:none}
+      .daylog .dl-d{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .daylog .dl-b{flex:0 0 34%;height:7px;background:var(--surface2);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+      .daylog .dl-b i{display:block;height:100%;background:var(--green);border-radius:99px}
+      .daylog .dl-p{flex:none;font-weight:800;color:var(--green);min-width:2.6rem;text-align:center}
       .mini-input{width:58px;min-height:2rem!important;padding:.12rem .3rem!important;font-size:.82rem!important;border-radius:7px!important;text-align:center}
       @media (max-width:380px){
         .dname,.deed-title{font-size:.86rem}
@@ -519,6 +531,7 @@
           <div class="progress"><i id="dayBar" style="width:0%"></i></div>
           <p class="hint" id="daySummary" style="margin-top:.6rem"></p>
           <button class="btn gold" id="finishDayBtn">تسجيل نتيجة نهاية اليوم ✓</button>
+          <p class="hint" style="margin:.5rem 0 0">يومك بيتسجل أوتوماتيك من اللي بتعمله — الزرار ده لتأكيد النتيجة وتسجيلها في التقارير، ولو دُسته أكتر من مرة بيتحدّث نفس اليوم ومش بيفتح يوم جديد. ويومك بيخلص ٤ الفجر، فاللي بتعمله بعد نص الليل لحد ٤ الفجر بيتحسب على نفس اليوم. (تقدر تغيّر الساعة من الإعدادات ← بداية يومي)</p>
         </div>
         <button class="btn ghost" id="btnExtra" style="width:100%;margin:.2rem 0 1rem">➕ زيادة</button>
       </section>
@@ -554,7 +567,7 @@
           <div class="rowflex">
             <label>الفترة:</label>
             <select id="reportPeriod" style="width:auto">
-              <option value="daily">اليوم</option><option value="weekly">الأسبوع</option><option value="monthly">الشهر</option>
+              <option value="daily">اليوم</option><option value="weekly">الأسبوع</option><option value="monthly">الشهر</option><option value="yearly">سنة</option>
             </select>
           </div>
           <div style="height:.6rem"></div>
@@ -624,6 +637,24 @@
           <h3 style="margin-top:1.1rem">مسح البيانات</h3>
           <p class="hint">مسح كل بيانات حسابك الحالي من هذا الموبايل نهائيا والبدء من جديد — باقي الحسابات على الهاتف مش هتتأثر.</p>
           <button class="btn ghost" type="button" id="wipeBtn" style="color:var(--danger);border-color:var(--danger)">مسح كل بيانات حسابي الحالي</button>
+        </div>
+
+        <div class="card">
+          <h2>🌅 بداية يومي</h2>
+          <p class="hint">يوم الورد بيخلص ٤ الفجر — أي تسجيل بعد نص الليل لحد ٤ الفجر بيتحسب على اليوم اللي فات، مش على يوم جديد. تقدر تغيّر الساعة من هنا، واللي عملته النهارده بيتحفظ مهما كان الوقت.</p>
+          <div class="field">
+            <label for="dayStartHour">اليوم الجديد يبدأ الساعة</label>
+            <select id="dayStartHour">
+              <option value="0">١٢ بالليل (منتصف الليل)</option>
+              <option value="1">١ الفجر</option>
+              <option value="2">٢ الفجر</option>
+              <option value="3">٣ الفجر</option>
+              <option value="4" selected>٤ الفجر (الافتراضي)</option>
+              <option value="5">٥ الفجر</option>
+              <option value="6">٦ الصبح</option>
+            </select>
+          </div>
+          <p class="hint" id="dayStartNow" style="margin:.5rem 0 0"></p>
         </div>
 
         <div class="card">
@@ -810,7 +841,8 @@
       quran:{read:0, readTarget:5, mem:0, memTarget:5, rev:0, revTarget:5},
       custom:[], weeklyDone:{}, monthlyDone:{}, itemsOff:{},
       notifs:[], notifSettings:{channel:"none", cats:{prayers:true, dhikr:true, deeds:true, agenda:true}},
-      finishedDays:[], dhikrLog:{}, sections:{quran:true, weekly:true, monthly:true}, gam:null
+      finishedDays:[], dhikrLog:{}, sections:{quran:true, weekly:true, monthly:true}, gam:null,
+      dayStart:4
     };
     state.gam = gamDefaults();
     NIGHT_NAMES.forEach(n => state.night.nameCounts[n] = 0);
@@ -899,7 +931,62 @@
       return {rec};
     }
     function dayKey(d){ d = d || new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-    function monthKey(){ return dayKey().slice(0, 7); }
+    /* يوم الورد بيبدأ ٤ الفجر مش ١٢ بالليل: اللي بيسجله بعد نص الليل لحد ٤ الفجر
+       بيتحسب على نفس اليوم، فمش لازم يخلص قبل ١٢. الساعة دي هي الافتراضية،
+       وبيغيّرها من الإعدادات ← «بداية يومي». */
+    const DAY_START_HOUR = 4;
+    const HOUR_TXT = {0:"١٢ بالليل", 1:"١ الفجر", 2:"٢ الفجر", 3:"٣ الفجر", 4:"٤ الفجر", 5:"٥ الفجر", 6:"٦ الصبح", 7:"٧ الصبح", 8:"٨ الصبح", 9:"٩ الصبح", 10:"١٠ الصبح", 11:"١١ الصبح", 12:"١٢ الضهر"};
+    function dayStartHour(){
+      const h = Number(state && state.dayStart);
+      return (isFinite(h) && h >= 0 && h <= 12) ? Math.floor(h) : DAY_START_HOUR;
+    }
+    function todayKey(){
+      const now = new Date();
+      if(now.getHours() < dayStartHour()) return dayKey(new Date(now.getTime() - 86400000));
+      return dayKey(now);
+    }
+    /* سطر صغير في الإعدادات بيوضّح يومه الحالي وامتى بيخلص */
+    function renderDayStartLine(){
+      const el = document.getElementById("dayStartNow");
+      if(!el) return;
+      const sel = document.getElementById("dayStartHour");
+      if(sel) sel.value = String(dayStartHour());
+      const tk = todayKey();
+      let dayTxt = tk;
+      try{ dayTxt = dkParse(tk).toLocaleDateString("ar-EG", {weekday:"long", day:"numeric", month:"long"}); }catch(e){}
+      el.textContent = "دلوقتي: يومك الحالي " + dayTxt + "، وبيخلص الساعة " + (HOUR_TXT[dayStartHour()] || "٤ الفجر") + ".";
+    }
+    /* تغيير بداية اليوم: لو التغيير نقل «دلوقتي» ليوم تاني، بننقل تسجيل اليوم
+       معاه — ما بنفتحش يوم جديد فاضي وما بنضيّعش اللي عمله. */
+    function setDayStart(h){
+      const next = (isFinite(h) && h >= 0 && h <= 12) ? Math.floor(h) : DAY_START_HOUR;
+      const oldKey = todayKey();
+      state.dayStart = next;
+      const newKey = todayKey();
+      let movedTxt = "";
+      if(newKey !== oldKey){
+        state.finishedDays = state.finishedDays || [];
+        const moved = state.finishedDays.filter(d => d && d.key === oldKey);
+        state.finishedDays = state.finishedDays.filter(d => !(d && d.key === oldKey));
+        let pct = 0;
+        try{ pct = progressParts().pct; }catch(e){}
+        moved.forEach(d => { pct = Math.max(pct, Number(d.pct) || 0); });
+        const ex = state.finishedDays.find(d => d && d.key === newKey);
+        if(ex) ex.pct = Math.max(Number(ex.pct) || 0, pct);
+        else state.finishedDays.push({date:new Date().toLocaleDateString("ar-EG"), key:newKey, pct});
+        dedupeFinishedDays();
+        const g = state.gam || {};
+        ["explicitDays", "confirmedDays"].forEach(k => {
+          if(g[k] && g[k][oldKey]){ if(!g[k][newKey]) g[k][newKey] = g[k][oldKey]; delete g[k][oldKey]; }
+        });
+        movedTxt = " — وتسجيل اليوم اتنقل معاه";
+      }
+      state._loadedDay = todayKey();
+      try{ renderDayStartLine(); renderAll(); }catch(e){}
+      saveData();
+      toast("بداية اليوم بقت " + (HOUR_TXT[next] || "٤ الفجر") + movedTxt);
+    }
+    function monthKey(){ return todayKey().slice(0, 7); }
     function weekKey(d){ d = d || new Date(); const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const dow = (x.getDay() + 6) % 7; x.setDate(x.getDate() - dow); return dayKey(x); }
     let storageOK = true;
     try{ localStorage.setItem(STORAGE_KEY + "__t", "1"); localStorage.removeItem(STORAGE_KEY + "__t"); }catch(e){ storageOK = false; }
@@ -911,12 +998,13 @@
       ["saveStatus", "saveStatus2"].forEach(id => { const el = document.getElementById(id); if(el) el.innerHTML = txt; });
     }
     function snapshot(){
-      return { v:2, savedAt:Date.now(), meta:{day:dayKey(), week:weekKey(), month:monthKey()},
+      return { v:2, savedAt:Date.now(), meta:{day:todayKey(), week:weekKey(), month:monthKey()},
         user:state.user, points:state.points, images:state.images, formulas:state.formulas,
         agenda:state.agenda, prayers:state.prayers, nawafil:state.nawafil, wird:state.wird,
         counters:state.counters, night:state.night, quran:state.quran, custom:state.custom,
         weeklyDone:state.weeklyDone, monthlyDone:state.monthlyDone, itemsOff:state.itemsOff,
-        notifs:state.notifs.slice(0, 30), notifSettings:state.notifSettings, sections:state.sections, finishedDays:state.finishedDays, dhikrLog:state.dhikrLog, gam:state.gam };
+        notifs:state.notifs.slice(0, 30), notifSettings:state.notifSettings, sections:state.sections, finishedDays:state.finishedDays, dhikrLog:state.dhikrLog, gam:state.gam,
+        dayStart:dayStartHour() };
     }
     function saveData(){
       if(!storageOK){ setSaveStatus(); return; }
@@ -967,6 +1055,8 @@
       if(s.user && s.user.name) state.user = {name:String(s.user.name), id:state.userId || s.user.id || null};
       if(typeof s.points === "number") state.points = s.points;
       ["images", "formulas", "notifSettings", "sections", "itemsOff"].forEach(k => { if(s[k] && typeof s[k] === "object") Object.assign(state[k], s[k]); });
+      /* بداية اليوم لازم تترجع قبل ما نقارن يوم الحفظ باليوم الحالي */
+      if(s.dayStart != null && isFinite(Number(s.dayStart))) state.dayStart = Math.min(12, Math.max(0, Math.floor(Number(s.dayStart))));
       /* نقل الصيغ القديمة الافتراضية إلى الصيغ الجديدة */
       if(state.formulas.khatam === OLD_DEFAULT_KHATAM || state.formulas.khatam === OLD_DEFAULT_KHATAM_V2) state.formulas.khatam = DEFAULT_KHATAM;
       if(state.formulas.morning === OLD_DEFAULT_WIRD_V1 || state.formulas.morning === OLD_DEFAULT_WIRD_MORNING_V2) state.formulas.morning = DEFAULT_WIRD_MORNING;
@@ -997,9 +1087,14 @@
       if(s.weeklyDone) Object.assign(state.weeklyDone, s.weeklyDone);
       if(s.monthlyDone) Object.assign(state.monthlyDone, s.monthlyDone);
       if(Array.isArray(s.notifs)) state.notifs = s.notifs;
-      if(Array.isArray(s.finishedDays)) state.finishedDays = s.finishedDays;
+      if(Array.isArray(s.finishedDays)){
+        const before = s.finishedDays.length;
+        state.finishedDays = s.finishedDays;
+        dedupeFinishedDays();
+        if(state.finishedDays.length !== before){ try{ setTimeout(() => saveDataSoon(), 0); }catch(e){} }
+      }
       const m = s.meta || {};
-      if(m.day && m.day !== dayKey()){
+      if(m.day && m.day !== todayKey()){
         try{
           const pct = progressParts().pct;
           if(pct > 0 && !state.finishedDays.some(d => d.key === m.day)) state.finishedDays.push({date:m.day, key:m.day, pct});
@@ -1010,8 +1105,23 @@
       }
       if(m.week && m.week !== weekKey()) resetWeekly();
       if(m.month && m.month !== monthKey()) resetMonthly();
-      state._loadedDay = dayKey();
+      state._loadedDay = todayKey();
       return true;
+    }
+    /* يوم واحد = سجل واحد: لو نفس اليوم اتسجل أكتر من مرة (زي ما كان بيحصل
+       لما تدوس «تسجيل نتيجة اليوم» كذا مرة) بنحتفظ بسجل واحد بأعلى نسبة */
+    function dedupeFinishedDays(){
+      const seen = {};
+      const tk = todayKey();
+      (state.finishedDays || []).forEach(d => {
+        if(!d || !d.key) return;
+        if(d.key > tk) return; /* يوم في المستقبل = أثر من التقسيم القديم، مش بيانات حقيقية */
+        const cur = seen[d.key];
+        if(!cur) seen[d.key] = {date: d.date || d.key, key: d.key, pct: Number(d.pct) || 0};
+        else cur.pct = Math.max(cur.pct, Number(d.pct) || 0);
+      });
+      state.finishedDays = Object.keys(seen).sort().map(k => seen[k]);
+      return state.finishedDays;
     }
     function loadDataFor(userId){
       if(!storageOK || !userId) return false;
@@ -1042,11 +1152,12 @@
       state.notifs = [];
       state.notifSettings = {channel:"none", cats:{prayers:true, dhikr:true, deeds:true, agenda:true}};
       state.finishedDays = [];
+      state.dayStart = 4;
       state.dhikrLog = {};
       state.sections = {quran:true, weekly:true, monthly:true};
       state.itemsOff = {};
       state.gam = gamDefaults();
-      state._loadedDay = dayKey();
+      state._loadedDay = todayKey();
     }
 
     function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"), 2600); }
@@ -1098,7 +1209,7 @@
       if(!loadDataFor(rec.id)) resetStateForNewUser();
       state.userId = rec.id;
       state.user = {name:rec.name, id:rec.id};
-      state._loadedDay = dayKey();
+      state._loadedDay = todayKey();
       usersIndex.lastUserId = rec.id;
       usersIndex.sessionUserId = rec.id;
       saveUsersIndex();
@@ -1226,7 +1337,7 @@
     function openKhatam(pid){
       const p = PRAYERS.find(x => x.id === pid);
       $("#khatamPrayerName").textContent = p.name;
-      $("#khatamTextView").textContent = state.formulas.khatam;
+      $("#khatamTextView").innerHTML = formulaHTML(state.formulas.khatam);
       $("#khatamImgView").src = state.images.khatam;
       $("#khatamModal").classList.add("open");
     }
@@ -1234,6 +1345,31 @@
     $("#khatamModal").addEventListener("click", e => { if(e.target.id === "khatamModal") e.target.classList.remove("open"); });
 
     /* ---------- wird ---------- */
+    /* صيغة الورد بتتعرض بشكل صفحة كتاب: كل سطر فقرة، والسطور القصيرة (الأذكار
+       المتكررة) في وسط الصفحة — من غير أي تغيير في نص الصيغة نفسها */
+    function formulaHTML(text){
+      const lines = String(text == null ? "" : text).split(/\r?\n/).map(x => x.trim()).filter(x => x.length);
+      if(!lines.length) return "";
+      /* السطور اللي فيها تطويل (ــــ) أو مسافات زيادة أو سطر قصير = سطر عرض،
+         بيتعرض في وسط الصفحة زي ما هو. باقي السطور بتتجمّع في فقرة منسّقة.
+         النص نفسه ما بيتغيرش ولا حرف. */
+      const out = [];
+      let buf = [];
+      const flush = () => { if(buf.length){ out.push('<p>' + esc(buf.join(" ")) + '</p>'); buf = []; } };
+      lines.forEach(l => {
+        const tatweel = /\u0640{2,}/.test(l), wideGap = /  +/.test(l), note = /^[\(\uff08]/.test(l);
+        const shortAlone = l.length <= 30 && !buf.length;
+        if(tatweel || wideGap || note || shortAlone){
+          flush();
+          const isHead = tatweel && l.length <= 34;
+          out.push('<p class="' + (note ? "fn" : isHead ? "fh" : "fq") + '">' + esc(l) + '</p>');
+        } else {
+          buf.push(l);
+        }
+      });
+      flush();
+      return out.join("");
+    }
     function renderWird(){
       const mk = (key, title, windowTxt, fwKey) => `
         <div class="deed-line">
@@ -1245,8 +1381,8 @@
         <div class="formula hidden" id="formula-${key}"></div>`;
       $("#wirdMorning").innerHTML = mk("morning", "الورد الصباحي", "من الفجر إلى المغرب", "fawatihMorning");
       $("#wirdEvening").innerHTML = mk("evening", "الورد المسائي", "من المغرب إلى الفجر", "fawatihEvening");
-      $("#formula-morning").textContent = state.formulas.morning;
-      $("#formula-evening").textContent = state.formulas.evening;
+      $("#formula-morning").innerHTML = formulaHTML(state.formulas.morning);
+      $("#formula-evening").innerHTML = formulaHTML(state.formulas.evening);
       const wm = $("#wirdMorning"), we = $("#wirdEvening");
       if(wm) wm.classList.toggle("hidden", actOff("w_morning"));
       if(we) we.classList.toggle("hidden", actOff("w_evening"));
@@ -1283,7 +1419,7 @@
           ${chalHintHTML(c)}
           <div class="formula ${openF.has("formula-" + c.id) ? "" : "hidden"}" id="formula-${c.id}"></div>
         </div>`).join("");
-      state.counters.forEach(c => { const b = $("#formula-" + c.id); if(b) b.textContent = state.formulas[c.id] || ""; });
+      state.counters.forEach(c => { const b = $("#formula-" + c.id); if(b) b.innerHTML = formulaHTML(state.formulas[c.id] || ""); });
       renderNight();
     }
     function renderNight(){
@@ -1557,9 +1693,19 @@
       NAWAFIL.forEach(([id]) => { if(actOff("n_" + id)) return; total++; if(state.nawafil[id]) done++; });
       return total ? Math.round(done / total * 100) : 0;
     }
+    function autoRecordDay(pct){
+      /* تسجيل تلقائي: اليوم بيتسجل من اللي عمله، من غير ما يدوس أي زرار */
+      const key = todayKey();
+      state.finishedDays = state.finishedDays || [];
+      const ex = state.finishedDays.find(d => d && d.key === key);
+      /* بنحتفظ بأعلى ما وصله في اليوم — التسجيل الأوتوماتيك مش بينزّل الرقم */
+      if(ex){ ex.pct = Math.max(Number(ex.pct) || 0, pct); }
+      else state.finishedDays.push({date: new Date().toLocaleDateString("ar-EG"), key, pct});
+    }
     function updateProgress(){
       if(!state.user) return;
       const {pct, done, total} = progressParts();
+      try{ autoRecordDay(pct); }catch(e){}
       $("#matrixPct").textContent = matrixPctCalc() + "%";
       $("#dayPct").textContent = pct + "%"; $("#dayBar").style.width = pct + "%";
       applySections(); gamiUpdateBar();
@@ -1572,30 +1718,86 @@
     $("#finishDayBtn").addEventListener("click", () => {
       const {pct} = progressParts();
       state.gam = state.gam || gamDefaults();
-      state.gam.explicitDays[dayKey()] = true;
-      state.finishedDays.push({date:new Date().toLocaleDateString("ar-EG"), key:dayKey(), pct});
-      addNotif("تم تسجيل نتيجة اليوم", `إنجازك اليوم: ${pct}% — تقبّل الله منك.`, "deeds");
-      toast("تم تسجيل نتيجة اليوم: " + pct + "%");
+      const key = todayKey();
+      const today = new Date().toLocaleDateString("ar-EG");
+      const alreadyConfirmed = !!(state.gam.confirmedDays || {})[key];
+      state.gam.explicitDays[key] = true;
+      state.gam.confirmedDays = state.gam.confirmedDays || {};
+      state.gam.confirmedDays[key] = true;
+      dedupeFinishedDays();
+      const ex = (state.finishedDays || []).find(d => d && d.key === key);
+      if(ex){ ex.pct = pct; ex.date = today; }
+      else state.finishedDays.push({date: today, key, pct});
+      if(alreadyConfirmed){
+        toast("تم تحديث نتيجة اليوم: " + pct + "%");
+      } else {
+        addNotif("تم تسجيل نتيجة اليوم", `إنجازك اليوم: ${pct}% — تقبّل الله منك.`, "deeds");
+        toast("تم تسجيل نتيجة اليوم: " + pct + "%");
+      }
       renderReports(); saveData();
     });
     function renderReports(){
       if(!state.user) return;
       try{ logDhikr(); renderDhikrStats(); }catch(e){}
-      const period = $("#reportPeriod").value;
+      const period = $("#reportPeriod").value || "daily";
+      const PERIODS = {daily:{name:"اليوم", span:1}, weekly:{name:"الأسبوع", span:7}, monthly:{name:"الشهر", span:30}, yearly:{name:"السنة", span:365}};
+      const per = PERIODS[period] || PERIODS.daily;
+      const today = todayKey(), startKey = dkAddDays(today, -(per.span - 1));
+      /* الأيام المسجّلة في الفترة (من تسجيل نتيجة اليوم) + نسبة النهارده الحالية */
+      const rec = {};
+      (state.finishedDays || []).forEach(d => { if(d && d.key && d.key >= startKey && d.key <= today) rec[d.key] = Math.max(Number(rec[d.key]) || 0, Number(d.pct) || 0); });
+      rec[today] = Math.max(Number(rec[today]) || 0, progressParts().pct);
+      const recKeys = Object.keys(rec);
+      const recAvg = Math.round(recKeys.reduce((a, k) => a + rec[k], 0) / Math.max(1, recKeys.length));
+      const recBest = recKeys.reduce((a, k) => Math.max(a, rec[k]), 0);
+      /* إجمالي الذكر في نفس الفترة */
+      const L = state.dhikrLog || {};
+      const dh = {istighfar:0, salat:0, night:0};
+      Object.keys(L).forEach(k => { if(k >= startKey && k <= today){ const e = L[k] || {}; dh.istighfar += Number(e.istighfar) || 0; dh.salat += Number(e.salat) || 0; dh.night += Number(e.night) || 0; } });
+      const fromTxt = new Date(dkParse(startKey)).toLocaleDateString("ar-EG", {day:"numeric", month:"long", year:"numeric"});
+      const chips = [
+        ["أيام مسجّلة", fmt(recKeys.length)],
+        ["متوسط الإنجاز", fmt(recAvg) + "٪"],
+        ["أعلى يوم", fmt(recBest) + "٪"],
+        ["إجمالي الاستغفار", fmt(dh.istighfar)],
+        ["الصلاة على النبي", fmt(dh.salat)],
+        ["الذكر الليلي", fmt(dh.night)]
+      ];
       const cats = [
         ["الصلوات والسنن والختم", matrixPctCalc()],
         ["الورد الصباحي والمسائي", Math.round(((state.wird.morning?1:0) + (state.wird.evening?1:0)) / 2 * 100)],
-        ["الأذكار العددية", Math.round(state.counters.reduce((a,c) => a + Math.min(100, c.count / c.target * 100), 0) / state.counters.length)],
+        ["الأذكار العددية", Math.round(state.counters.reduce((a,c) => a + Math.min(100, c.count / c.target * 100), 0) / Math.max(1, state.counters.length))],
         ["الذكر الليلي", Math.min(100, Math.round(state.night.today / state.night.target * 100))],
         ["القرآن", Math.round([state.quran.read/state.quran.readTarget, state.quran.mem/state.quran.memTarget, state.quran.rev/state.quran.revTarget].reduce((a,x) => a + Math.min(1,x), 0) / 3 * 100)]
       ];
-      $("#reportBars").innerHTML = `<p class="hint">فترة العرض: ${period === "daily" ? "اليوم" : period === "weekly" ? "الأسبوع" : "الشهر"} — هذه نسب إنجازك الشخصي فقط، المسجلة في التطبيق.</p>` +
+      $("#reportBars").innerHTML =
+        `<p class="hint">فترة العرض: ${per.name}${per.span > 1 ? " — آخر " + fmt(per.span) + " يوم (من " + fromTxt + ")" : ""}. هذه نسب إنجازك الشخصي فقط، المسجلة في التطبيق.</p>` +
+        '<div class="week-grid">' + chips.map(([l, v]) => '<div class="wk"><span class="wkl">' + l + '</span><span class="wkv">' + v + '</span></div>').join("") + '</div>' +
+        (function(){
+          const all = Object.keys(rec).sort().reverse();
+          const shown = all.slice(0, 30);
+          if(!shown.length) return "";
+          const rows = shown.map(k => {
+            const dt = new Date(dkParse(k)).toLocaleDateString("ar-EG", {weekday:"long", day:"numeric", month:"long"});
+            const v = rec[k];
+            return '<div class="daylog"><span class="dl-d">' + dt + '</span><span class="dl-b"><i style="width:' + v + '%"></i></span><span class="dl-p">' + fmt(v) + '٪</span></div>';
+          }).join("");
+          const note = all.length > shown.length ? '<p class="hint" style="margin:.5rem 0 0">بيظهر آخر ٣٠ يوم مسجّل — وفيه ' + fmt(all.length - shown.length) + ' يوم أقدم في الفترة دي.</p>' : "";
+          return '<h3 style="margin:1.1rem 0 .5rem">📅 سجل الأيام المسجّلة</h3>' + rows + note;
+        })() +
+        '<h3 style="margin:1rem 0 .5rem">نسب اليوم الحالي</h3>' +
         cats.map(([label, v]) => `<div style="margin-bottom:.7rem"><div class="rowflex" style="justify-content:space-between"><span>${label}</span><b>${v}%</b></div><div class="progress"><i style="width:${v}%"></i></div></div>`).join("");
-      const days = state.finishedDays.slice(-6).concat([{date:"اليوم", pct:progressParts().pct}]);
+      const byDay = {};
+      (state.finishedDays || []).forEach(d => { if(d && d.key) byDay[d.key] = Math.max(Number(byDay[d.key]) || 0, Number(d.pct) || 0); });
+      byDay[todayKey()] = Math.max(Number(byDay[todayKey()]) || 0, progressParts().pct);
+      const days = Object.keys(byDay).sort().slice(-7).map(k => ({
+        date: k === todayKey() ? "اليوم" : new Date(dkParse(k)).toLocaleDateString("ar-EG", {day:"numeric", month:"numeric"}),
+        pct: byDay[k]
+      }));
       $("#trendChart").innerHTML = `<svg viewBox="0 0 320 130" width="100%" role="img" aria-label="رسم بياني لتطور الأداء" style="direction:ltr">
         <line x1="30" y1="10" x2="30" y2="105" stroke="var(--line)"/><line x1="30" y1="105" x2="310" y2="105" stroke="var(--line)"/>
         ${days.map((d, i) => { const x = 45 + i * (255 / Math.max(1, days.length - 1 || 1)); const h = d.pct / 100 * 85; const y = 105 - h;
-          return `<rect x="${x - 13}" y="${y}" width="26" height="${h}" rx="5" fill="var(--green)"/><text x="${x}" y="${y - 5}" text-anchor="middle" font-size="11" fill="var(--ink)">${d.pct}%</text><text x="${x}" y="122" text-anchor="middle" font-size="10" fill="var(--muted)">${d.date === "اليوم" ? "اليوم" : "يوم " + (i + 1)}</text>`; }).join("")}
+          return `<rect x="${x - 13}" y="${y}" width="26" height="${h}" rx="5" fill="var(--green)"/><text x="${x}" y="${y - 5}" text-anchor="middle" font-size="11" fill="var(--ink)">${d.pct}%</text><text x="${x}" y="122" text-anchor="middle" font-size="9" fill="var(--muted)">${d.date}</text>`; }).join("")}
       </svg>`;
     }
     $("#reportPeriod").addEventListener("change", renderReports);
@@ -1606,7 +1808,7 @@
     const DHIKR_SERIES = [["istighfar", "الاستغفار"], ["salat", "الصلاة على النبي ﷺ"], ["night", "الذكر الليلي (أسماء الله)"]];
     function logDhikr(day){
       if(!state.dhikrLog || typeof state.dhikrLog !== "object") state.dhikrLog = {};
-      day = day || state._loadedDay || dayKey();
+      day = day || state._loadedDay || todayKey();
       const e = {night: Number(state.night.today) || 0};
       state.counters.forEach(c => { e[c.id] = Number(c.count) || 0; });
       state.dhikrLog[day] = e;
@@ -1640,7 +1842,7 @@
       const L = state.dhikrLog || {};
       const keys = Object.keys(L).sort();
       if(!keys.length){ box.innerHTML = '<p class="hint">لسه مفيش تسجيلات — هتظهر هنا أول ما تعد أي ذكر.</p>'; return; }
-      const start = keys[0], today = dayKey(), period = $("#dhikrPeriod").value;
+      const start = keys[0], today = todayKey(), period = $("#dhikrPeriod").value;
       const y = new Date().getFullYear(), mo = new Date().getMonth();
       const curM = dkMonthKey(y, mo), prevM = dkMonthKey(y, mo - 1), curY = String(y), prevY = String(y - 1);
       const monthStart = curM + "-01";
@@ -1775,6 +1977,7 @@
       $$('input[name="notifChannel"]').forEach(r => r.checked = r.value === state.notifSettings.channel);
     }
     document.addEventListener("change", e => {
+      if(e.target.id === "dayStartHour"){ setDayStart(Number(e.target.value)); return; }
       if(e.target.name === "notifChannel"){
         state.notifSettings.channel = e.target.value;
         if(e.target.value === "browser" && "Notification" in window && Notification.permission === "default"){
@@ -1948,7 +2151,7 @@
       const blob = new Blob([data || JSON.stringify(snapshot())], {type:"application/json"});
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "alwird-khalili-backup-" + dayKey() + ".json";
+      a.download = "alwird-khalili-backup-" + todayKey() + ".json";
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       state.gam = state.gam || gamDefaults();
@@ -1997,7 +2200,7 @@
     document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") saveData(); });
     setInterval(() => {
       if(!state.user) return;
-      if(state._loadedDay && state._loadedDay !== dayKey()){
+      if(state._loadedDay && state._loadedDay !== todayKey()){
         try{
           const pct = progressParts().pct;
           if(pct > 0 && !state.finishedDays.some(d => d.key === state._loadedDay)) state.finishedDays.push({date:state._loadedDay, key:state._loadedDay, pct});
@@ -2008,7 +2211,7 @@
         resetDaily();
         if(weekKey() !== weekKey(yest)) resetWeekly();
         if(monthKey() !== dayKey(yest).slice(0, 7)) resetMonthly();
-        state._loadedDay = dayKey();
+        state._loadedDay = todayKey();
         renderAll();
         toast("بدأ يوم جديد — تسجيلات امبارح اتحفظت في تقاريرك");
       }
@@ -2101,7 +2304,7 @@
     function ensureQuests(){
       const g = state.gam;
       if(!g) return;
-      const today = dayKey();
+      const today = todayKey();
       g.quests = g.quests || {day:"", ids:[], done:{}};
       if(g.quests.day === today && g.quests.ids && g.quests.ids.length === 3) return;
       const friday = new Date().getDay() === 5;
@@ -2120,7 +2323,7 @@
     function checkQuests(silent){
       const g = state.gam;
       if(!g || !g.quests) return 0;
-      if(g.quests.day !== dayKey()) return 0;
+      if(g.quests.day !== todayKey()) return 0;
       g.quests.done = g.quests.done || {};
       let n = 0;
       g.quests.ids.forEach(id => {
@@ -2131,7 +2334,7 @@
         let ok = false;
         try{ ok = !!q.ok(state); }catch(e){}
         if(ok){
-          g.quests.done[id] = dayKey();
+          g.quests.done[id] = todayKey();
           state.points += q.xp;
           n++;
           if(!silent) toast("مهمة اليوم ✓ " + q.t + " — +" + fmt(q.xp) + " نقطة");
@@ -2206,7 +2409,7 @@
       const dq = $("#dotQuests");
       if(dq) dq.classList.toggle("hidden", allDone);
       const dm = $("#dotMsg");
-      if(dm) dm.classList.toggle("hidden", g.msgSeen === dayKey());
+      if(dm) dm.classList.toggle("hidden", g.msgSeen === todayKey());
     }
     function gamiExtraHTML(){
       const li = levelInfo(state.points);
@@ -2251,11 +2454,11 @@
       if(kind === "msg"){
         const c = document.querySelector(".quote-card");
         if(c){ body.appendChild(c); c.classList.remove("hidden"); gamiSheetHideHead(c, true); }
-        if(state.gam){ state.gam.msgSeen = dayKey(); saveDataSoon(); }
+        if(state.gam){ state.gam.msgSeen = todayKey(); saveDataSoon(); }
       } else if(kind === "quests"){
         const c = $("#gamiQuestsCard");
         if(c){ body.appendChild(c); c.classList.remove("hidden"); gamiSheetHideHead(c, true); }
-        if(state.gam){ state.gam.questsSeen = dayKey(); saveDataSoon(); }
+        if(state.gam){ state.gam.questsSeen = todayKey(); saveDataSoon(); }
       } else {
         const d = document.createElement("div");
         d.className = "card";
@@ -2346,7 +2549,7 @@
       const g = state.gam || {};
       const map = {};
       (state.finishedDays || []).forEach(d => { if(d && d.key) map[d.key] = Math.max(Number(map[d.key]) || 0, Number(d.pct) || 0); });
-      const today = dayKey();
+      const today = todayKey();
       let counted = 0, sum = 0, best = 0, dh = 0;
       for(let i = 0; i < 7; i++){
         const k = dkAddDays(today, -i);
@@ -2447,14 +2650,14 @@
       const band = gamBand(Number(pct) || 0);
       const pool = QUOTES.filter(x => x.b === band);
       const list = pool.length ? pool : QUOTES;
-      const n = Number(dayKey().replace(/-/g, "")) || 1;
+      const n = Number(todayKey().replace(/-/g, "")) || 1;
       return list[n % list.length];
     }
     function gamDayCounted(key, map, pctToday){
       const g = state.gam || {};
       if(g.explicitDays && g.explicitDays[key]) return true;
       if(g.protectedDays && g.protectedDays[key]) return true;
-      if(key === dayKey()) return g.paused ? true : ((Number(pctToday) || 0) >= 50);
+      if(key === todayKey()) return g.paused ? true : ((Number(pctToday) || 0) >= 50);
       return (Number(map[key]) || 0) >= 50;
     }
     function computeStreak(){
@@ -2462,7 +2665,7 @@
       (state.finishedDays || []).forEach(d => { if(d && d.key) map[d.key] = Math.max(Number(map[d.key]) || 0, Number(d.pct) || 0); });
       let pctToday = 0;
       try{ pctToday = progressParts().pct; }catch(e){}
-      let cursor = dayKey();
+      let cursor = todayKey();
       if(!gamDayCounted(cursor, map, pctToday)) cursor = dkAddDays(cursor, -1);
       let streak = 0, guard = 0;
       while(guard++ < 4000 && gamDayCounted(cursor, map, pctToday)){ streak++; cursor = dkAddDays(cursor, -1); }
@@ -2471,7 +2674,7 @@
     function evalBadges(silent){
       const g = state.gam;
       if(!g) return [];
-      const today = dayKey();
+      const today = todayKey();
       try{ logDhikr(); }catch(e){}
       const log = (state.dhikrLog || {})[today] || {};
       const dhikrToday = (Number(log.istighfar) || 0) + (Number(log.salat) || 0);
@@ -2620,7 +2823,7 @@
     function onCounterTargetHit(c){
       const g = state.gam;
       if(!g || !c) return;
-      const today = dayKey();
+      const today = todayKey();
       g.hits = g.hits || {};
       if(g.hits[c.id] === today) return;
       g.hits[c.id] = today;
@@ -2664,7 +2867,7 @@
           g.lastEvent[c.id] = "down";
         }
         g.lastTarget[c.id] = c.target;
-        if(g.hits[c.id] && g.hits[c.id] !== dayKey()) delete g.hits[c.id];
+        if(g.hits[c.id] && g.hits[c.id] !== todayKey()) delete g.hits[c.id];
       });
     }
     (function bindGami(){
@@ -2685,6 +2888,7 @@
       lazyTabs = {};
       $("#uiPoints").textContent = fmt(state.points);
       renderPrayers(); renderWird(); renderCounters(); renderQuran(); renderCustom();
+      try{ renderDayStartLine(); }catch(e){}
       updateProgress();
     }
     /* ---------- بدء التطبيق: استرجاع حسابات الموبايل والدخول التلقائي ---------- */
