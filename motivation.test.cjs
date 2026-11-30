@@ -30,26 +30,15 @@ test("return after gap",()=>{const f=fixture();f.state.finishedDays=[{key:"2026-
 test("yesterday activity is not a gap",()=>{const f=fixture();f.state.finishedDays=[{key:"2026-11-29",pct:20}];assert(!f.run(9).message.includes("رجوعك"));});
 test("pause is gentle",()=>{const f=fixture();f.state.gam.paused=true;assert(f.run(9).message.includes("طاقتك"));});
 test("model does not change saved data",()=>{const f=fixture();const before=JSON.stringify(f.state);f.run(9);assert.equal(JSON.stringify(f.state),before);});
-const autoSource=html.slice(html.indexOf("    function maybeShowMotivation("),html.indexOf('    document.addEventListener("visibilitychange", () => {',html.indexOf("    function maybeShowMotivation(")));
-test("automatic popup once per account/day, manual opening preserved",()=>{
- const state={user:{},gam:{}};
- let calls=0, hidden=false, dialog=false, sheetHidden=true;
- const doc={get visibilityState(){return hidden?"hidden":"visible";},querySelector:()=>dialog};
- const $=()=>({classList:{contains:()=>sheetHidden},focus(){}});
- const show=new Function("state","document","todayKey","$","gamiCelebrating","gamiOpenSheet","refreshProfilePeriods",autoSource+";return maybeShowMotivation;")(state,doc,()=>"2026-11-30",$,false,()=>{calls++;state.gam.motivationShown="2026-11-30";},()=>{});
- hidden=true;show();assert.equal(calls,0);hidden=false;
- dialog=true;show();assert.equal(calls,0);dialog=false;
- show();show();assert.equal(calls,1);
- state.gam={};show();assert.equal(calls,2);
- state.user=null;state.gam={};show();assert.equal(calls,2);
+test("message opens only from its button",()=>{
+ assert.deepEqual(html.split("\n").filter(line=>line.includes('gamiOpenSheet("msg")')).map(line=>line.trim()),['on("btnMsg", () => gamiOpenSheet("msg"));']);
 });
-test("refresh day before opening popup",()=>{
- const state={user:{},gam:{motivationShown:"2026-11-29"}};
- let refreshed=false,shown=false;
- const doc={visibilityState:"visible",querySelector:()=>false};
- const $=()=>({classList:{contains:()=>true},focus(){}});
- const show=new Function("state","document","todayKey","$","gamiCelebrating","gamiOpenSheet","refreshProfilePeriods",
- autoSource+";return maybeShowMotivation;")(state,doc,()=>"2026-11-30",$,false,()=>{assert(refreshed);shown=true;},()=>{refreshed=true;});
- show();assert(shown);
+test("unread badge follows the active account and day",()=>{
+ const src=html.slice(html.indexOf('      const dm = $("#dotMsg");'),html.indexOf("\n    }",html.indexOf('      const dm = $("#dotMsg");')));
+ const button={setAttribute(){}}, badge={classList:{toggle:(name,hidden)=>badge.hidden=hidden}};
+ const draw=new Function("$","g","todayKey",src);
+ for(const [seen,hidden] of [[undefined,false],["today",true],["yesterday",false]]){
+   draw(id=>id==="#dotMsg"?badge:button,{msgSeen:seen},()=>"today");assert.equal(badge.hidden,hidden);
+ }
 });
 console.log(passed+" tests passed");
