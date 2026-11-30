@@ -2723,7 +2723,7 @@
       const status = quranDailyStatus();
       const button = $("#quranDailyOpen");
       button.classList.toggle("hidden", !actOn("q_read"));
-      button.textContent = !surah ? "حدد سورة للورد اليومي" : status === "partial" ? "كمّل ورد القرآن" : "اقرأ ورد القرآن";
+      button.textContent = !surah ? "حدد سورة للورد اليومي" : (status === "partial" || Number(q.positions?.[surah]) > 1) ? "كمّل ورد القرآن" : "اقرأ ورد القرآن";
       $("#quranDailyStatus").textContent = actOn("q_read") && surah ?
         SURAH_NAMES[surah - 1] + (status === "done" ? " · تم ✓" : status === "partial" ? " · قراءة جزئية" : "") : "";
       const row = (key, label, unit, val, target) => `
