@@ -1,6 +1,6 @@
-const CACHE = "alwird-v6";
+const CACHE = "alwird-v7";
 const HOME = new URL("index.html", self.registration.scope).href;
-const CORE_ASSETS = [ "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
+const CORE_ASSETS = [ "manifest.webmanifest", "quran-simple.txt", "fonts/Amiri-Regular.ttf", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 const LIBRARY_IMAGES = ["images/library-1.jpg", "images/library-2.webp", "images/library-3.webp", "images/library-4.webp", "images/library-5.webp"];
 
 self.addEventListener("install", event => {
