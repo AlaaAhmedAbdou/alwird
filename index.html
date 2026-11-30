@@ -64,6 +64,11 @@
       .gami-chips{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
       .gami-chip{display:inline-flex;align-items:center;gap:.35rem;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:.32rem .72rem;font-size:.86rem;font-weight:800}
       .gami-chip.gold{background:var(--gold-soft);border-color:var(--gold)}
+      .motivation-card{border-top:1px solid var(--line);padding-top:.8rem;margin-top:.8rem}
+      .motivation-message{font-weight:800;margin:.55rem 0}
+      #motivationStep{color:var(--muted);margin:.4rem 0 .7rem;overflow-wrap:anywhere}
+      #motivationNext[hidden]{display:none}
+      #motivationAction{white-space:normal;overflow-wrap:anywhere;max-width:100%}
       .quote-card{border-right:5px solid var(--gold)}
       .quote-text{margin:.55rem 0 .25rem;font-size:1.13rem;line-height:2.05;font-weight:700;color:var(--green);font-family:Georgia,"Times New Roman",serif}
       @media (prefers-color-scheme: dark){.quote-text{color:var(--gold)}}
@@ -495,6 +500,7 @@
           <button class="gtb-icon" id="btnMsg" aria-label="رسالة اليوم" title="رسالة اليوم"><span class="app-icon ic-msg" aria-hidden="true"></span><span class="dot hidden" id="dotMsg"></span></button>
           <button class="gtb-icon" id="btnQuests" aria-label="مهمات اليوم" title="مهمات اليوم"><span class="app-icon ic-quests" aria-hidden="true"></span><span class="dot hidden" id="dotQuests"></span></button>
         </div>
+
         <div class="card" id="gamiTopCard">
           <div class="daybar">
             <div class="rowflex" style="justify-content:space-between;align-items:baseline">
@@ -521,6 +527,16 @@
           </div>
           <p class="quote-text" id="gamiQuoteText"></p>
           <p class="quote-comment" id="gamiQuoteComment"></p>
+        <section class="motivation-card" id="motivationCard" aria-labelledby="motivationTitle">
+          <b id="motivationTitle">🌿 خطوة لوردك</b>
+          <p id="motivationMessage" class="motivation-message"></p>
+          <p id="motivationStep"></p>
+          <div class="rowflex">
+            <button class="btn" type="button" id="motivationAction">ابدأ</button>
+            <button class="btn ghost small" type="button" id="motivationNext" hidden>خطوة تانية</button>
+          </div>
+          <p class="hint">حسب تسجيلاتك واختياراتك · الاقتراحات ليست مواقيت للصلاة.</p>
+        </section>
         </div>
         <div class="card" id="gamiQuestsCard">
           <div class="rowflex" style="justify-content:space-between;align-items:baseline">
@@ -1658,6 +1674,7 @@
       checkWardReminder();
       checkReminders(new Date(), true);
       checkBackupReminder();
+      maybeShowMotivation();
     }
     $("#loginForm").addEventListener("submit", async e => {
       e.preventDefault();
@@ -1788,7 +1805,7 @@
           if(g.quests.done[id] === oldDay) g.quests.done[id] = newDay;
         });
       }
-      ["msgSeen", "questsSeen"].forEach(key => { if(g[key] === oldDay) g[key] = newDay; });
+      ["msgSeen", "questsSeen", "motivationShown"].forEach(key => { if(g[key] === oldDay) g[key] = newDay; });
       (Array.isArray(g.rewardLog) ? g.rewardLog : []).forEach(entry => {
         if(rewardLogDay(entry) === oldDay) entry.day = newDay;
       });
@@ -2860,6 +2877,121 @@
       if(ma){ const [id, v] = ma.dataset.monthAdd.split(":"); state.monthlyDone[id] += Number(v); renderMonthly(); renderGamification(); saveData(); }
     });
 
+
+    /* Local guidance only: no rewards, network calls or inferred prayer times. */
+    function motivationModel(now = new Date()){
+      const day = todayKey(now), hour = now.getHours();
+      const stats = progressParts();
+      const candidates = [];
+      const evening = hour >= 16 || hour < 4;
+      const add = (id, label, action, partial = false) => candidates.push({id,label,action,partial});
+      for(const key of ["morning","evening"]){
+        if(!wardEnabled(key) || state.wird[key]) continue;
+        if((key === "evening") !== evening) continue;
+        add(key, WARD_TITLES[key], "ward", wardDayStatus(day,key) === "partial");
+      }
+      if(wardEnabled("quran") && quranDailyStatus() !== "done"){
+        add("quran","ورد القرآن","quran",quranDailyStatus() === "partial");
+      }
+      state.counters.forEach(c => {
+        if(actOn("c_"+c.id) && Number(c.count) < Math.max(1,Number(c.target)||1)){
+          add("counter:"+c.id,c.name,"counter",Number(c.count)>0);
+        }
+      });
+      if(actOn("night") && (hour >= 20 || hour < 4) &&
+          Number(state.night.today) < Math.max(1,Number(state.night.target)||1)){
+        add("night","الذكر الليلي","night",Number(state.night.today)>0);
+      }
+      state.custom.filter(d => d.period === "daily").forEach(d => {
+        const complete = d.type === "check" ? d.done : Number(d.count) >= Math.max(1,Number(d.target)||1);
+        if(!complete) add("custom:"+d.id,d.name,"custom",d.type !== "check" && Number(d.count)>0);
+      });
+      const focus = state.wardPrefs?.focus;
+      candidates.sort((a,b) => Number(b.partial)-Number(a.partial) ||
+        Number(b.id === focus)-Number(a.id === focus));
+      const yesterday = dkAddDays(day,-1);
+      const history = (state.finishedDays || []).filter(d => d.key < day && Number(d.pct)>0).map(d=>d.key);
+      Object.keys(state.wardHistory || {}).forEach(key => {
+        if(key < day && Object.values(state.wardHistory[key] || {}).some(v => v === "done" || v === "partial")) history.push(key);
+      });
+      const last = history.sort().at(-1);
+      const returning = last && last < yesterday;
+      const complete = stats.total > 0 && stats.done >= stats.total;
+      let message = complete ? "أتممت أعمالك المفعّلة والمسجّلة اليوم، تقبّل الله منك." :
+        state.gam?.paused ? "خد وقتك، واختار خطوة تناسب طاقتك لو حابب." :
+        stats.done === 0 ? (returning ? "أهلًا برجوعك، ابدأ النهارده باللي تقدر عليه." : "ابدأ بخطوة بسيطة، على قد وقتك.") :
+        "بدأت بالفعل، كمّل بخطوة على قد وقتك.";
+      if(!stats.total) message = "اختار الأعمال اللي تناسب يومك، وابدأ بخطوة بسيطة.";
+      return {day, candidates:complete ? [] : candidates, message, complete, empty:!stats.total};
+    }
+
+    let motivationContext = "", motivationChoice = "";
+    function renderMotivationCard(next = false){
+      if(!state.user) return;
+      const model = motivationModel();
+      const context = state.userId + "/" + model.day;
+      if(context !== motivationContext){ motivationContext = context; motivationChoice = ""; }
+      const options = model.candidates;
+      let index = options.findIndex(item => item.id === motivationChoice);
+      if(index < 0) index = 0;
+      else if(next) index = (index + 1) % options.length;
+      const item = options[index];
+      motivationChoice = item?.id || "";
+      const text = item?.partial ? "تقدر تكمّل من آخر تسجيل ليك، خطوة خطوة." : model.message;
+      $("#motivationMessage").textContent = text;
+      $("#motivationStep").textContent = item ? (item.partial ? "استكمل: " : "خطوة مقترحة: ") + item.label :
+        model.empty ? "فعّل أعمالك من الإعدادات." :
+        model.complete ? "خد لحظة تراجع يومك بهدوء." : "راجع تسجيلاتك، واختار العمل المناسب لوقتك.";
+      $("#motivationAction").textContent = item ? (item.partial ? "أكمل" : "ابدأ") + " · " + item.label :
+        model.empty ? "اختيار أعمالي" : "مراجعة اليوم";
+      $("#motivationNext").hidden = options.length < 2;
+    }
+    $("#motivationNext").addEventListener("click", () => renderMotivationCard(true));
+    $("#motivationAction").addEventListener("click", () => {
+      const model = motivationModel();
+      const item = model.candidates.find(candidate => candidate.id === motivationChoice);
+      gamiCloseSheet();
+      if(!item){
+        renderMotivationCard();
+        if(model.empty) gotoTab("settings");
+        else showDayReview(model.day);
+        return;
+      }
+      if(item.action === "ward"){ openWardReader(item.id,$("#btnMsg")); return; }
+      if(item.action === "quran"){ openQuranReader(true); return; }
+      gotoTab("daily");
+      let target;
+      if(item.action === "counter"){
+        target = Array.from(document.querySelectorAll("[data-tasbih-counter]"))
+          .find(el => el.dataset.tasbihCounter === item.id.slice(8));
+      }else if(item.action === "night"){
+        target = $("[data-tasbih-night]");
+      }else if(item.action === "custom"){
+        target = Array.from(document.querySelectorAll("[data-custom-done], [data-custom-add]"))
+          .find(el => el.dataset.customDone === item.id.slice(7) ||
+            el.dataset.customAdd === item.id.slice(7)+":1");
+      }
+      if(target){
+        target.scrollIntoView({block:"center",behavior:"instant"});
+        target.focus({preventScroll:true});
+      }else showDayReview(model.day);
+    });
+
+
+    function maybeShowMotivation(){
+      if(!state.user || document.visibilityState === "hidden") return;
+      refreshProfilePeriods();
+      if(state.gam?.motivationShown === todayKey() ||
+          !$("#gamiSheetWrap").classList.contains("hidden") ||
+          document.querySelector("dialog[open]") || gamiCelebrating) return;
+      gamiOpenSheet("msg");
+      $("#gamiSheetClose").focus();
+    }
+    document.addEventListener("visibilitychange", () => {
+      if(document.visibilityState === "visible") maybeShowMotivation();
+    });
+    window.addEventListener("pageshow", maybeShowMotivation);
+
     /* ---------- progress & personal reports ---------- */
     function resultPercent(done,total){
       return !total ? 0 : done >= total ? 100 : Math.min(99,Math.round(done/total*100));
@@ -3624,7 +3756,8 @@
 
     /* ---------- حفظ تلقائي مستمر + بداية يوم جديد ---------- */
     function refreshProfilePeriods(){
-      if(!state.user || !rollProfilePeriods()) return false;
+      if(!state.user) return false;
+      if(!rollProfilePeriods()){ renderMotivationCard(); return false; }
       ["#wardReader", "#khatamModal", "#quranReader"].forEach(id => {
         const dialog = $(id);
         if(dialog.open) dialog.close();
@@ -3781,7 +3914,7 @@
       saveDataSoon();
     }
     /* ---------- شريط اليوم + الشيتات: مهمات / رسالة / زيادة ---------- */
-    let gamiSheetKind = null;
+    let gamiSheetKind = null, gamiSheetReturnFocus = null;
     const GAMI_SHEET_TITLES = {msg:"📜 رسالة اليوم", quests:"🎯 مهمات اليوم", extra:"➕ زيادة"};
     function gamiVisibleQuests(){
       const g = state.gam || {};
@@ -3904,13 +4037,15 @@
     function gamiOpenSheet(kind){
       const wrap = $("#gamiSheetWrap"), body = $("#gamiSheetBody"), t = $("#gamiSheetTitle");
       if(!wrap || !body || !t) return;
+      if(wrap.classList.contains("hidden")) gamiSheetReturnFocus = document.activeElement;
       body.innerHTML = "";
       t.textContent = GAMI_SHEET_TITLES[kind] || "";
       gamiSheetKind = kind;
       if(kind === "msg"){
+        renderMotivationCard();
         const c = document.querySelector(".quote-card");
         if(c){ body.appendChild(c); c.classList.remove("hidden"); gamiSheetHideHead(c, true); }
-        if(state.gam){ state.gam.msgSeen = todayKey(); saveDataSoon(); }
+        if(state.gam){ state.gam.msgSeen = todayKey(); state.gam.motivationShown = todayKey(); saveDataSoon(); }
       } else if(kind === "quests"){
         const c = $("#gamiQuestsCard");
         if(c){ body.appendChild(c); c.classList.remove("hidden"); gamiSheetHideHead(c, true); }
@@ -3922,11 +4057,17 @@
         body.appendChild(d);
       }
       wrap.classList.remove("hidden");
+      $("#gamiSheetClose").focus();
       gamiUpdateBar();
     }
     function gamiCloseSheet(){
       const wrap = $("#gamiSheetWrap");
+      const wasOpen = wrap && !wrap.classList.contains("hidden");
       if(wrap) wrap.classList.add("hidden");
+      if(wasOpen){
+        const back = gamiSheetReturnFocus;
+        (back && back.isConnected && back.getClientRects().length ? back : $("#btnMsg")).focus({preventScroll:true});
+      }
       const stash = $("#gamiStash");
       [".quote-card", "#gamiQuestsCard"].forEach(sel => { const el = document.querySelector(sel); if(el){ gamiSheetHideHead(el, false); if(stash) stash.appendChild(el); } });
       gamiSheetKind = null;
@@ -3947,7 +4088,20 @@
       on("gamiSheetClose", gamiCloseSheet);
       const wrap = $("#gamiSheetWrap");
       if(wrap) wrap.addEventListener("click", e => { if(e.target === wrap) gamiCloseSheet(); });
-      document.addEventListener("keydown", e => { if(e.key === "Escape") gamiCloseSheet(); });
+      document.addEventListener("keydown", e => {
+        if(wrap.classList.contains("hidden")) return;
+        if(e.key === "Escape"){ e.preventDefault(); gamiCloseSheet(); }
+        if(e.key === "Tab"){
+          const stops = Array.from(wrap.querySelectorAll("button, a[href], input, select, textarea, [tabindex]"))
+            .filter(el => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+          const first = stops[0], last = stops.at(-1);
+          if(e.shiftKey && (document.activeElement === first || !wrap.contains(document.activeElement))){
+            e.preventDefault(); last?.focus();
+          }else if(!e.shiftKey && (document.activeElement === last || !wrap.contains(document.activeElement))){
+            e.preventDefault(); first?.focus();
+          }
+        }
+      });
     })();
     function questSection(q){
       if(!q) return null;
@@ -4317,6 +4471,7 @@
           dh.textContent = "أنجزت " + fmt(Math.round(done * 10) / 10) + " من " + fmt(total) + " عنصرًا" +
             (pct >= 100 ? " — يوم كامل، تقبّل الله." : (pct >= 50 ? " — اليوم محسوب في السلسلة." : " — عند ٥٠٪ يتحسب اليوم في السلسلة."));
         }
+        renderMotivationCard();
         const qd = quoteOfDay(pct);
         const qt = $("#gamiQuoteText"), qs = $("#gamiQuoteSrc"), qc = $("#gamiQuoteComment");
         if(qt) qt.textContent = qd.k === "quran" ? "﴿" + qd.t + "﴾" : (qd.k === "hadith" ? "«" + qd.t + "»" : qd.t);
