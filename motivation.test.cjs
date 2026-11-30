@@ -36,11 +36,20 @@ test("automatic popup once per account/day, manual opening preserved",()=>{
  let calls=0, hidden=false, dialog=false, sheetHidden=true;
  const doc={get visibilityState(){return hidden?"hidden":"visible";},querySelector:()=>dialog};
  const $=()=>({classList:{contains:()=>sheetHidden},focus(){}});
- const show=new Function("state","document","todayKey","$","gamiCelebrating","gamiOpenSheet",autoSource+";return maybeShowMotivation;")(state,doc,()=>"2026-11-30",$,false,()=>{calls++;state.gam.motivationShown="2026-11-30";});
+ const show=new Function("state","document","todayKey","$","gamiCelebrating","gamiOpenSheet","refreshProfilePeriods",autoSource+";return maybeShowMotivation;")(state,doc,()=>"2026-11-30",$,false,()=>{calls++;state.gam.motivationShown="2026-11-30";},()=>{});
  hidden=true;show();assert.equal(calls,0);hidden=false;
  dialog=true;show();assert.equal(calls,0);dialog=false;
  show();show();assert.equal(calls,1);
  state.gam={};show();assert.equal(calls,2);
  state.user=null;state.gam={};show();assert.equal(calls,2);
+});
+test("refresh day before opening popup",()=>{
+ const state={user:{},gam:{motivationShown:"2026-11-29"}};
+ let refreshed=false,shown=false;
+ const doc={visibilityState:"visible",querySelector:()=>false};
+ const $=()=>({classList:{contains:()=>true},focus(){}});
+ const show=new Function("state","document","todayKey","$","gamiCelebrating","gamiOpenSheet","refreshProfilePeriods",
+ autoSource+";return maybeShowMotivation;")(state,doc,()=>"2026-11-30",$,false,()=>{assert(refreshed);shown=true;},()=>{refreshed=true;});
+ show();assert(shown);
 });
 console.log(passed+" tests passed");
