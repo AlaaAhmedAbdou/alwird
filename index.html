@@ -2025,8 +2025,14 @@
       if(!state.user) return;
       const day = todayKey();
       const keys = ["morning","evening"].filter(wardEnabled);
-      const complete = ["morning","evening"].every(key => wardDayStatus(day,key) === "done");
-      $("#dailyWirdState").textContent = complete ? "اكتمل ورد اليوم ✓" : "";
+      const completed = keys.filter(key => wardDayStatus(day, key) === "done");
+      let message = "";
+      if(keys.length === 2 && completed.length === 2) message = "اكتمل ورد اليوم ✓";
+      else if(completed.length){
+        message = completed[0] === "morning" ? "الصباحي اتسجّل ✓" : "المسائي اتسجّل ✓";
+        if(keys.length === 2) message += completed[0] === "morning" ? " · باقي المسائي" : " · باقي الصباحي";
+      }
+      $("#dailyWirdState").textContent = message;
       $("#wirdCard").classList.toggle("hidden", !keys.length);
     }
     function showDayReview(day){
@@ -3742,8 +3748,8 @@
       const comparable = first <= dkAddDays(todayKey(), -13);
       const pct = n => n === null ? "—" : fmt(n) + "٪";
       const rows = [
-        ["الورد الصباحي المكتمل",fmt(wardWindow("morning").done),fmt(wardWindow("morning",1).done)],
-        ["الورد المسائي المكتمل",fmt(wardWindow("evening").done),fmt(wardWindow("evening",1).done)],
+        ["الورد الصباحي المكتمل",fmt(wardWindow("morning").done) + " من " + fmt(observedDays),fmt(wardWindow("morning",1).done)],
+        ["الورد المسائي المكتمل",fmt(wardWindow("evening").done) + " من " + fmt(observedDays),fmt(wardWindow("evening",1).done)],
         ["أيام اكتمل فيها الصباحي والمسائي", fmt(cur.counted) + " من " + fmt(observedDays), fmt(prev.counted)],
         ["أيام فيها قراءة جزئية فقط", fmt(cur.partial), fmt(prev.partial)],
         ["متوسط إنجاز الأيام المسجّلة", pct(cur.avg), pct(prev.avg)],
