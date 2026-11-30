@@ -1,11 +1,15 @@
-const CACHE = "alwird-v5";
-const CORE_ASSETS = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
+const CACHE = "alwird-v6";
+const HOME = new URL("index.html", self.registration.scope).href;
+const CORE_ASSETS = [ "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 const LIBRARY_IMAGES = ["images/library-1.jpg", "images/library-2.webp", "images/library-3.webp", "images/library-4.webp", "images/library-5.webp"];
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
+    const page = await fetch(HOME, {cache:"reload"});
+    if(!isAppPage(page)) throw new Error("Offline page unavailable");
     await cache.addAll(CORE_ASSETS);
+    await cache.put(HOME, page);
     await Promise.allSettled(LIBRARY_IMAGES.map(path => cache.add(path)));
     await self.skipWaiting();
   })());
@@ -19,14 +23,39 @@ self.addEventListener("activate", event => {
     await self.clients.claim();
   })());
 });
+function isAppPage(response){
+  return response.status === 200 && !response.redirected &&
+    /^text\/html(?:\s*;|$)/i.test(response.headers.get("content-type") || "");
+}
+
+async function openHome(request){
+  let response;
+  try {
+    response = await fetch(request, {cache:"no-cache"});
+  } catch(error){
+    const saved = await (await caches.open(CACHE)).match(HOME);
+    if(saved) return saved;
+    throw error;
+  }
+  if(response.status >= 500){
+    const saved = await (await caches.open(CACHE)).match(HOME);
+    return saved || response;
+  }
+  if(isAppPage(response)){
+    try { await (await caches.open(CACHE)).put(HOME, response.clone()); }
+    catch { /* A storage failure should still allow the online page to open. */ }
+  }
+  return response;
+}
+
 self.addEventListener("fetch", e => {
   const req = e.request;
   if(req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
   if(req.mode === "navigate"){
-    e.respondWith(fetch(req).then(r => {
-      if(r.ok){ const cp = r.clone(); caches.open(CACHE).then(c => c.put("index.html", cp)); }
-      return r;
-    }).catch(() => caches.match("index.html")));
+    const path = new URL(req.url).pathname;
+    if(path === new URL(self.registration.scope).pathname || path === new URL(HOME).pathname){
+      e.respondWith(openHome(req));
+    }
     return;
   }
   e.respondWith(caches.match(req).then(h => h || fetch(req).then(r => {
