@@ -2979,8 +2979,9 @@
 
 
     function maybeShowMotivation(){
-      if(!state.user || document.visibilityState === "hidden" ||
-          state.gam?.motivationShown === todayKey() ||
+      if(!state.user || document.visibilityState === "hidden") return;
+      refreshProfilePeriods();
+      if(state.gam?.motivationShown === todayKey() ||
           !$("#gamiSheetWrap").classList.contains("hidden") ||
           document.querySelector("dialog[open]") || gamiCelebrating) return;
       gamiOpenSheet("msg");
