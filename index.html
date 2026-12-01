@@ -11,6 +11,7 @@
     <meta name="apple-mobile-web-app-title" content="الورد الخليلى" />
     <meta name="application-name" content="الورد الخليلى" />
     <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="preload" href="fonts/Amiri-Regular.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <title>الورد الخليلى</title>
@@ -20,13 +21,13 @@
       :root{
         --bg:#f6f1e6; --surface:#fffdf6; --surface2:#efe8d8; --ink:#20302a; --muted:#5f6f66;
         --green:#0b4f3a; --green2:#0e6a4e; --gold:#c19a2b; --gold-soft:#f3e5bd;
-        --line:#ddd2ba; --danger:#b3402e; --shadow:0 2px 10px rgba(60,50,20,.08);
+        --line:#ddd2ba; --danger:#b3402e; --warning:#765000; --status-danger:#963b31; --shadow:0 2px 10px rgba(60,50,20,.08);
         color-scheme: light;
       }
       @media (prefers-color-scheme: dark){
         :root{
           --bg:#0d1712; --surface:#16241c; --surface2:#1d2f24; --ink:#ece5d1; --muted:#9db0a4;
-          --green:#1d7a58; --green2:#27936c; --gold:#d4af37; --gold-soft:#3a3520; --line:#33463a; --danger:#e07a63; --shadow:0 2px 10px rgba(0,0,0,.35);
+          --green:#1d7a58; --green2:#27936c; --gold:#d4af37; --gold-soft:#3a3520; --line:#33463a; --danger:#e07a63; --warning:#e5bf5c; --status-danger:#f08b7c; --shadow:0 2px 10px rgba(0,0,0,.35);
           color-scheme: dark;
         }
       }
@@ -346,8 +347,8 @@
       .report-daily-row .progress{height:7px}
       .report-status{font-size:.82rem;font-weight:700;color:var(--muted);text-align:end}
       .report-status[data-status="done"]{color:var(--green2)}
-      .report-status[data-status="partial"]{color:#9b6b00}
-      .report-status[data-status="missed"]{color:#a13e34}
+      .report-status[data-status="partial"]{color:var(--warning)}
+      .report-status[data-status="missed"]{color:var(--status-danger)}
       .report-status[data-status="unknown"]{color:var(--muted)}
       .report-compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
       .report-compare-period{min-width:0;border:1px solid var(--line);border-radius:12px;padding:.65rem;background:var(--surface2)}
@@ -355,7 +356,7 @@
       .about-copy{line-height:1.85}
       .about-copy p{margin:.55rem 0}
       .about-section-image{display:block;width:100%;height:clamp(120px,34vw,190px);object-fit:cover;object-position:center 30%;border-radius:12px;margin:1rem 0 .55rem}
-      @media(max-width:420px){.report-daily-row{grid-template-columns:minmax(0,1.1fr) minmax(2.2rem,.65fr) minmax(0,1fr) auto;font-size:.78rem}.report-daily-row button{min-height:2.2rem;padding:.25rem;font-size:.74rem}.report-compare-grid{gap:.4rem}.report-compare-period{padding:.5rem}}
+      @media(max-width:420px){.report-daily-row{grid-template-columns:minmax(0,1.1fr) minmax(2.2rem,.65fr) minmax(0,1fr) auto;font-size:.78rem}.report-daily-row button{min-height:2.75rem;padding:.35rem;font-size:.74rem}.report-compare-grid{gap:.4rem}.report-compare-period{padding:.5rem}}
 
       /* settings images */
       .imgset{border:1px solid var(--line);border-radius:14px;padding:.9rem;margin-bottom:1rem;background:var(--surface)}
@@ -677,40 +678,18 @@
         <div class="card hidden" id="monthlyOffHint"><p class="hint" style="margin:0">الأعمال الشهرية متقفلة من الإعدادات — تقدر تشغّلها في أي وقت.</p></div>
       </section>
 
-      <!-- ===== Reports (personal only — no comparison) ===== -->
+      <!-- ===== Reports: personal summary, trends, then work detail and comparison ===== -->
       <section class="page" id="page-reports">
         <div class="card">
           <h2>📊 تقارير أدائي</h2>
           <div class="rowflex">
-            <label>الفترة:</label>
+            <label for="reportPeriod">الفترة:</label>
             <select id="reportPeriod" style="width:auto">
               <option value="daily">اليوم</option><option value="weekly">الأسبوع</option><option value="monthly">الشهر</option><option value="yearly">سنة</option>
             </select>
           </div>
           <div style="height:.6rem"></div>
           <div id="reportBars"></div>
-        </div>
-        <div class="card">
-          <h2>🔎 تقرير عمل واحد</h2>
-          <p class="hint">اختار عملًا وفترة، وهتشوف كل يوم وحالته. «لا توجد بيانات» معناها إن التطبيق ماعندوش تسجيل كفاية للحكم على اليوم.</p>
-          <div class="report-controls">
-            <div class="field"><label for="singleWorkSelect">العمل</label><select id="singleWorkSelect"></select></div>
-            <div class="field"><label for="singleReportFrom">من يوم</label><input id="singleReportFrom" type="date"></div>
-            <div class="field"><label for="singleReportTo">لحد يوم</label><input id="singleReportTo" type="date"></div>
-          </div>
-          <div id="singleReportSummary" class="week-grid" style="margin-top:.7rem"></div>
-          <div id="singleReportDays" style="margin-top:.5rem"></div>
-          <p class="hint" style="margin-bottom:0">الإنجاز هنا بعدد الأعمال المسجلة وحالتها. النقاط نظام مكافآت منفصل.</p>
-        </div>
-        <div class="card">
-          <h2>⚖️ مقارنة فترتين</h2>
-          <p class="hint">قارن نفس العمل بين فترتين متساويتين. الأيام اللي ماعندناش عنها سجل بتظهر منفصلة ومابتتحسبش كأن العمل ماحصلش.</p>
-          <div class="field"><label for="compareWorkSelect">العمل</label><select id="compareWorkSelect"></select></div>
-          <div class="report-compare-grid" style="margin-top:.45rem">
-            <div class="report-compare-period"><h4>الفترة الأولى</h4><div class="field"><label for="compareFromA">من</label><input id="compareFromA" type="date"></div><div class="field"><label for="compareToA">إلى</label><input id="compareToA" type="date"></div></div>
-            <div class="report-compare-period"><h4>الفترة الثانية</h4><div class="field"><label for="compareFromB">من</label><input id="compareFromB" type="date"></div><div class="field"><label for="compareToB">إلى</label><input id="compareToB" type="date"></div></div>
-          </div>
-          <div id="compareReportResult" style="margin-top:.7rem"></div>
         </div>
         <div class="card">
           <h2>📈 تطوّر أدائي — آخر ٧ أيام</h2>
@@ -739,7 +718,7 @@
         <div class="card">
           <h2>📿 إحصائيات الذكر العددي</h2>
           <div class="rowflex">
-            <label>المقارنة:</label>
+            <label for="dhikrPeriod">المقارنة:</label>
             <select id="dhikrPeriod" style="width:auto">
               <option value="daily">يومية</option><option value="monthly">شهرية</option><option value="yearly">سنوية</option>
             </select>
@@ -747,7 +726,30 @@
           <div style="height:.6rem"></div>
           <div id="dhikrStats"></div>
         </div>
-      </section>
+
+        <div class="card">
+          <h2>🔎 تقرير عمل واحد</h2>
+          <p class="hint">اختار عملًا وفترة، وهتشوف كل يوم وحالته. «لا توجد بيانات» معناها إن التطبيق ماعندوش تسجيل كفاية للحكم على اليوم.</p>
+          <div class="report-controls">
+            <div class="field"><label for="singleWorkSelect">العمل</label><select id="singleWorkSelect"></select></div>
+            <div class="field"><label for="singleReportFrom">من يوم</label><input id="singleReportFrom" type="date"></div>
+            <div class="field"><label for="singleReportTo">لحد يوم</label><input id="singleReportTo" type="date"></div>
+          </div>
+          <div id="singleReportSummary" class="week-grid" style="margin-top:.7rem"></div>
+          <div id="singleReportDays" style="margin-top:.5rem"></div>
+          <p class="hint" style="margin-bottom:0">الإنجاز هنا بعدد الأعمال المسجلة وحالتها. النقاط نظام مكافآت منفصل.</p>
+        </div>
+        <div class="card">
+          <h2>⚖️ مقارنة فترتين</h2>
+          <p class="hint">قارن نفس العمل بين فترتين متساويتين. الأيام اللي ماعندناش عنها سجل بتظهر منفصلة ومابتتحسبش كأن العمل ماحصلش.</p>
+          <div class="field"><label for="compareWorkSelect">العمل</label><select id="compareWorkSelect"></select></div>
+          <div class="report-compare-grid" style="margin-top:.45rem">
+            <div class="report-compare-period"><h4>الفترة الأولى</h4><div class="field"><label for="compareFromA">من</label><input id="compareFromA" type="date"></div><div class="field"><label for="compareToA">إلى</label><input id="compareToA" type="date"></div></div>
+            <div class="report-compare-period"><h4>الفترة الثانية</h4><div class="field"><label for="compareFromB">من</label><input id="compareFromB" type="date"></div><div class="field"><label for="compareToB">إلى</label><input id="compareToB" type="date"></div></div>
+          </div>
+          <div id="compareReportResult" style="margin-top:.7rem"></div>
+        </div>
+              </section>
 
       <section class="page" id="page-about">
         <div class="card about-copy">
@@ -793,9 +795,21 @@
         <div class="card">
           <button class="btn ghost block" id="openAboutPage" type="button">📖 تعريف بالورد والطريقة الخليلية وفضيلة العارف بالله الشيخ صالح أبو خليل</button>
         </div>
+        <div class="card" id="completionCalculationSettings">
+          <h2>📊 طريقة حساب الإنجاز</h2>
+          <p class="hint">اختار طريقة توزيع نسبة إنجازك اليومية. ده مستقل عن طريقة حساب مواقيت الصلاة في إعداداتها بالأسفل.</p>
+          <div class="field">
+            <label for="weightModeSelect">طريقة حساب نسبة الإنجاز اليومية</label>
+            <select id="weightModeSelect">
+              <option value="equal">وزن متساوٍ لكل الأعمال المفعّلة (الافتراضي)</option>
+              <option value="fard50">أولوية الفروض الخمسة (٥٠٪ للفروض + ٥٠٪ لباقي الأعمال)</option>
+            </select>
+          </div>
+          <p class="hint" id="weightModeHint" style="margin:.25rem 0 0"></p>
+        </div>
         <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.01.18</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.01.20</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -853,7 +867,7 @@
               <select id="ptCity"></select>
             </div>
             <div class="field">
-              <label for="ptMethod">طريقة الحساب</label>
+              <label for="ptMethod">طريقة حساب مواقيت الصلاة</label>
               <select id="ptMethod">
                 <option value="egypt">الهيئة المصرية العامة للمساحة</option>
                 <option value="makkah">أم القرى (السعودية)</option>
@@ -892,14 +906,7 @@
           <p class="hint">وانت موقّف، الأيام بتتحسب متخطية — السلسلة تفضل زي ما هي، وترجع تكمل من مكانك.</p>
           <div class="switch-row" style="margin-top:.6rem"><label><input type="checkbox" id="gamiFxLevel" checked /> إشعار خفيف عند الترقية لمستوى جديد</label></div>
           <div class="switch-row"><label><input type="checkbox" id="gamiFx" checked /> نافذة احتفال عند كسب شارة</label></div>
-          <div class="field" style="margin-top:.7rem">
-            <label for="weightModeSelect">طريقة حساب نسبة الإنجاز اليومية</label>
-            <select id="weightModeSelect">
-              <option value="equal">وزن متساوٍ لكل الأعمال المفعّلة (الافتراضي)</option>
-              <option value="fard50">أولوية الفروض الخمسة (٥٠٪ للفروض + ٥٠٪ لباقي الأعمال)</option>
-            </select>
-          </div>
-          <p class="hint" id="weightModeHint" style="margin:.25rem 0 0"></p>
+
           <p class="hint" id="gamiGraceLine" style="margin-top:.5rem"></p>
         </div>
         <div class="card">
@@ -5375,7 +5382,15 @@
     }
     void startApp();
     if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")){
-      navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).catch(() => {});
+      navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(() => {
+        const connection = navigator.connection;
+        if(!connection || connection.saveData || !["wifi","ethernet"].includes(connection.type)) return;
+        const cacheOptionalAssets = () => navigator.serviceWorker.ready.then(reg => {
+          if(reg.active) reg.active.postMessage({type:"CACHE_BACKGROUND_ASSETS"});
+        }).catch(() => {});
+        if("requestIdleCallback" in window) window.requestIdleCallback(cacheOptionalAssets, {timeout:15000});
+        else window.addEventListener("load", () => window.setTimeout(cacheOptionalAssets, 10000), {once:true});
+      }).catch(() => {});
     }
     /* طلب تثبيت التخزين: بيقلل احتمال إن النظام يمسح بيانات التطبيق لو ما اتفتحش فترة */
     if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
