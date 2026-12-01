@@ -354,6 +354,7 @@
       .report-compare-period h4{margin:.1rem 0 .45rem;font-size:.95rem}
       .about-copy{line-height:1.85}
       .about-copy p{margin:.55rem 0}
+      .about-section-image{display:block;width:100%;height:clamp(120px,34vw,190px);object-fit:cover;object-position:center 30%;border-radius:12px;margin:1rem 0 .55rem}
       @media(max-width:420px){.report-daily-row{grid-template-columns:minmax(0,1.1fr) minmax(2.2rem,.65fr) minmax(0,1fr) auto;font-size:.78rem}.report-daily-row button{min-height:2.2rem;padding:.25rem;font-size:.74rem}.report-compare-grid{gap:.4rem}.report-compare-period{padding:.5rem}}
 
       /* settings images */
@@ -711,9 +712,6 @@
           <div id="compareReportResult" style="margin-top:.7rem"></div>
         </div>
         <div class="card">
-          <button class="btn ghost block" id="openAboutPage" type="button">📖 تعريف بالورد والطريقة الخليلية والشيخ صالح</button>
-        </div>
-        <div class="card">
           <h2>📈 تطوّر أدائي — آخر ٧ أيام</h2>
           <div id="trendChart"></div>
         </div>
@@ -752,14 +750,17 @@
 
       <section class="page" id="page-about">
         <div class="card about-copy">
-          <div class="rowflex" style="justify-content:space-between"><h2>📖 عن الورد الخليلي</h2><button class="btn ghost small" id="aboutBack" type="button">رجوع للتقارير</button></div>
+          <div class="rowflex" style="justify-content:space-between"><h2>📖 عن الورد الخليلي</h2><button class="btn ghost small" id="aboutBack" type="button">رجوع للإعدادات</button></div>
+          <img class='about-section-image' src='images/library-1.jpg' alt='الصورة الافتراضية للشيخ صالح' loading='lazy' decoding='async' />
           <h3>يعني إيه ورد؟</h3>
           <p>الورد هو ما يداوم عليه المسلم من ذكرٍ وطاعة. والتطبيق بيساعدك تتابع أورادك وأعمالك اليومية وتسجلها، مع الاحتفاظ بالتسجيلات على جهازك.</p>
           <h3>طريقة حساب الإنجاز والنقاط</h3>
           <p>نسبة الإنجاز اليومية بتُحسب من الأعمال المفعّلة فقط، وكل عمل له نفس الوزن. العمل اللي بيتسجّل بعدّاد بيحسب تقدّمه بنسبة العدد إلى الهدف، لحد ما يكمّل عنصرًا واحدًا. الخطة الافتراضية فيها ٢٧ عنصرًا عند تفعيلها كلها؛ إيقاف عمل بيخرجه من الحساب، وإضافة مهمة يومية بتزود عنصرًا. النسبة بتتقرب لأقرب عدد صحيح، وما توصلش ١٠٠٪ إلا باكتمال كل العناصر المفعّلة.</p>
           <p>النقاط مكافآت منفصلة عن نسبة الإنجاز، وقيمتها بتختلف حسب العمل. مكافأة العمل بتتحسب أول مرة في فترته: يومية أو أسبوعية أو شهرية، ومش بتتكرر بتكرار الضغط. لو ألغيت تسجيل العمل، نقاط مكافأته بترجع. بلوغ هدف العداد أو الذكر الليلي يمنح ٥ نقاط في اليوم، والزيادة على هدف العداد لها بونص نقطة عن كل هدف كامل إضافي، بحد أقصى ٣ نقاط يوميًا لكل عدّاد.</p>
+          <img class='about-section-image' src='images/library-1.jpg' alt='الصورة الافتراضية للشيخ صالح' loading='lazy' decoding='async' />
           <h3>عن الطريقة الخليلية</h3>
           <p>الطريقة الخليلية هي إحدى الطرق الصوفية التي نشأت في محافظة الشرقية بمصر. تعتمد الطريقة على أذكار وأوراد يومية موزعة على أوقات الصلاة، تشمل الصلاة على النبي ﷺ، والاستغفار، والتهليل («لا إله إلا الله»)، إضافة إلى مجالس الذكر والإنشاد.</p>
+          <img class='about-section-image' src='images/library-1.jpg' alt='الصورة الافتراضية للشيخ صالح' loading='lazy' decoding='async' />
           <h3>العارف بالله سيدي الشيخ صالح أحمد الشافعي أبو خليل</h3>
           <p>هو الإمام الجليل، العالم الأزهري، وارث البيت الخليلي المحمدي، صاحب العلم الغزير، ممن شهد لهم أكابر العلماء بالعلم والولاية. ينتهي نسبه إلى الإمام الحسين، ويسعى العلماء الأكابر إلى زيارته والاجتماع به. هدى الله على يديه ملايين القلوب، وشهدت الطريقة الخليلية في عهده أكبر الفتوح، فدخل في طريقه الملايين في مصر والعالم العربي والإسلامي.</p>
           <p>أخذ رضي الله عنه العهد على مريديه بالطاعة ولزوم الجماعة واتباع الشريعة السمحة، وأمرهم بالذكر والصلاة على النبي ﷺ قدر طاقتهم، وبخدمة الفقراء والمساكين قدر طاقتهم كذلك، وتجنب المعاصي واتباع المأمورات والبعد عن المنهيات.</p>
@@ -789,8 +790,11 @@
       <!-- ===== Settings (notifications + images + formulas) ===== -->
       <section class="page" id="page-settings">
         <div class="card">
+          <button class="btn ghost block" id="openAboutPage" type="button">📖 تعريف بالورد والطريقة الخليلية والشيخ صالح</button>
+        </div>
+        <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.01.8</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.01.10</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -3385,7 +3389,7 @@
       document.querySelectorAll("section.page").forEach(page=>page.classList.toggle("active",page.id==="page-about"));
       document.documentElement.scrollTop=0;document.body.scrollTop=0;window.scrollTo(0,0);
     });
-    $("#aboutBack").addEventListener("click", () => gotoTab("reports"));
+    $("#aboutBack").addEventListener("click", () => gotoTab("settings"));
 
     /* ---------- إحصائيات الذكر العددي: يومي / شهري / سنوي ----------
        بيتسجل لكل يوم عدد الاستغفار والصلاة على النبي والذكر الليلي في state.dhikrLog
