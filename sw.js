@@ -1,4 +1,4 @@
-const CACHE = "alwird-v19";
+const CACHE = "alwird-v20";
 const HOME = new URL("index.html", self.registration.scope).href;
 const CORE_ASSETS = ["manifest.webmanifest", "fonts/Amiri-Regular.ttf", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 const BACKGROUND_ASSETS = [
@@ -14,7 +14,6 @@ self.addEventListener("install", event => {
     if(!isAppPage(page)) throw new Error("Offline page unavailable");
     await cache.addAll(CORE_ASSETS);
     await cache.put(HOME, page);
-    await Promise.allSettled(BACKGROUND_ASSETS.map(path => cache.add(path)));
     await self.skipWaiting();
   })());
 });
@@ -27,6 +26,14 @@ self.addEventListener("activate", event => {
     await self.clients.claim();
   })());
 });
+self.addEventListener("message", event => {
+  if(event.data?.type !== "CACHE_BACKGROUND_ASSETS") return;
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await Promise.allSettled(BACKGROUND_ASSETS.map(path => cache.add(path)));
+  })());
+});
+
 function isAppPage(response){
   return response.status === 200 && !response.redirected &&
     /^text\/html(?:\s*;|$)/i.test(response.headers.get("content-type") || "");
