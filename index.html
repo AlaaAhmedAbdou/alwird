@@ -677,40 +677,18 @@
         <div class="card hidden" id="monthlyOffHint"><p class="hint" style="margin:0">الأعمال الشهرية متقفلة من الإعدادات — تقدر تشغّلها في أي وقت.</p></div>
       </section>
 
-      <!-- ===== Reports (personal only — no comparison) ===== -->
+      <!-- ===== Reports: personal summary, trends, then work detail and comparison ===== -->
       <section class="page" id="page-reports">
         <div class="card">
           <h2>📊 تقارير أدائي</h2>
           <div class="rowflex">
-            <label>الفترة:</label>
+            <label for="reportPeriod">الفترة:</label>
             <select id="reportPeriod" style="width:auto">
               <option value="daily">اليوم</option><option value="weekly">الأسبوع</option><option value="monthly">الشهر</option><option value="yearly">سنة</option>
             </select>
           </div>
           <div style="height:.6rem"></div>
           <div id="reportBars"></div>
-        </div>
-        <div class="card">
-          <h2>🔎 تقرير عمل واحد</h2>
-          <p class="hint">اختار عملًا وفترة، وهتشوف كل يوم وحالته. «لا توجد بيانات» معناها إن التطبيق ماعندوش تسجيل كفاية للحكم على اليوم.</p>
-          <div class="report-controls">
-            <div class="field"><label for="singleWorkSelect">العمل</label><select id="singleWorkSelect"></select></div>
-            <div class="field"><label for="singleReportFrom">من يوم</label><input id="singleReportFrom" type="date"></div>
-            <div class="field"><label for="singleReportTo">لحد يوم</label><input id="singleReportTo" type="date"></div>
-          </div>
-          <div id="singleReportSummary" class="week-grid" style="margin-top:.7rem"></div>
-          <div id="singleReportDays" style="margin-top:.5rem"></div>
-          <p class="hint" style="margin-bottom:0">الإنجاز هنا بعدد الأعمال المسجلة وحالتها. النقاط نظام مكافآت منفصل.</p>
-        </div>
-        <div class="card">
-          <h2>⚖️ مقارنة فترتين</h2>
-          <p class="hint">قارن نفس العمل بين فترتين متساويتين. الأيام اللي ماعندناش عنها سجل بتظهر منفصلة ومابتتحسبش كأن العمل ماحصلش.</p>
-          <div class="field"><label for="compareWorkSelect">العمل</label><select id="compareWorkSelect"></select></div>
-          <div class="report-compare-grid" style="margin-top:.45rem">
-            <div class="report-compare-period"><h4>الفترة الأولى</h4><div class="field"><label for="compareFromA">من</label><input id="compareFromA" type="date"></div><div class="field"><label for="compareToA">إلى</label><input id="compareToA" type="date"></div></div>
-            <div class="report-compare-period"><h4>الفترة الثانية</h4><div class="field"><label for="compareFromB">من</label><input id="compareFromB" type="date"></div><div class="field"><label for="compareToB">إلى</label><input id="compareToB" type="date"></div></div>
-          </div>
-          <div id="compareReportResult" style="margin-top:.7rem"></div>
         </div>
         <div class="card">
           <h2>📈 تطوّر أدائي — آخر ٧ أيام</h2>
@@ -739,7 +717,7 @@
         <div class="card">
           <h2>📿 إحصائيات الذكر العددي</h2>
           <div class="rowflex">
-            <label>المقارنة:</label>
+            <label for="dhikrPeriod">المقارنة:</label>
             <select id="dhikrPeriod" style="width:auto">
               <option value="daily">يومية</option><option value="monthly">شهرية</option><option value="yearly">سنوية</option>
             </select>
@@ -747,7 +725,30 @@
           <div style="height:.6rem"></div>
           <div id="dhikrStats"></div>
         </div>
-      </section>
+
+        <div class="card">
+          <h2>🔎 تقرير عمل واحد</h2>
+          <p class="hint">اختار عملًا وفترة، وهتشوف كل يوم وحالته. «لا توجد بيانات» معناها إن التطبيق ماعندوش تسجيل كفاية للحكم على اليوم.</p>
+          <div class="report-controls">
+            <div class="field"><label for="singleWorkSelect">العمل</label><select id="singleWorkSelect"></select></div>
+            <div class="field"><label for="singleReportFrom">من يوم</label><input id="singleReportFrom" type="date"></div>
+            <div class="field"><label for="singleReportTo">لحد يوم</label><input id="singleReportTo" type="date"></div>
+          </div>
+          <div id="singleReportSummary" class="week-grid" style="margin-top:.7rem"></div>
+          <div id="singleReportDays" style="margin-top:.5rem"></div>
+          <p class="hint" style="margin-bottom:0">الإنجاز هنا بعدد الأعمال المسجلة وحالتها. النقاط نظام مكافآت منفصل.</p>
+        </div>
+        <div class="card">
+          <h2>⚖️ مقارنة فترتين</h2>
+          <p class="hint">قارن نفس العمل بين فترتين متساويتين. الأيام اللي ماعندناش عنها سجل بتظهر منفصلة ومابتتحسبش كأن العمل ماحصلش.</p>
+          <div class="field"><label for="compareWorkSelect">العمل</label><select id="compareWorkSelect"></select></div>
+          <div class="report-compare-grid" style="margin-top:.45rem">
+            <div class="report-compare-period"><h4>الفترة الأولى</h4><div class="field"><label for="compareFromA">من</label><input id="compareFromA" type="date"></div><div class="field"><label for="compareToA">إلى</label><input id="compareToA" type="date"></div></div>
+            <div class="report-compare-period"><h4>الفترة الثانية</h4><div class="field"><label for="compareFromB">من</label><input id="compareFromB" type="date"></div><div class="field"><label for="compareToB">إلى</label><input id="compareToB" type="date"></div></div>
+          </div>
+          <div id="compareReportResult" style="margin-top:.7rem"></div>
+        </div>
+              </section>
 
       <section class="page" id="page-about">
         <div class="card about-copy">
@@ -793,9 +794,21 @@
         <div class="card">
           <button class="btn ghost block" id="openAboutPage" type="button">📖 تعريف بالورد والطريقة الخليلية وفضيلة العارف بالله الشيخ صالح أبو خليل</button>
         </div>
+        <div class="card" id="completionCalculationSettings">
+          <h2>📊 طريقة حساب الإنجاز</h2>
+          <p class="hint">اختار طريقة توزيع نسبة إنجازك اليومية. ده مستقل عن طريقة حساب مواقيت الصلاة في إعداداتها بالأسفل.</p>
+          <div class="field">
+            <label for="weightModeSelect">طريقة حساب نسبة الإنجاز اليومية</label>
+            <select id="weightModeSelect">
+              <option value="equal">وزن متساوٍ لكل الأعمال المفعّلة (الافتراضي)</option>
+              <option value="fard50">أولوية الفروض الخمسة (٥٠٪ للفروض + ٥٠٪ لباقي الأعمال)</option>
+            </select>
+          </div>
+          <p class="hint" id="weightModeHint" style="margin:.25rem 0 0"></p>
+        </div>
         <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.01.18</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.01.19</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -853,7 +866,7 @@
               <select id="ptCity"></select>
             </div>
             <div class="field">
-              <label for="ptMethod">طريقة الحساب</label>
+              <label for="ptMethod">طريقة حساب مواقيت الصلاة</label>
               <select id="ptMethod">
                 <option value="egypt">الهيئة المصرية العامة للمساحة</option>
                 <option value="makkah">أم القرى (السعودية)</option>
@@ -892,14 +905,7 @@
           <p class="hint">وانت موقّف، الأيام بتتحسب متخطية — السلسلة تفضل زي ما هي، وترجع تكمل من مكانك.</p>
           <div class="switch-row" style="margin-top:.6rem"><label><input type="checkbox" id="gamiFxLevel" checked /> إشعار خفيف عند الترقية لمستوى جديد</label></div>
           <div class="switch-row"><label><input type="checkbox" id="gamiFx" checked /> نافذة احتفال عند كسب شارة</label></div>
-          <div class="field" style="margin-top:.7rem">
-            <label for="weightModeSelect">طريقة حساب نسبة الإنجاز اليومية</label>
-            <select id="weightModeSelect">
-              <option value="equal">وزن متساوٍ لكل الأعمال المفعّلة (الافتراضي)</option>
-              <option value="fard50">أولوية الفروض الخمسة (٥٠٪ للفروض + ٥٠٪ لباقي الأعمال)</option>
-            </select>
-          </div>
-          <p class="hint" id="weightModeHint" style="margin:.25rem 0 0"></p>
+
           <p class="hint" id="gamiGraceLine" style="margin-top:.5rem"></p>
         </div>
         <div class="card">
