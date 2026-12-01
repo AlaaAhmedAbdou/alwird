@@ -45,6 +45,8 @@ const reportWorkSource = section("    function reportWorkDay(", "    function re
 const singleRenderSource = section("    function renderSingleWorkReport(", "    function renderCompareWorkReport(");
 const compareRenderSource = section("    function renderCompareWorkReport(", "    function renderReports()");
 const reportApiFactory = new Function("state", "todayKey", "wardDayStatus", "progressParts", "dkParse", "dkDaysBetween", "dkAddDays", "fmt", "esc", `${reportWorkSource}; return {reportWorkDay,reportRangeDays,reportStateRow,reportSummaryCounts,REPORT_STATUS_LABELS};`);
+const normalizeWirdSource = section("    function normalizeWirdText(", "    const CORRECTED_DEFAULT_WIRD_MORNING =");
+const normalizeWirdText = new Function(`${normalizeWirdSource}; return normalizeWirdText;`)();
 function reportFixture({ today = "2026-12-01", days = {}, wards = {} } = {}) {
   const state = { finishedDays: Object.entries(days).map(([key, entries]) => ({ key, pct: 0, entries })) };
   const parse = key => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10)));
@@ -252,5 +254,27 @@ test("period comparison rejects unequal ranges and requires half-period data cov
   render();
   assert.match(elements.compareReportResult.innerHTML, /الفترة الأولى/);
   assert.match(elements.compareReportResult.innerHTML, /تفاصيل الأيام لكل فترة/);
+});
+test("morning wird corrections preserve the text and repair the reported spelling errors", () => {
+  const source = [
+    "ينالَّلهُمَّ صلي على سيدنا محمد سيد الصالحين",
+    "للهم صلي على سيدنا محمد النبي الأمي التقيا",
+    "ول يسعني غير عفوك",
+    "فإن ل يكن لذنبي عذر",
+    "والكون ال محض ودك",
+    "الشربه الت اعددتها",
+    "قلوب المخلصين من عبادك أن ترحمني وتلصني"
+  ].join("\n");
+  const result = normalizeWirdText("morning", source);
+  for(const expected of ["الَّلهُمَّ صلي", "اللهم صلي", "ولم يسعني", "فإن لم يكن", "والركون إلى محض ودك", "الشربة التي أعددتها", "وتخلصني"]) assert(result.includes(expected), expected);
+  assert(result.includes("قلوب المخلصين من عبادك أن ترحمني"));
+});
+test("evening wird correction adds the missing ya and spacing", () => {
+  assert.equal(normalizeWirdText("evening", "وسامحن وساند ياكريم"), "وسامحني وساند يا كريم");
+});
+test("morning and evening reader uses justified paragraphs with spacing", () => {
+  assert.match(html, /ward-reader-body\.formula\{[^}]*text-align:justify/);
+  assert.match(html, /ward-reader-body\.formula p\{[^}]*text-align:justify[^}]*margin:0 0 \.9rem/);
+  assert(html.includes('paragraphs.map(paragraph => `<p>${esc(paragraph.trim()).replace'));
 });
 console.log(`${passed} report and points tests passed`);
