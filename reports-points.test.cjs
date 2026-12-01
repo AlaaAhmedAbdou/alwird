@@ -268,9 +268,12 @@ test("morning wird corrections preserve the text and repair the reported spellin
   const result = normalizeWirdText("morning", source);
   for(const expected of ["الَّلهُمَّ صلي", "اللهم صلي", "ولم يسعني", "فإن لم يكن", "والركون إلى محض ودك", "الشربة التي أعددتها", "وتخلصني"]) assert(result.includes(expected), expected);
   assert(result.includes("قلوب المخلصين من عبادك أن ترحمني"));
+  const marked = normalizeWirdText("morning", "ولَْ يسَعْنِى غيرُ عَفْـــــوِك\nفَإِنْ لَْ يَكُنْ لِذَنْبيِ مِنْكَ عُذْرٌ\nوَالرُّكُونِ إِلَ محَْضِ وِدِّكَ\nالشَّرْبَةَ الَِّت أَعْدَدتَها");
+  for(const expected of ["ولَمْ يسَعْنِى", "فَإِنْ لَمْ يَكُنْ", "إِلَى محَْضِ", "الَّتِي أَعْدَدتَها"]) assert(marked.includes(expected), expected);
 });
 test("evening wird correction adds the missing ya and spacing", () => {
   assert.equal(normalizeWirdText("evening", "وسامحن وساند ياكريم"), "وسامحني وساند يا كريم");
+  assert.equal(normalizeWirdText("evening", "وَسَامحِْنِ وَسَانِدْ يَا كَرِيمُ"), "وَسَامِحْنِي وَسَانِدْ يَا كَرِيمُ");
 });
 test("morning and evening reader uses justified paragraphs with spacing", () => {
   assert.match(html, /ward-reader-body\.formula\{[^}]*text-align:justify/);
