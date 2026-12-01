@@ -1,7 +1,11 @@
-const CACHE = "alwird-v17";
+const CACHE = "alwird-v18";
 const HOME = new URL("index.html", self.registration.scope).href;
-const CORE_ASSETS = [ "manifest.webmanifest", "quran-simple.txt", "fonts/Amiri-Regular.ttf", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
-const LIBRARY_IMAGES = ["images/library-1.jpg", "images/library-2.webp", "images/library-3.webp", "images/library-4.webp", "images/library-5.webp"];
+const CORE_ASSETS = ["manifest.webmanifest", "fonts/Amiri-Regular.ttf", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
+const BACKGROUND_ASSETS = [
+  "quran-simple.txt",
+  "images/library-1.jpg", "images/library-2.webp", "images/library-3.webp", "images/library-4.webp", "images/library-5.webp",
+  "images/about-hadra.jpg", "images/hadra-art.jpg", "images/sheikh-dua.jpg", "images/sheikh-blue.jpg", "images/sheikh-portrait.jpg", "images/sheikh-mosque.jpg"
+];
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
@@ -10,7 +14,7 @@ self.addEventListener("install", event => {
     if(!isAppPage(page)) throw new Error("Offline page unavailable");
     await cache.addAll(CORE_ASSETS);
     await cache.put(HOME, page);
-    await Promise.allSettled(LIBRARY_IMAGES.map(path => cache.add(path)));
+    await Promise.allSettled(BACKGROUND_ASSETS.map(path => cache.add(path)));
     await self.skipWaiting();
   })());
 });
