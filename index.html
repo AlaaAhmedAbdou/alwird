@@ -725,7 +725,7 @@
       <section class="page" id="page-settings">
         <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.01.2</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.01.3</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -3552,6 +3552,7 @@
     $("#wardFocusChoice").addEventListener("change", event => {
       state.wardPrefs.focus = event.target.value;
       renderWardFocus();
+      renderWeeklySummary();
       saveData();
     });
     function renderSettings(){
@@ -4195,6 +4196,16 @@
     function weekMessage(cur, prev, observedDays, comparable){
       const result = "الصباحي " + fmt(wardWindow("morning").done) + " · المسائي " +
         fmt(wardWindow("evening").done) + " من " + fmt(observedDays) + " أيام متابعة";
+      const focus = state.wardPrefs.focus;
+      if(focus === "morning" || focus === "evening"){
+        const count = wardWindow(focus).done;
+        const title = focus === "morning" ? "الورد الصباحي" : "الورد المسائي";
+        const current = "سجّلت " + title + " في " + fmt(count) + " من " + fmt(observedDays) + " أيام متابعة";
+        if(!comparable) return current;
+        const previous = wardWindow(focus, 1).done;
+        if(count <= previous) return current;
+        return "زاد انتظامك في " + title + " من " + fmt(previous) + " إلى " + fmt(count) + " أيام بين الفترتين الأخيرتين (٧ أيام لكل فترة).";
+      }
       if(comparable && cur.counted > prev.counted){
         return result + " · زيادة في أيام إتمام الوردين معًا: " + fmt(cur.counted - prev.counted);
       }
