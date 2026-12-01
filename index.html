@@ -338,6 +338,23 @@
       table.report{width:100%;border-collapse:collapse}
       table.report th,table.report td{border-bottom:1px solid var(--line);padding:.5rem .4rem;text-align:right}
       table.report th{color:var(--muted);font-size:.88rem}
+      .report-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;align-items:end}
+      .report-controls .field{min-width:0}
+      .report-controls input,.report-controls select{width:100%;min-width:0}
+      .report-daily-row{display:grid;grid-template-columns:minmax(6.5rem,1.15fr) minmax(5rem,.8fr) minmax(6.5rem,1fr) auto;gap:.35rem;align-items:center;padding:.55rem .1rem;border-bottom:1px solid var(--line)}
+      .report-daily-row:last-child{border-bottom:0}
+      .report-daily-row .progress{height:7px}
+      .report-status{font-size:.82rem;font-weight:700;color:var(--muted);text-align:end}
+      .report-status[data-status="done"]{color:var(--green2)}
+      .report-status[data-status="partial"]{color:#9b6b00}
+      .report-status[data-status="missed"]{color:#a13e34}
+      .report-status[data-status="unknown"]{color:var(--muted)}
+      .report-compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+      .report-compare-period{min-width:0;border:1px solid var(--line);border-radius:12px;padding:.65rem;background:var(--surface2)}
+      .report-compare-period h4{margin:.1rem 0 .45rem;font-size:.95rem}
+      .about-copy{line-height:1.85}
+      .about-copy p{margin:.55rem 0}
+      @media(max-width:420px){.report-daily-row{grid-template-columns:minmax(0,1.1fr) minmax(2.2rem,.65fr) minmax(0,1fr) auto;font-size:.78rem}.report-daily-row button{min-height:2.2rem;padding:.25rem;font-size:.74rem}.report-compare-grid{gap:.4rem}.report-compare-period{padding:.5rem}}
 
       /* settings images */
       .imgset{border:1px solid var(--line);border-radius:14px;padding:.9rem;margin-bottom:1rem;background:var(--surface)}
@@ -672,6 +689,31 @@
           <div id="reportBars"></div>
         </div>
         <div class="card">
+          <h2>🔎 تقرير عمل واحد</h2>
+          <p class="hint">اختار عملًا وفترة، وهتشوف كل يوم وحالته. «لا توجد بيانات» معناها إن التطبيق ماعندوش تسجيل كفاية للحكم على اليوم.</p>
+          <div class="report-controls">
+            <div class="field"><label for="singleWorkSelect">العمل</label><select id="singleWorkSelect"></select></div>
+            <div class="field"><label for="singleReportFrom">من يوم</label><input id="singleReportFrom" type="date"></div>
+            <div class="field"><label for="singleReportTo">لحد يوم</label><input id="singleReportTo" type="date"></div>
+          </div>
+          <div id="singleReportSummary" class="week-grid" style="margin-top:.7rem"></div>
+          <div id="singleReportDays" style="margin-top:.5rem"></div>
+          <p class="hint" style="margin-bottom:0">الإنجاز هنا بعدد الأعمال المسجلة وحالتها. النقاط نظام مكافآت منفصل.</p>
+        </div>
+        <div class="card">
+          <h2>⚖️ مقارنة فترتين</h2>
+          <p class="hint">قارن نفس العمل بين فترتين متساويتين. الأيام اللي ماعندناش عنها سجل بتظهر منفصلة ومابتتحسبش كأن العمل ماحصلش.</p>
+          <div class="field"><label for="compareWorkSelect">العمل</label><select id="compareWorkSelect"></select></div>
+          <div class="report-compare-grid" style="margin-top:.45rem">
+            <div class="report-compare-period"><h4>الفترة الأولى</h4><div class="field"><label for="compareFromA">من</label><input id="compareFromA" type="date"></div><div class="field"><label for="compareToA">إلى</label><input id="compareToA" type="date"></div></div>
+            <div class="report-compare-period"><h4>الفترة الثانية</h4><div class="field"><label for="compareFromB">من</label><input id="compareFromB" type="date"></div><div class="field"><label for="compareToB">إلى</label><input id="compareToB" type="date"></div></div>
+          </div>
+          <div id="compareReportResult" style="margin-top:.7rem"></div>
+        </div>
+        <div class="card">
+          <button class="btn ghost block" id="openAboutPage" type="button">📖 تعريف بالورد والطريقة الخليلية والشيخ صالح</button>
+        </div>
+        <div class="card">
           <h2>📈 تطوّر أدائي — آخر ٧ أيام</h2>
           <div id="trendChart"></div>
         </div>
@@ -708,6 +750,21 @@
         </div>
       </section>
 
+      <section class="page" id="page-about">
+        <div class="card about-copy">
+          <div class="rowflex" style="justify-content:space-between"><h2>📖 عن الورد الخليلي</h2><button class="btn ghost small" id="aboutBack" type="button">رجوع للتقارير</button></div>
+          <h3>يعني إيه ورد؟</h3>
+          <p>الورد هو ما يداوم عليه المسلم من ذكرٍ وطاعة. والتطبيق بيساعدك تتابع أورادك وأعمالك اليومية وتسجلها، مع الاحتفاظ بالتسجيلات على جهازك.</p>
+          <h3>عن الطريقة الخليلية</h3>
+          <p>الطريقة الخليلية هي إحدى الطرق الصوفية التي نشأت في محافظة الشرقية بمصر. تعتمد الطريقة على أذكار وأوراد يومية موزعة على أوقات الصلاة، تشمل الصلاة على النبي ﷺ، والاستغفار، والتهليل («لا إله إلا الله»)، إضافة إلى مجالس الذكر والإنشاد.</p>
+          <h3>العارف بالله سيدي الشيخ صالح أحمد الشافعي أبو خليل</h3>
+          <p>هو الإمام الجليل، العالم الأزهري، وارث البيت الخليلي المحمدي، صاحب العلم الغزير، ممن شهد لهم أكابر العلماء بالعلم والولاية. ينتهي نسبه إلى الإمام الحسين، ويسعى العلماء الأكابر إلى زيارته والاجتماع به. هدى الله على يديه ملايين القلوب، وشهدت الطريقة الخليلية في عهده أكبر الفتوح، فدخل في طريقه الملايين في مصر والعالم العربي والإسلامي.</p>
+          <p>أخذ رضي الله عنه العهد على مريديه بالطاعة ولزوم الجماعة واتباع الشريعة السمحة، وأمرهم بالذكر والصلاة على النبي ﷺ قدر طاقتهم، وبخدمة الفقراء والمساكين قدر طاقتهم كذلك، وتجنب المعاصي واتباع المأمورات والبعد عن المنهيات.</p>
+          <h3>من مؤلفاته</h3>
+          <ul><li>إشراقات في طريق الله</li><li>الصدق مع الله</li><li>كشف الغطاء عن أهل البلاء</li></ul>
+        </div>
+      </section>
+
       <!-- ===== Personal agenda ===== -->
       <section class="page" id="page-agenda">
         <div class="card">
@@ -730,7 +787,7 @@
       <section class="page" id="page-settings">
         <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.01.5</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.01.6</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -3048,23 +3105,23 @@
       PRAYERS.forEach(p => {
         if(actOff("p_" + p.id)) return;
         const st = state.prayers[p.id];
-        add("فرض " + p.name,st.done);
-        p.sunnah.forEach(([label],i) => add("سنة " + p.name + " " + label,st.sunnahDone[i]));
-        add("ختام " + p.name,st.khatam);
+        add("فرض " + p.name,st.done,undefined,"p_" + p.id + "_fard");
+        p.sunnah.forEach(([label],i) => add("سنة " + p.name + " " + label,st.sunnahDone[i],undefined,"p_" + p.id + "_sunnah_" + i));
+        add("ختام " + p.name,st.khatam,undefined,"p_" + p.id + "_khatam");
       });
-      NAWAFIL.forEach(([id,name]) => { if(actOn("n_"+id)) add(name,state.nawafil[id]); });
-      ["morning","evening"].forEach(key => { if(actOn("w_"+key)) add(WARD_TITLES[key],state.wird[key],undefined,key); });
-      state.counters.forEach(c => { if(actOn("c_"+c.id)) add(c.name,c.count,c.target); });
-      if(actOn("night")) add("الذكر الليلي",state.night.today,state.night.target);
+      NAWAFIL.forEach(([id,name]) => { if(actOn("n_"+id)) add(name,state.nawafil[id],undefined,"n_"+id); });
+      ["morning","evening"].forEach(key => { if(actOn("w_"+key)) add(WARD_TITLES[key],state.wird[key],undefined,"w_"+key); });
+      state.counters.forEach(c => { if(actOn("c_"+c.id)) add(c.name,c.count,c.target,"c_"+c.id); });
+      if(actOn("night")) add("الذكر الليلي",state.night.today,state.night.target,"night");
       if(secOn("quran")){
         const q = state.quran;
         for(const [key,label] of [["read","قراءة القرآن"],["mem","الحفظ"],["rev","المراجعة"]]){
-          if(actOn("q_"+key)) add(label,key === "read" && q.surahStatus === "done" ? Math.max(q.read, q.readTarget) : q[key],q[key+"Target"],key === "read" ? "quran" : "");
+          if(actOn("q_"+key)) add(label,key === "read" && q.surahStatus === "done" ? Math.max(q.read, q.readTarget) : q[key],q[key+"Target"],"q_"+key);
         }
       }
       state.custom.filter(d => d.period === "daily").forEach(d => {
-        if(d.type === "check") add(d.name,d.done);
-        else add(d.name,d.count,d.target);
+        if(d.type === "check") add(d.name,d.done,undefined,"custom_"+d.id);
+        else add(d.name,d.count,d.target,"custom_"+d.id);
       });
       return {total,done,pct:resultPercent(done,total)};
     }
@@ -3074,18 +3131,19 @@
       NAWAFIL.forEach(([id]) => { if(actOff("n_" + id)) return; total++; if(state.nawafil[id]) done++; });
       return total ? Math.round(done / total * 100) : 0;
     }
-    function autoRecordDay(pct){
+    function autoRecordDay(pct, entries){
       const key = todayKey();
       state.finishedDays = state.finishedDays || [];
       const ex = state.finishedDays.find(d => d && d.key === key);
-      if(ex) ex.pct = pct;
-      else if(pct > 0 || wardDayStatus(key)) state.finishedDays.push({date:key, key, pct});
+      if(ex){ ex.pct = pct; if(Array.isArray(entries)) ex.entries = entries; }
+      else if(pct > 0 || wardDayStatus(key)) state.finishedDays.push({date:key, key, pct, entries:Array.isArray(entries) ? entries : undefined});
     }
     function updateProgress(){
       if(!state.user) return;
       syncWardHistory();
-      const {pct, done, total} = progressParts();
-      try{ autoRecordDay(pct); }catch(e){}
+      const entryDetails = [];
+      const {pct, done, total} = progressParts(null, entryDetails);
+      try{ autoRecordDay(pct, entryDetails); }catch(e){}
       $("#matrixPct").textContent = fmt(matrixPctCalc()) + "٪";
       $("#dayPct").textContent = pct + "%"; $("#dayBar").style.width = pct + "%";
       applySections(); gamiUpdateBar();
@@ -3097,7 +3155,8 @@
       saveDataSoon();
     }
     $("#finishDayBtn").addEventListener("click", () => {
-      const {pct} = progressParts();
+      const entries = [];
+      const {pct} = progressParts(null, entries);
       state.gam = state.gam || gamDefaults();
       const key = todayKey();
       const today = dkParse(key).toLocaleDateString("ar-EG");
@@ -3107,8 +3166,8 @@
       state.gam.confirmedDays[key] = true;
       dedupeFinishedDays();
       const ex = (state.finishedDays || []).find(d => d && d.key === key);
-      if(ex){ ex.pct = pct; ex.date = today; }
-      else state.finishedDays.push({date: today, key, pct});
+      if(ex){ ex.pct = pct; ex.date = today; ex.entries = entries; }
+      else state.finishedDays.push({date: today, key, pct, entries});
       if(alreadyConfirmed){
         toast("تم تحديث نتيجة اليوم: " + pct + "%");
       } else {
@@ -3117,10 +3176,127 @@
       }
       renderReports(); saveData();
     });
+    function reportWorkChoices(){
+      const choices = [];
+      PRAYERS.forEach(p => {
+        if(actOff("p_"+p.id)) return;
+        const children=[{key:"p_"+p.id+"_fard",label:"فرض "+p.name},...p.sunnah.map(([label],i)=>({key:"p_"+p.id+"_sunnah_"+i,label:"سنة "+p.name+" "+label})),{key:"p_"+p.id+"_khatam",label:"ختام "+p.name}];
+        choices.push({key:"prayer_"+p.id,label:"صلاة "+p.name,children});
+        choices.push({key:"p_"+p.id+"_fard",label:"فرض "+p.name});
+        p.sunnah.forEach(([label],i) => choices.push({key:"p_"+p.id+"_sunnah_"+i,label:"سنة "+p.name+" "+label}));
+        choices.push({key:"p_"+p.id+"_khatam",label:"ختام "+p.name});
+      });
+      NAWAFIL.forEach(([id,label]) => { if(actOn("n_"+id)) choices.push({key:"n_"+id,label}); });
+      ["morning","evening"].forEach(key => { if(actOn("w_"+key) && wardEnabled(key)) choices.push({key:"w_"+key,label:WARD_TITLES[key],wardKey:key}); });
+      state.counters.forEach(c => { if(actOn("c_"+c.id)) choices.push({key:"c_"+c.id,label:c.name}); });
+      if(actOn("night")) choices.push({key:"night",label:"الذكر الليلي"});
+      if(secOn("quran") || wardEnabled("quran")) ["read","mem","rev"].forEach(key => {
+        if(actOn("q_"+key) || (key === "read" && wardEnabled("quran"))) choices.push({key:"q_"+key,label:{read:"ورد قراءة القرآن",mem:"الحفظ",rev:"المراجعة"}[key],wardKey:key === "read" ? "quran" : undefined});
+      });
+      state.custom.filter(d => d.period === "daily").forEach(d => choices.push({key:"custom_"+d.id,label:d.name}));
+      return choices;
+    }
+    function fillReportWorkSelects(){
+      const choices = reportWorkChoices();
+      ["singleWorkSelect","compareWorkSelect"].forEach(id => {
+        const select = $("#"+id), previous = select.value;
+        select.innerHTML = choices.length ? choices.map(work => `<option value="${esc(work.key)}">${esc(work.label)}</option>`).join("") : '<option value="">مفيش أعمال مفعّلة</option>';
+        if(choices.some(work => work.key === previous)) select.value = previous;
+      });
+      return choices;
+    }
+    function reportWorkForKey(key){ return reportWorkChoices().find(work => work.key === key) || null; }
+    function reportWorkDay(day, work){
+      if(!work || day > todayKey()) return null;
+      const archived = day === todayKey() ? null : (state.finishedDays || []).find(entry => entry && entry.key === day);
+      let entries = archived && Array.isArray(archived.entries) ? archived.entries : null;
+      if(day === todayKey()){
+        const currentRecord = (state.finishedDays || []).find(entry => entry && entry.key === day);
+        if(!currentRecord && !(work.wardKey && wardDayStatus(day,work.wardKey))) return null;
+        entries = [];
+        progressParts(null, entries);
+      }
+      if(work.children){
+        const components=work.children.map(child=>{
+          const entry=entries && entries.find(item=>item && (item.key===child.key || item.label===child.label));
+          if(!entry) return null;
+          const fraction=entry.counted?Math.max(0,Math.min(1,(Number(entry.value)||0)/Math.max(1,Number(entry.target)||1))):(entry.value?1:0);
+          return {label:child.label,status:fraction>=1?"done":fraction>0?"partial":"missed",fraction};
+        });
+        if(components.some(component=>!component)) return null;
+        const fraction=components.reduce((sum,component)=>sum+component.fraction,0)/components.length;
+        return {status:components.every(component=>component.status==="done")?"done":components.every(component=>component.status==="missed")?"missed":"partial",fraction,value:components.filter(component=>component.status==="done").length,target:components.length,counted:true,components};
+      }
+      const saved = entries && entries.find(entry => entry && (entry.key === work.key || entry.label === work.label || (work.wardKey === "quran" && (entry.key === "quran" || entry.label === "قراءة القرآن"))));
+      const historyStatus = work.wardKey ? wardDayStatus(day, work.wardKey) : "";
+      if(historyStatus === "done") return saved && saved.counted ? {status:"done",fraction:1,value:Number(saved.value)||0,target:Number(saved.target)||1,counted:true} : {status:"done",fraction:1,value:1,target:1};
+      if(historyStatus === "partial") return {status:"partial",fraction:saved && saved.counted ? Math.max(.01,Math.min(.99,(Number(saved.value)||0)/(Number(saved.target)||1))) : null,value:saved?.value,target:saved?.target};
+      if(!saved) return null;
+      const fraction = saved.counted ? Math.max(0,Math.min(1,(Number(saved.value)||0)/Math.max(1,Number(saved.target)||1))) : (saved.value ? 1 : 0);
+      return {status:fraction >= 1 ? "done" : fraction > 0 ? "partial" : "missed",fraction,value:Number(saved.value)||0,target:Number(saved.target)||1,counted:!!saved.counted};
+    }
+    const REPORT_STATUS_LABELS = {done:"مكتمل",partial:"جزئي",missed:"لم يُسجَّل",unknown:"لا توجد بيانات"};
+    function reportRangeDays(from,to){
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to || to > todayKey()) return null;
+      const length = dkDaysBetween(from,to)+1;
+      if(length > 366) return {error:"اختار فترة أقصاها ٣٦٦ يوم عشان نعرض كل تفاصيل الأيام."};
+      return Array.from({length},(_,i)=>dkAddDays(from,i));
+    }
+    function reportStateRow(day,work){
+      const result = reportWorkDay(day,work), status = result ? result.status : "unknown";
+      const date = dkParse(day).toLocaleDateString("ar-EG",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+      let value = "—", bar = "";
+      if(result){
+        value = result.counted ? `${fmt(result.value)} من ${fmt(result.target)}` : (status === "done" ? "تم تسجيله" : status === "missed" ? "ما اتسجلش" : "قراءة جزئية");
+        if(result.fraction != null) bar = `<div class="progress" aria-label="${fmt(Math.round(result.fraction*100))}٪"><i style="width:${Math.round(result.fraction*100)}%"></i></div>`;
+      }
+      const components=result?.components ? `<details><summary>تفاصيل الصلاة</summary><ul>${result.components.map(item=>`<li>${esc(item.label)} · ${REPORT_STATUS_LABELS[item.status]}</li>`).join("")}</ul></details>` : "";
+      return `<div class="report-daily-row"><span>${date}</span><span>${value}${bar ? "<br>"+bar : ""}${components}</span><b class="report-status" data-status="${status}">${REPORT_STATUS_LABELS[status]}</b><button type="button" class="btn ghost small" data-report-day="${day}" aria-label="تفاصيل يوم ${date}">تفاصيل</button></div>`;
+    }
+    function reportSummaryCounts(days,work){
+      const counts={done:0,partial:0,missed:0,unknown:0};
+      days.forEach(day=>{const result=reportWorkDay(day,work);const status=result?result.status:"unknown";counts[status]++;});
+      const known=days.length-counts.unknown;
+      return {...counts,known,rate:known?Math.round(counts.done*100/known):null};
+    }
+    function renderSingleWorkReport(){
+      const today=todayKey(),fromInput=$("#singleReportFrom"),toInput=$("#singleReportTo");
+      if(!toInput.value) toInput.value=today;
+      if(!fromInput.value) fromInput.value=dkAddDays(toInput.value,-6);
+      fromInput.max=today;toInput.max=today;
+      const work=reportWorkForKey($("#singleWorkSelect").value),days=reportRangeDays(fromInput.value,toInput.value),summary=$("#singleReportSummary"),rows=$("#singleReportDays");
+      if(!work){summary.innerHTML="";rows.innerHTML='<p class="hint">فعّل عملًا من الإعدادات عشان يظهر تقريره.</p>';return;}
+      if(!days){summary.innerHTML="";rows.innerHTML='<p class="hint">راجع تاريخ البداية والنهاية.</p>';return;}
+      if(days.error){summary.innerHTML="";rows.innerHTML=`<p class="hint">${days.error}</p>`;return;}
+      const counts=reportSummaryCounts(days,work);
+      summary.innerHTML=[["أيام مكتملة",counts.done],["أيام جزئية",counts.partial],["أيام لم يُسجَّل فيها",counts.missed],["بلا بيانات",counts.unknown]].map(([label,value])=>`<div class="wk"><span class="wkl">${label}</span><span class="wkv">${fmt(value)}</span></div>`).join("");
+      rows.innerHTML=`<h3>تفاصيل ${esc(work.label)} · ${fmt(days.length)} يوم</h3>`+days.map(day=>reportStateRow(day,work)).join("");
+    }
+    function renderCompareWorkReport(){
+      const today=todayKey(),ids=["compareFromA","compareToA","compareFromB","compareToB"],inputs=ids.map(id=>$("#"+id));
+      const defaults=[[dkAddDays(today,-13),dkAddDays(today,-7)],[dkAddDays(today,-6),today]];
+      inputs.forEach((input,index)=>{if(!input.value)input.value=defaults[Math.floor(index/2)][index%2];input.max=today;});
+      const work=reportWorkForKey($("#compareWorkSelect").value),container=$("#compareReportResult");
+      if(!work){container.innerHTML='<p class="hint">فعّل عملًا من الإعدادات عشان يظهر تقريره.</p>';return;}
+      const ranges=[[inputs[0].value,inputs[1].value],[inputs[2].value,inputs[3].value]],days=ranges.map(([from,to])=>reportRangeDays(from,to));
+      if(days.some(range=>!range)){container.innerHTML='<p class="hint">راجع تواريخ الفترتين، واختار أيامًا لحد النهارده.</p>';return;}
+      if(days.some(range=>range.error)){container.innerHTML='<p class="hint">كل فترة لازم تكون ٣٦٦ يوم أو أقل.</p>';return;}
+      const lengths=days.map(range=>range.length);
+      if(lengths[0]!==lengths[1]){container.innerHTML=`<p class="hint">لازم الفترتين يبقوا نفس الطول. الأولى ${fmt(lengths[0])} يوم، والتانية ${fmt(lengths[1])} يوم.</p>`;return;}
+      const counts=days.map(range=>reportSummaryCounts(range,work));
+      if(counts.some(item=>item.known/lengths[0]<.5)){container.innerHTML='<p class="hint">المقارنة محتاجة سجل واضح لنص أيام كل فترة على الأقل. الأيام اللي مفيش عنها بيانات بتفضل منفصلة عن عدم التسجيل.</p>';return;}
+      const labels=ranges.map(([from,to])=>`${dkParse(from).toLocaleDateString("ar-EG",{day:"numeric",month:"short",year:"numeric"})} – ${dkParse(to).toLocaleDateString("ar-EG",{day:"numeric",month:"short",year:"numeric"})}`);
+      const periodCards=counts.map((item,index)=>`<div class="report-compare-period"><h4>${index===0?"الفترة الأولى":"الفترة الثانية"}</h4><p class="hint">${labels[index]}</p><div>اكتمال بين الأيام اللي لها سجل: <b>${item.rate==null?"—":fmt(item.rate)+"٪"}</b></div><div class="progress" style="margin:.35rem 0"><i style="width:${item.rate||0}%"></i></div><div class="hint">مكتمل ${fmt(item.done)} · جزئي ${fmt(item.partial)} · لم يُسجَّل ${fmt(item.missed)} · بلا بيانات ${fmt(item.unknown)}</div></div>`).join("");
+      const delta=counts[1].rate-counts[0].rate,deltaText=delta===0?"النسبة متساوية":`${delta>0?"زيادة":"انخفاض"} ${fmt(Math.abs(delta))} نقطة مئوية`;
+      container.innerHTML=`<div class="report-compare-grid">${periodCards}</div><p class="hint">${esc(work.label)}: ${deltaText}. النسبة مبنية على الأيام اللي لها سجل واضح فقط، وعدد نقاط المكافأة مش داخل في الحساب.</p><details><summary>تفاصيل الأيام لكل فترة</summary><h4>الفترة الأولى</h4>${days[0].map(day=>reportStateRow(day,work)).join("")}<h4>الفترة الثانية</h4>${days[1].map(day=>reportStateRow(day,work)).join("")}</details>`;
+    }
     function renderReports(){
       if(!state.user) return;
       try{ logDhikr(); renderDhikrStats(); }catch(e){}
       const period = $("#reportPeriod").value || "daily";
+      fillReportWorkSelects();
+      renderSingleWorkReport();
+      renderCompareWorkReport();
       const PERIODS = {daily:{name:"اليوم", span:1}, weekly:{name:"الأسبوع", span:7}, monthly:{name:"الشهر", span:30}, yearly:{name:"السنة", span:365}};
       const per = PERIODS[period] || PERIODS.daily;
       const today = todayKey(), startKey = dkAddDays(today, -(per.span - 1));
@@ -3194,6 +3370,16 @@
       </svg><p class="hint" style="margin:0">الشرطة تعني إن اليوم بلا تسجيل.</p>`;
     }
     $("#reportPeriod").addEventListener("change", renderReports);
+    ["singleWorkSelect","singleReportFrom","singleReportTo","compareWorkSelect","compareFromA","compareToA","compareFromB","compareToB"].forEach(id => $("#"+id).addEventListener("change", renderReports));
+    document.addEventListener("click", event => {
+      const button=event.target.closest("[data-report-day]");
+      if(button) showDayReview(button.dataset.reportDay);
+    });
+    $("#openAboutPage").addEventListener("click", () => {
+      document.querySelectorAll("section.page").forEach(page=>page.classList.toggle("active",page.id==="page-about"));
+      document.documentElement.scrollTop=0;document.body.scrollTop=0;window.scrollTo(0,0);
+    });
+    $("#aboutBack").addEventListener("click", () => gotoTab("reports"));
 
     /* ---------- إحصائيات الذكر العددي: يومي / شهري / سنوي ----------
        بيتسجل لكل يوم عدد الاستغفار والصلاة على النبي والذكر الليلي في state.dhikrLog
