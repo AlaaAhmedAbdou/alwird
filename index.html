@@ -412,6 +412,10 @@
       .day-dialog{width:min(92vw,30rem);max-height:82dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;color:var(--ink);background:var(--surface);padding:1rem}
       .day-dialog::backdrop{background:#10261eb3}.day-dialog h2{font-size:1.2rem;margin:0}
       .day-dialog ul{padding-inline-start:1.3rem}.day-dialog li{padding:.2rem 0}
+      #dayPoints{display:inline-flex;align-items:center;flex:0 1 auto;min-width:0;max-width:5em;white-space:nowrap;padding:0;color:var(--green2);font:inherit;font-size:.8rem;font-weight:700;text-decoration:underline;text-underline-offset:.2rem}
+      #dayPointsValue{overflow:hidden;text-overflow:ellipsis}
+      #gamiTopBar .progress{min-width:.5rem}
+      #gamiTopBar #gtbLevel{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis}
       #gtbPct{border:0;background:transparent;color:var(--green2);text-decoration:underline;text-underline-offset:.2rem}
     </style>
   </head>
@@ -494,6 +498,7 @@
         <nav class="history-nav" aria-label="تاريخ التسجيل"><button type="button" class="btn ghost small" id="activeDayLabel" aria-haspopup="dialog"></button><button type="button" class="btn ghost small" id="openYesterday">امبارح</button></nav>
         <div class="gami-topbar" id="gamiTopBar">
           <button type="button" class="gtb-pct" id="gtbPct" aria-label="تفاصيل نسبة إنجاز اليوم" aria-haspopup="dialog">٠٪</button>
+          <button type="button" id="dayPoints" aria-haspopup="dialog" aria-controls="pointsReview" title="تفاصيل نقاط اليوم"><span id="dayPointsValue">٠ ن</span></button>
           <div class="progress"><i id="gtbBar" style="width:0%"></i><span class="pmark" style="right:50%"></span></div>
           <span class="gtb-chip" id="gtbLevel">🌱 بداية</span>
           <span class="gtb-chip" id="gtbStreak">🔥 ٠</span>
@@ -725,7 +730,7 @@
       <section class="page" id="page-settings">
         <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.01.4</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.01.5</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -869,6 +874,10 @@
     </div>
 
     <!-- khatam modal -->
+    <dialog class="day-dialog" id="pointsReview" aria-labelledby="pointsTitle">
+      <header><h2 id="pointsTitle">نقاط اليوم</h2><form method="dialog"><button class="btn ghost small">إغلاق</button></form></header>
+      <p id="pointsSummary"></p><ul id="pointsItems"></ul>
+    </dialog>
     <dialog class="day-dialog" id="dayReview" aria-labelledby="dayReviewTitle">
       <header><h2 id="dayReviewTitle">سجل اليوم</h2><button class="btn ghost small" id="backToday">ارجع للنهارده</button></header>
       <label for="reviewDate">اختار يوم من التقويم</label><input type="date" id="reviewDate">
@@ -1778,6 +1787,7 @@
       if(!g) return;
       const led = rewardLedger();
       const totals = rewardDayTotals();
+      if(g.rewardOverflow?.day === oldDay) g.rewardOverflow.day = newDay;
       if(Object.hasOwn(totals, oldDay)){
         totals[newDay] = (totals[newDay] || 0) + totals[oldDay];
         delete totals[oldDay];
@@ -1833,7 +1843,17 @@
       }
       if(!Array.isArray(g.rewardLog)) g.rewardLog = [];
       g.rewardLog.unshift({t:Date.now(), k:itemId, p:Number(pts) || 0, l:String(label || ""), d:periodKey, day});
-      if(g.rewardLog.length > 80) g.rewardLog.length = 80;
+      const removed = g.rewardLog.splice(80);
+      const today = todayKey();
+      for(const entry of removed){
+        if(rewardLogDay(entry) !== today) continue;
+        const old = g.rewardOverflow;
+        const rows = old?.day === today && Array.isArray(old.rows) ? old.rows.slice() : [];
+        const index = rows.findIndex(row => row.l === entry.l);
+        if(index < 0) rows.push({l:entry.l, p:entry.p});
+        else rows[index] = {l:entry.l, p:rows[index].p + entry.p};
+        g.rewardOverflow = {day:today, rows};
+      }
     }
     function rewardLogDay(entry){
       if(!entry || entry.day === null) return "";
@@ -2160,6 +2180,32 @@
       $("#editYesterday").hidden = day !== dkAddDays(today,-1);
       if(!dialog.open) dialog.showModal();
     }
+    function renderPointsReview(){
+      const today = todayKey(), total = rewardPointsToday();
+      const gam = state.gam, sums = new Map();
+      function add(entry){
+        if(!entry || !Number.isFinite(entry.p)) return;
+        const label = String(entry.l || "مكافأة");
+        sums.set(label, (sums.get(label) || 0) + entry.p);
+      }
+      for(const entry of gam.rewardLog || []) if(rewardLogDay(entry) === today) add(entry);
+      if(gam.rewardOverflow?.day === today && Array.isArray(gam.rewardOverflow.rows)) gam.rewardOverflow.rows.forEach(add);
+      const known = Array.from(sums.values()).reduce((sum, points) => sum + points, 0);
+      if(total !== known) sums.set("حركات سابقة لم تُحفظ تفاصيلها", total - known);
+      $("#pointsSummary").textContent = "صافي نقاط اليوم: " + fmt(total);
+      const list = $("#pointsItems");
+      list.replaceChildren();
+      for(const [label, points] of sums){
+        const item = document.createElement("li");
+        item.textContent = label + " · " + (points > 0 ? "+" : "") + fmt(points);
+        list.appendChild(item);
+      }
+      if(!sums.size) $("#pointsSummary").textContent += " · لسه مفيش مكافآت مسجّلة النهارده.";
+    }
+    $("#dayPoints").onclick = () => {
+      renderPointsReview();
+      $("#pointsReview").showModal();
+    };
     $("#activeDayLabel").onclick = $("#gtbPct").onclick = () => showDayReview(todayKey());
     $("#openYesterday").onclick = () => showDayReview(dkAddDays(todayKey(),-1));
     $("#reviewDate").onchange = e => showDayReview(e.target.value);
@@ -2220,6 +2266,7 @@
       const credits = state.gam.wardCredits || (state.gam.wardCredits = {});
       const oldCredits = {...credits};
       const oldTotals = {...rewardDayTotals()};
+      const oldOverflow = state.gam.rewardOverflow;
       const record = {};
       WARD_KEYS.forEach(key => {
         const value = form.elements.namedItem(key).value;
@@ -2277,6 +2324,7 @@
         state.points = oldPoints;
         state.gam.rewardLog = oldLog;
         state.gam.rewardDayTotals = oldTotals;
+        state.gam.rewardOverflow = oldOverflow;
         state.gam.wardCredits = oldCredits;
         toast("ما قدرناش نحفظ التصحيح. راجع حالة الحفظ وحاول تاني.");
         return;
@@ -3753,7 +3801,7 @@
     function refreshProfilePeriods(){
       if(!state.user) return false;
       if(!rollProfilePeriods()){ renderMotivationCard(); return false; }
-      ["#wardReader", "#khatamModal", "#quranReader"].forEach(id => {
+      ["#wardReader", "#khatamModal", "#quranReader", "#pointsReview"].forEach(id => {
         const dialog = $(id);
         if(dialog.open) dialog.close();
       });
@@ -3964,6 +4012,10 @@
       let pct = 0;
       try{ pct = progressParts().pct; }catch(e){}
       const pEl = $("#gtbPct"), bEl = $("#gtbBar");
+      const points = fmt(rewardPointsToday());
+      $("#dayPointsValue").textContent = points + " ن";
+      $("#dayPoints").setAttribute("aria-label", "تفاصيل نقاط اليوم: " + points);
+      if($("#pointsReview").open) renderPointsReview();
       if(pEl) pEl.textContent = fmt(pct) + "%";
       if(bEl) bEl.style.width = pct + "%";
       try{
