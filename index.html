@@ -790,7 +790,7 @@
       <section class="page" id="page-settings">
         <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.01.7</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.01.8</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -2541,7 +2541,10 @@
     let tasbihCtx = null;
     function renderCounters(){
       const openF = new Set([...document.querySelectorAll("#counterDeeds .formula:not(.hidden)")].map(x => x.id));
-      $("#counterDeeds").innerHTML = state.counters.filter(c => actOn("c_" + c.id)).map(c => `
+      const displayOrder = {salat:0, istighfar:1};
+      const counters = state.counters.filter(c => actOn("c_" + c.id)).sort((a,b) =>
+        (displayOrder[a.id] ?? 2) - (displayOrder[b.id] ?? 2));
+      $("#counterDeeds").innerHTML = counters.map(c => `
         <div class="deed">
           <div class="deed-main">
             <div class="who"><span class="dname">${c.name}</span><span class="dmeta">${c.window} · حد أدنى ${fmt(c.min)}</span></div>
