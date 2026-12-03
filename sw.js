@@ -1,4 +1,4 @@
-const CACHE = "alwird-v21";
+const CACHE = "alwird-v22";
 const HOME = new URL("index.html", self.registration.scope).href;
 const CORE_ASSETS = ["manifest.webmanifest", "fonts/Amiri-Regular.ttf", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 const BACKGROUND_ASSETS = [
@@ -10,10 +10,10 @@ const BACKGROUND_ASSETS = [
 const QURAN_SHA256 = "c8c2ea9e004cf3f4b7afc5ba00de859556f4ed09bd9cf5d1bc79e877406ef678";
 
 async function carryQuranOffline(cache){
-  // This release ships the same Quran file as v20. Retain only an exact match.
+  // This release ships the same Quran file as v21. Retain only an exact match.
   try {
     const url = new URL("quran-simple.txt", self.registration.scope).href;
-    const previous = await caches.match(url, {cacheName:"alwird-v20"});
+    const previous = await caches.match(url, {cacheName:"alwird-v21"});
     if(!previous) return;
     const digest = await crypto.subtle.digest("SHA-256", await previous.clone().arrayBuffer());
     const hex = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2,"0")).join("");
