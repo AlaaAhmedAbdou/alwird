@@ -77,7 +77,7 @@ test("addNightCount rolls over cleanly to a new cycle after 1,300,000", () => {
 });
 
 test("weightMode supports both equal and fard50 modes", () => {
-  const progSrc = section("    function resultPercent(", "    function matrixPctCalc(");
+  const progSrc = section("    function quranWholeNumber(", "    function quranDailyStatus(") + section("    function resultPercent(", "    function matrixPctCalc(");
   const PRAYERS = [
     { id: "fajr", name: "الفجر", sunnah: [["قبلية", 2]] },
     { id: "dhuhr", name: "الظهر", sunnah: [["قبلية", 4], ["بعدية", 2]] },
@@ -122,8 +122,8 @@ test("calcPrayerTimes computes accurate ordered times for Cairo, Makkah, and Lon
   assert(london.fajr < london.sunrise && london.sunrise < london.dhuhr && london.dhuhr < london.asr && london.asr < london.maghrib && london.maghrib < london.isha);
 });
 
-test("renderReports respects quran surahStatus === done", () => {
-  assert(html.includes('k === "read" && q.surahStatus === "done" ? Math.max(q.read, q.readTarget) : q[k]'));
+test("read totals use the shared Quran count in reports", () => {
+  assert(html.includes('k === "read" ? quranReadAmount(q) : q[k]'));
 });
 
 test("renderDhikrStats uses todayKey() rather than raw new Date()", () => {
@@ -138,6 +138,27 @@ test("UI includes share backup button, Quran font size button, and tasbih undo b
   assert(html.includes('id="tasbihMinus"'));
   assert(html.includes('id="weightModeSelect"'));
   assert(html.includes('id="ptCity"'));
+});
+
+
+test("page migration preserves old progress separately and leaves memorization and bookmarks intact", () => {
+  const source = section("    function quranWholeNumber(", "    function quranDailyStatus(");
+  const {migrateQuranUnit, quranReadAmount, quranEntryUnit} = new Function(
+    source + ";return {migrateQuranUnit,quranReadAmount,quranEntryUnit};")();
+  const q = {unit:"page", read:3, readTarget:6, mem:4, memTarget:8, rev:2, revTarget:4,
+    positions:{1:3}, surahStatus:"partial"};
+  migrateQuranUnit(q,"2026-12-03",false);
+  assert.deepEqual([q.unit,q.read,q.mem,q.rev],["ayah",0,4,0]);
+  assert.deepEqual(q.previousPages,{day:"2026-12-03",read:3,readTarget:6,rev:2,revTarget:4,surahStatus:"partial"});
+  assert.equal(q.positions[1],3);
+  q.read = 2;
+  migrateQuranUnit(q,"2026-12-03",false);
+  assert.equal(q.read,2);
+  assert.equal(quranReadAmount({...q,readTarget:10,surahStatus:"done",surahVerses:3}),5);
+  assert.equal(quranReadAmount({...q,read:5,surahStatus:"done",surahVerses:3}),8);
+  assert.equal(quranEntryUnit({counted:true,key:"q_read"}),"صفحة");
+  assert.equal(quranEntryUnit({counted:true,key:"q_read",unit:"ayah"}),"آية");
+  assert.equal(quranEntryUnit({counted:true,key:"q_mem"}),"آية");
 });
 
 console.log(`${passed} new feature & regression tests passed`);

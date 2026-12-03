@@ -11,7 +11,7 @@ function section(start, end) {
   return html.slice(a, b);
 }
 
-const prayerSource = section("    function resultPercent(", "    function matrixPctCalc(");
+const prayerSource = section("    function quranWholeNumber(", "    function quranDailyStatus(") + section("    function resultPercent(", "    function matrixPctCalc(");
 const PRAYERS = [
   { id: "fajr", name: "الفجر", sunnah: [["قبلية", 2]] },
   { id: "dhuhr", name: "الظهر", sunnah: [["قبلية", 4], ["بعدية", 2]] },

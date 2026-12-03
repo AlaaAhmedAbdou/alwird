@@ -1,4 +1,4 @@
-const CACHE = "alwird-v20";
+const CACHE = "alwird-v21";
 const HOME = new URL("index.html", self.registration.scope).href;
 const CORE_ASSETS = ["manifest.webmanifest", "fonts/Amiri-Regular.ttf", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 const BACKGROUND_ASSETS = [
@@ -7,6 +7,20 @@ const BACKGROUND_ASSETS = [
   "images/about-hadra.jpg", "images/hadra-art.jpg", "images/sheikh-dua.jpg", "images/sheikh-blue.jpg", "images/sheikh-portrait.jpg", "images/sheikh-mosque.jpg"
 ];
 
+const QURAN_SHA256 = "c8c2ea9e004cf3f4b7afc5ba00de859556f4ed09bd9cf5d1bc79e877406ef678";
+
+async function carryQuranOffline(cache){
+  // This release ships the same Quran file as v20. Retain only an exact match.
+  try {
+    const url = new URL("quran-simple.txt", self.registration.scope).href;
+    const previous = await caches.match(url, {cacheName:"alwird-v20"});
+    if(!previous) return;
+    const digest = await crypto.subtle.digest("SHA-256", await previous.clone().arrayBuffer());
+    const hex = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2,"0")).join("");
+    if(hex === QURAN_SHA256) await cache.put(url, previous);
+  } catch { /* Existing offline text is optional; don't block a fresh install. */ }
+}
+
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
@@ -14,6 +28,7 @@ self.addEventListener("install", event => {
     if(!isAppPage(page)) throw new Error("Offline page unavailable");
     await cache.addAll(CORE_ASSETS);
     await cache.put(HOME, page);
+    await carryQuranOffline(cache);
     await self.skipWaiting();
   })());
 });
