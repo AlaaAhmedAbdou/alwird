@@ -810,7 +810,7 @@
         </div>
         <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.04.03</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.04.04</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -1184,8 +1184,9 @@
       }
       return value;
     }
-    const CORRECTED_DEFAULT_WIRD_MORNING = normalizeWirdText("morning", DEFAULT_WIRD_MORNING);
-    const CORRECTED_DEFAULT_WIRD_EVENING = normalizeWirdText("evening", DEFAULT_WIRD_EVENING);
+    const WIRD_FORMULA_VERSION = 2;
+    const CORRECTED_DEFAULT_WIRD_MORNING = DEFAULT_WIRD_MORNING;
+    const CORRECTED_DEFAULT_WIRD_EVENING = DEFAULT_WIRD_EVENING;
     const DEFAULT_WIRD = CORRECTED_DEFAULT_WIRD_MORNING;
     const PERSONAL_PASS = "1234";
     const DEFAULT_PASS = PERSONAL_PASS;
@@ -1196,6 +1197,7 @@
       points:0,
       images:{banner:LIBRARY[0].src, login:LIBRARY[0].src, khatam:LIBRARY[0].src},
       formulas:{morning:CORRECTED_DEFAULT_WIRD_MORNING, evening:CORRECTED_DEFAULT_WIRD_EVENING, khatam:DEFAULT_KHATAM, istighfar:DEFAULT_ISTIGHFAR, salat:DEFAULT_SALAT},
+      wirdFormulaVersion:WIRD_FORMULA_VERSION,
       agenda:[{title:"مراجعة ورد الأسبوع", date:"", time:"20:00", note:""}],
       prayers:{}, nawafil:{}, wird:{morning:false, evening:false, fawatihMorning:false, fawatihEvening:false},
       counters:[
@@ -1460,7 +1462,7 @@
     }
     function snapshot(){
       return { v:3, savedAt:Date.now(), meta:{day:state._loadedDay || todayKey(), week:state._loadedWeek || weekKey(), month:state._loadedMonth || monthKey()},
-        user:state.user, points:state.points, images:state.images, formulas:state.formulas,
+        user:state.user, points:state.points, images:state.images, formulas:state.formulas, wirdFormulaVersion:state.wirdFormulaVersion,
         agenda:state.agenda, prayers:state.prayers, nawafil:state.nawafil, wird:state.wird,
         counters:state.counters, night:state.night, quran:state.quran, custom:state.custom,
         weeklyDone:state.weeklyDone, monthlyDone:state.monthlyDone, itemsOff:state.itemsOff,
@@ -1702,8 +1704,12 @@
       if(state.formulas.khatam === OLD_DEFAULT_KHATAM || state.formulas.khatam === OLD_DEFAULT_KHATAM_V2) state.formulas.khatam = DEFAULT_KHATAM;
       if(OLD_WIRD_MORNING_FPS.has(textFingerprint(state.formulas.morning))) state.formulas.morning = CORRECTED_DEFAULT_WIRD_MORNING;
       if(OLD_WIRD_EVENING_FPS.has(textFingerprint(state.formulas.evening))) state.formulas.evening = CORRECTED_DEFAULT_WIRD_EVENING;
-      state.formulas.morning = normalizeWirdText("morning", state.formulas.morning);
-      state.formulas.evening = normalizeWirdText("evening", state.formulas.evening);
+      const savedWirdFormulaVersion = Math.max(0, Math.floor(Number(s.wirdFormulaVersion) || 0));
+      if(savedWirdFormulaVersion < WIRD_FORMULA_VERSION){
+        state.formulas.morning = DEFAULT_WIRD_MORNING;
+        state.formulas.evening = DEFAULT_WIRD_EVENING;
+      }
+      state.wirdFormulaVersion = Math.max(savedWirdFormulaVersion, WIRD_FORMULA_VERSION);
       if(state.formulas.istighfar === "أستغفر الله" || !state.formulas.istighfar) state.formulas.istighfar = DEFAULT_ISTIGHFAR;
       if(state.formulas.salat === "اللهم صلِّ على سيدنا محمد" || state.formulas.salat === OLD_DEFAULT_SALAT_V2 || !state.formulas.salat) state.formulas.salat = DEFAULT_SALAT;
       /* The bundled portrait replaces older external images. Preserve choices
