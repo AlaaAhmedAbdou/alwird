@@ -500,7 +500,7 @@
             <div class="points"><span class="pw"><b id="uiLevel">🌱 بداية</b> ·</span> <span class="pw">نقاطي: <b id="uiPoints">0</b> نقطة</span></div>
           </div>
           <div class="spacer"></div>
-          <button class="bell" id="bellBtn" aria-label="الإشعارات"><span class="app-icon ic-bell" aria-hidden="true"></span><span class="badge hidden" id="bellBadge">0</span></button>
+          <button type="button" class="bell" id="bellBtn" aria-label="الإشعارات" aria-expanded="false" aria-controls="notifPop"><span class="app-icon ic-bell" aria-hidden="true"></span><span class="badge hidden" id="bellBadge" aria-hidden="true">0</span></button>
           <button class="btn ghost small" id="logoutBtn">خروج</button>
         </div>
         <div class="savestat" id="saveStatus">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -817,7 +817,7 @@
         </div>
         <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.04.11</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.04.12</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -1844,8 +1844,12 @@
       }catch(e){}
       try{ new Notification(title, {body}); }catch(e){}
     }
+    function queueNotif(title, body, now = new Date()){
+      const read = document.visibilityState === "visible" && $("#notifPop").classList.contains("open");
+      state.notifs.unshift({title, body, time:now.toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit"}), read});
+    }
     function addNotif(title, body, cat){
-      state.notifs.unshift({title, body, time:new Date().toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit"})});
+      queueNotif(title, body);
       renderNotifs(); saveDataSoon();
       const s = state.notifSettings;
       if(s.channel === "browser" && s.cats[cat] !== false && "Notification" in window && Notification.permission === "granted"){
@@ -1857,8 +1861,11 @@
       list.innerHTML = state.notifs.length ? state.notifs.map(n =>
         `<div class="notif-item"><b>${esc(n.title)}</b><div>${esc(n.body)}</div><div class="hint">${esc(n.time)}</div></div>`).join("")
         : '<p class="hint">لا توجد إشعارات بعد.</p>';
+      const unread = state.notifs.reduce((count, notification) => count + (notification.read === true ? 0 : 1), 0);
       const badge = $("#bellBadge");
-      badge.textContent = state.notifs.length; badge.classList.toggle("hidden", state.notifs.length === 0);
+      badge.textContent = fmt(unread);
+      badge.classList.toggle("hidden", unread === 0);
+      $("#bellBtn").setAttribute("aria-label", unread ? "الإشعارات غير المقروءة: " + fmt(unread) : "الإشعارات");
     }
 
     /* ---------- login (حسابات متعددة على نفس الهاتف) ---------- */
@@ -1886,6 +1893,7 @@
     }
     $("#loginName").addEventListener("input", renderSavedUsers);
     function enterUser(rec, silent){
+      setNotifPopupOpen(false);
       if(state.user && state.userId && state.userId !== rec.id) saveData();
       cancelPendingSave();
       state.userId = rec.id;
@@ -1972,6 +1980,7 @@
       }
     });
     function logoutToLogin(prefillName){
+      setNotifPopupOpen(false);
       saveData();
       cancelPendingSave();
       state.user = null; state.userId = null;
@@ -2003,10 +2012,22 @@
     function gotoTab(tab){ const b = $(`#tabsBar button[data-tab="${tab}"]`); if(b) b.click(); }
 
     /* ---------- bell ---------- */
-    $("#bellBtn").addEventListener("click", () => { renderNotifs(); $("#notifPop").classList.toggle("open"); });
-    $("#notifClose").addEventListener("click", () => $("#notifPop").classList.remove("open"));
+    function setNotifPopupOpen(open){
+      $("#notifPop").classList.toggle("open", open);
+      $("#bellBtn").setAttribute("aria-expanded", String(open));
+    }
+    $("#bellBtn").addEventListener("click", () => {
+      const opening = !$("#notifPop").classList.contains("open");
+      setNotifPopupOpen(opening);
+      if(!opening) return;
+      const unread = state.notifs.filter(notification => notification.read !== true);
+      unread.forEach(notification => { notification.read = true; });
+      renderNotifs();
+      if(unread.length) saveData();
+    });
+    $("#notifClose").addEventListener("click", () => setNotifPopupOpen(false));
     document.addEventListener("click", e => {
-      if(!e.target.closest("#notifPop") && !e.target.closest("#bellBtn")) $("#notifPop").classList.remove("open");
+      if(!e.target.closest("#notifPop") && !e.target.closest("#bellBtn")) setNotifPopupOpen(false);
     });
 
     /* ---------- محرك المكافآت المركزي ----------
@@ -4186,7 +4207,7 @@ $("#openFawatihFormula").addEventListener("click", () => {
       const title = "تذكير " + WARD_TITLES[r.kind];
       const previousDay = r.sentDay;
       r.sentDay = day;
-      state.notifs.unshift({title, body:"افتح تبويب يومي عشان تبدأ وردك.", time:now.toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit"})});
+      queueNotif(title, "افتح تبويب يومي عشان تبدأ وردك.", now);
       if(!saveData()){
         r.sentDay = previousDay;
         state.notifs.shift();
