@@ -817,7 +817,7 @@
         </div>
         <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.04.09</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.04.10</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -3818,9 +3818,12 @@ $("#openFawatihFormula").addEventListener("click", () => {
           }
         });
       }
-      const metric = value => value.total
-        ? fmt(value.done) + " من " + fmt(value.total) + " · " + fmt(Math.round(value.done * 100 / value.total)) + "٪"
-        : "لا توجد بيانات مسجّلة";
+      function formatCommitment({done,total}){
+        if(!total) return '<span class="wkv">لا توجد بيانات مسجّلة</span>';
+        const rate = fmt(Math.round(done * 100 / total)) + "٪";
+        return '<span class="wkv">المسجّل ' + fmt(done) + " من " + fmt(total) + '</span>' +
+          '<span class="wkl">نسبة البند ' + rate + '</span>';
+      }
       const cards = [
         ["الصلاة في جماعة", totals.group],
         ["السنن", totals.sunnah],
@@ -3828,8 +3831,8 @@ $("#openFawatihFormula").addEventListener("click", () => {
         ["النوافل", totals.nawafil]
       ];
       $("#prayerCommitmentReport").innerHTML =
-        '<p class="hint">الملخص للفترة المحددة، وبيانات الجماعة وصفية لا تؤثر على نسبة الإنجاز. الأيام القديمة التي لا تحتوي سجلاتها على طريقة الأداء تظهر كبيانات غير متاحة.</p>' +
-        '<div class="week-grid">' + cards.map(([label,value]) => '<div class="wk"><span class="wkl">' + label + '</span><span class="wkv">' + metric(value) + '</span></div>').join("") + '</div>' +
+        '<p class="hint">كل نسبة هنا تخص البند نفسه في الفترة المختارة. نسب التقرير منفصلة عن نسبة الإنجاز اليومية والنقاط. نسبة الجماعة تُحسب من الفروض المكتملة اللي اتسجّلت لها طريقة أداء.</p>' +
+        '<div class="week-grid">' + cards.map(([label,value]) => '<div class="wk"><span class="wkl">' + label + '</span>' + formatCommitment(value) + '</div>').join("") + '</div>' +
         '<p class="hint" style="margin:.5rem 0 0">أيام بها تفاصيل محفوظة: ' + fmt(savedDays) + '.</p>';
     }
     function renderReports(){
