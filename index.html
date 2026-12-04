@@ -810,7 +810,7 @@
         </div>
         <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.04.06</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.04.07</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -5438,11 +5438,7 @@
     }
     void startApp();
     if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")){
-      if(navigator.serviceWorker.controller){
-        navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), {once:true});
-      }
-      navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(reg => {
-        reg.update().catch(() => {});
+      navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(() => {
         const connection = navigator.connection;
         if(!connection || connection.saveData || !["wifi","ethernet"].includes(connection.type)) return;
         const cacheOptionalAssets = () => navigator.serviceWorker.ready.then(reg => {
