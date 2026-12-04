@@ -205,7 +205,8 @@
       .prayer-heading{display:flex;align-items:center;justify-content:space-between;gap:.55rem;padding-inline:.25rem;margin-bottom:.4rem}
       .prayer-heading h2{color:var(--green);margin:0}
       .prayer-heading .bigpct{display:inline-block;margin-inline-start:.3rem;color:var(--muted);font-size:.8rem}
-      #openKhatamFormula{min-height:44px;padding:.25rem .7rem;white-space:nowrap;background:var(--gold-soft);border-color:var(--gold)}
+      .prayer-formula-buttons{display:flex;gap:.35rem;flex-wrap:wrap;justify-content:flex-end;flex:none}
+      .prayer-formula-buttons .btn{min-height:44px;padding:.25rem .5rem;font-size:.82rem;white-space:nowrap;background:var(--gold-soft);border-color:var(--gold)}
       .prayer-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0 .32rem}
       .prayer-table .prayer-col-name{width:20%}
       .prayer-table .prayer-col-mode{width:16%}
@@ -235,9 +236,9 @@
         .prayer-heading h2,.prayer-table .donebtn[aria-pressed="false"],.prayer-table .tgl[aria-pressed="true"]{color:#94d4b9}
         .prayer-table .donebtn[aria-pressed="true"]{background:#176348}
       }
-      #khatamModal{border:0;padding:0;background:transparent;color:var(--ink);max-width:min(94vw,560px)}
-      #khatamModal::backdrop{background:rgba(10,20,15,.62)}
-      #khatamTextView{overflow:auto;overscroll-behavior:contain}
+      #khatamModal,#fawatihModal,#calculationGuideModal{border:0;padding:0;background:transparent;color:var(--ink);max-width:min(94vw,560px)}
+      #khatamModal::backdrop,#fawatihModal::backdrop,#calculationGuideModal::backdrop{background:rgba(10,20,15,.62)}
+      #khatamTextView,#fawatihTextView,#calculationGuideBody{overflow:auto;overscroll-behavior:contain}
       .sunnah-chip{display:inline-flex;align-items:center;gap:.25rem;background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:.15rem .5rem;font-size:.83rem;font-weight:700;margin:0 0 .25rem .25rem;min-height:2.1rem}
       .sunnah-chip.done{background:var(--gold-soft);border-color:var(--gold);color:#7a5c07}
       @media (prefers-color-scheme: dark){.sunnah-chip.done{color:var(--gold)}}
@@ -573,7 +574,10 @@
         <div class="card matrix-card">
           <div class="prayer-heading">
             <div><h2>الصلاة <span class="bigpct" id="matrixPct" aria-label="إنجاز الصلاة">٠٪</span></h2></div>
-            <button class="btn ghost small" id="openKhatamFormula" type="button">صيغة الختام</button>
+            <div class="prayer-formula-buttons">
+              <button class="btn ghost small" id="openFawatihFormula" type="button">صيغة الفواتح</button>
+              <button class="btn ghost small" id="openKhatamFormula" type="button">صيغة الختام</button>
+            </div>
           </div>
           <div class="hint" id="nextPrayerBanner" style="font-size:.78rem;padding-inline:.25rem;margin:-.15rem 0 .4rem"></div>
           <table class="prayer-table" aria-label="الصلوات والسنن" aria-describedby="prayerLegend">
@@ -750,6 +754,10 @@
           </div>
           <div id="compareReportResult" style="margin-top:.7rem"></div>
         </div>
+        <div class="card">
+          <h2>🤲 الالتزام بالصلاة والسنن</h2>
+          <div id="prayerCommitmentReport"></div>
+        </div>
               </section>
 
       <section class="page" id="page-about">
@@ -758,9 +766,6 @@
           <img class='about-section-image' src='images/sheikh-mosque.jpg' alt='فضيلة الشيخ صالح أبو خليل في المسجد' loading='lazy' decoding='async' />
           <h3>يعني إيه ورد؟</h3>
           <p>الورد هو ما يداوم عليه المسلم من ذكرٍ وطاعة. والتطبيق بيساعدك تتابع أورادك وأعمالك اليومية وتسجلها، مع الاحتفاظ بالتسجيلات على جهازك.</p>
-          <h3>طريقة حساب الإنجاز والنقاط</h3>
-          <p>نسبة الإنجاز اليومية بتُحسب من الأعمال المفعّلة فقط، ويمكنك الاختيار من الإعدادات بين الوزن المتساوي لكل الأعمال أو إعطاء الفروض الخمسة ٥٠٪ من النسبة اليومية. العمل اللي بيتسجّل بعدّاد بيحسب تقدّمه بنسبة العدد إلى الهدف، لحد ما يكمّل عنصرًا واحدًا. إيقاف عمل بيخرجه من الحساب، وإضافة مهمة يومية بتزود عنصرًا. النسبة بتتقرب لأقرب عدد صحيح، وما توصلش ١٠٠٪ إلا باكتمال كل العناصر المفعّلة.</p>
-          <p>النقاط مكافآت منفصلة عن نسبة الإنجاز، وقيمتها بتختلف حسب العمل. مكافأة العمل بتتحسب أول مرة في فترته: يومية أو أسبوعية أو شهرية، ومش بتتكرر بتكرار الضغط. لو ألغيت تسجيل العمل، نقاط مكافأته بترجع. بلوغ هدف العداد أو الذكر الليلي يمنح ٥ نقاط في اليوم، والزيادة على هدف العداد لها بونص نقطة عن كل هدف كامل إضافي، بحد أقصى ٣ نقاط يوميًا لكل عدّاد.</p>
           <img class='about-section-image' src='images/about-hadra.jpg' alt='حلقة الحضرة والذكر' loading='lazy' decoding='async' />
           <h3>عن الطريقة الخليلية</h3>
           <p>الطريقة الخليلية هي إحدى الطرق الصوفية التي نشأت في محافظة الشرقية بمصر. تعتمد الطريقة على أذكار وأوراد يومية موزعة على أوقات الصلاة، تشمل الصلاة على النبي ﷺ، والاستغفار، والتهليل («لا إله إلا الله»)، إضافة إلى مجالس الذكر والإنشاد.</p>
@@ -807,10 +812,11 @@
             </select>
           </div>
           <p class="hint" id="weightModeHint" style="margin:.25rem 0 0"></p>
+          <button class="btn ghost small" id="openCalculationGuide" type="button" style="margin-top:.65rem">شرح طريقة حساب النسبة والنقاط</button>
         </div>
         <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.04.07</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.04.08</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -985,15 +991,14 @@
 
         <div class="card">
           <h2>صيغ الورد وختام الصلاة</h2>
-          <form id="formulaForm">
-            <p class="hint">نصّا الورد الصباحي والمسائي ثابتان من التطبيق، وبيتحدّثا تلقائيًا لكل مستخدم مع إصدار التطبيق الجديد.</p>
-            <div class="field"><label>صيغة الورد الصباحي (نص ثابت من التطبيق)</label><div id="fMorning" role="note" aria-readonly="true" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto;padding:.75rem;border:1px solid var(--line);border-radius:10px;background:var(--surface2);line-height:1.8"></div></div>
-            <div class="field"><label>صيغة الورد المسائي (نص ثابت من التطبيق)</label><div id="fEvening" role="note" aria-readonly="true" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto;padding:.75rem;border:1px solid var(--line);border-radius:10px;background:var(--surface2);line-height:1.8"></div></div>
-            <div class="field"><label>صيغة الاستغفار</label><textarea id="fIstighfar" rows="3" maxlength="20000"></textarea></div>
-            <div class="field"><label>صيغة الصلاة على النبي ﷺ</label><textarea id="fSalat" rows="3" maxlength="20000"></textarea></div>
-            <div class="field"><label>صيغة ختام الصلاة</label><textarea id="fKhatam" rows="4" maxlength="20000"></textarea></div>
-            <button class="btn" type="submit">حفظ الصيغ</button>
-          </form>
+          <div id="formulaForm">
+            <p class="hint">كل الصيغ ثابتة من التطبيق وبتتحدث مع إصدار التطبيق الجديد.</p>
+            <div class="field"><label>صيغة الورد الصباحي</label><div id="fMorning" role="note" aria-readonly="true" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto;padding:.75rem;border:1px solid var(--line);border-radius:10px;background:var(--surface2);line-height:1.8"></div></div>
+            <div class="field"><label>صيغة الورد المسائي</label><div id="fEvening" role="note" aria-readonly="true" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto;padding:.75rem;border:1px solid var(--line);border-radius:10px;background:var(--surface2);line-height:1.8"></div></div>
+            <div class="field"><label>صيغة الاستغفار</label><div id="fIstighfar" role="note" aria-readonly="true" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto;padding:.75rem;border:1px solid var(--line);border-radius:10px;background:var(--surface2);line-height:1.8"></div></div>
+            <div class="field"><label>صيغة الصلاة على النبي ﷺ</label><div id="fSalat" role="note" aria-readonly="true" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto;padding:.75rem;border:1px solid var(--line);border-radius:10px;background:var(--surface2);line-height:1.8"></div></div>
+            <div class="field"><label>صيغة ختام الصلاة</label><div id="fKhatam" role="note" aria-readonly="true" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto;padding:.75rem;border:1px solid var(--line);border-radius:10px;background:var(--surface2);line-height:1.8"></div></div>
+          </div>
         </div>
       </section>
     </div>
@@ -1026,6 +1031,34 @@
         </div>
         <img id="khatamImgView" src="data:," alt="صورة فضيلة الشيخ صالح أبو خليل" />
         <div class="formula" id="khatamTextView" style="max-height:44dvh" tabindex="0"></div>
+      </div>
+    </dialog>
+
+    <dialog id="fawatihModal" aria-labelledby="fawatihTitle">
+      <div class="modal-box">
+        <div class="rowflex" style="justify-content:space-between">
+          <h3 id="fawatihTitle" style="margin:0">صيغة الفواتح</h3>
+          <button class="iconbtn" id="fawatihClose" aria-label="إغلاق">✕</button>
+        </div>
+        <div class="formula" id="fawatihTextView" style="max-height:72dvh" tabindex="0"></div>
+      </div>
+    </dialog>
+    <dialog id="calculationGuideModal" aria-labelledby="calculationGuideTitle">
+      <div class="modal-box">
+        <div class="rowflex" style="justify-content:space-between">
+          <h3 id="calculationGuideTitle" style="margin:0">طريقة حساب النسبة والنقاط</h3>
+          <button class="iconbtn" id="calculationGuideClose" aria-label="إغلاق">✕</button>
+        </div>
+        <div class="formula" id="calculationGuideBody" style="max-height:72dvh;line-height:1.9" tabindex="0">
+          <h4>نسبة الإنجاز اليومية</h4>
+          <p>الحساب يشمل الأعمال المفعّلة فقط. العداد يُحسب بنسبة العدد إلى الهدف، بحد أقصى عنصر واحد؛ فلو هدف العداد ١٠٠ وسجلت ٥٠، يتحسب نصف عنصر.</p>
+          <p><b>الوزن المتساوي:</b> كل عنصر مفعّل له نفس الوزن. مثال: لو عندك ١٠ عناصر متساوية وأكملت ٧، النسبة ٧٠٪.</p>
+          <p><b>طريقة ٥٠٪ للفروض:</b> عند وجود فروض وأعمال أخرى مفعّلة، نصف النسبة موزع بالتساوي على الفروض الخمسة، والنصف الثاني على باقي العناصر. مثال: إكمال الفروض الخمسة يعطي ٥٠٪؛ وإكمال ٥ من ١٠ عناصر أخرى يضيف ٢٥٪، فيكون الإجمالي ٧٥٪. لو واحدة من المجموعتين غير موجودة، يرجع الحساب للوزن المتساوي على الأعمال المفعّلة.</p>
+          <p>تُقرّب النسبة لأقرب عدد صحيح، ولا تظهر ١٠٠٪ إلا عند اكتمال كل العناصر المفعّلة. تسجيل جماعة أو فردي، أو في وقتها أو قضاء، بيانات وصفية ولا يغيّر النسبة.</p>
+          <h4>النقاط</h4>
+          <p>النقاط مكافآت مستقلة عن النسبة ولا تُضاف إليها. تُمنح المكافأة مرة واحدة عند أول إكمال للعمل في فترته؛ إكمال الفرض ٥ نقاط يوميًا، والسنة أو الختام نقطة لكل منهما، والنافلة نقطتان. إكمال الورد الصباحي أو المسائي ٥ نقاط لكل واحد، والفواتح نقطة.</p>
+          <p>بلوغ هدف العداد أو الذكر الليلي يمنح ٥ نقاط في اليوم. كل هدف كامل إضافي للعداد يمنح نقطة بحد أقصى ٣ نقاط إضافية يوميًا لكل عداد. العمل الأسبوعي أو الشهري يمنح ٥ نقاط عند إكماله لأول مرة في فترته، والعمل اليومي المضاف يمنح نقطتين عند إكماله. إلغاء التسجيل يرجّع مكافأته.</p>
+        </div>
       </div>
     </dialog>
 
@@ -1141,6 +1174,7 @@
     const DEFAULT_ISTIGHFAR = "أستغفر الله العظيم وهو التواب الرحيم";
     const OLD_DEFAULT_SALAT_V2 = "اللهم صلِّ وسلم وبارك على سيدنا ومولانا محمد وعلى آله وصحبه عدد ما في علم الله صلاة دائمة بدوام ملك الله";
     const DEFAULT_SALAT = "اللَّهُمَّ صَلِّى وَسَلِّم وَبَــــارِك عَلَى سَيِّدِنَا  محَُمَّدٍ وَعَلَى آلِهِ وَصَحْبِهِ عَدَدَ مَا في عِلْمِ  اللهِ صَلاةً دَائِمَةً بِدَوَامِ مُلكِ الله";
+    const DEFAULT_FAWATIH = "قراءة الفواتح أولًا حتى يكون معه مدد شيخه ورجال سنده، رضوان الله عليهم أجمعين.\\n\\nفيقرأ الفاتحة لحضرة النبي صلى الله عليه وسلم، ويقرأ الفاتحة لآل بيت حضرة النبي صلى الله عليه وسلم خاصة، ثم يقرأ الفاتحة لسيدنا الإمام علي بن أبي طالب وسيدتنا السيدة فاطمة وسيدنا الإمام الحسن وسيدنا الإمام الحسين وسيدتنا السيدة زينب وسيدنا الإمام علي زين العابدين وسيدتنا السيدة نفيسة العلوم، رضوان الله عليهم أجمعين، ويقرأ الفاتحة لجميع أهل البيت النبوي الشريف.\\n\\nويقرأ الفاتحة لمشايخنا في الله تعالى أهل المدد والسند: سيدي أحمد البدوي، وسيدي علي نور الدين البيومي، وسيدي الحاج محمد أبو خليل، وسيدي الحاج محمد محمد أبو خليل الكبير، وسيدي أحمد الشافعي محمد محمد أبو خليل الكبير، رضوان الله عليهم أجمعين.\\n\\nوالفاتحة لشيخنا وأستاذنا عمنا الشيخ صالح أحمد الشافعي محمد محمد أبو خليل الكبير، رضي الله عنه وأرضاه، ولسيدي الشيخ أشرف، وسيدي الشيخ أحمد أحمد الشافعي أبو خليل، رضي الله عنهما وأرضاهما، ولمن أعطاك العهد، ولجميع الإخوة الخليلية أحياءً ومنتقلين.";
     function textFingerprint(s){
       const str = String(s || "");
       let h = 2166136261 >>> 0;
@@ -1185,7 +1219,7 @@
       }
       return value;
     }
-    const WIRD_FORMULA_VERSION = 3;
+    const WIRD_FORMULA_VERSION = 4;
     const CORRECTED_DEFAULT_WIRD_MORNING = DEFAULT_WIRD_MORNING;
     const CORRECTED_DEFAULT_WIRD_EVENING = DEFAULT_WIRD_EVENING;
     const DEFAULT_WIRD = CORRECTED_DEFAULT_WIRD_MORNING;
@@ -1203,7 +1237,7 @@
       prayers:{}, nawafil:{}, wird:{morning:false, evening:false, fawatihMorning:false, fawatihEvening:false},
       counters:[
         {id:"istighfar", name:"الاستغفار", formula:"أستغفر الله", window:"من العصر إلى المغرب", min:100, target:100, count:0, time:"16:00"},
-        {id:"salat", name:"الصلاة على النبي ﷺ", formula:"اللهم صلِّ على سيدنا محمد", window:"على مدار اليوم", min:100, target:100, count:0, time:"10:00"}
+        {id:"salat", name:"الصلاة على النبي ﷺ", formula:"اللهم صلِّ على سيدنا محمد", window:"من الصبح إلى العصر", min:100, target:100, count:0, time:"10:00"}
       ],
       night:{nameIdx:0, nameCounts:{}, today:0, min:2000, target:2000},
       quran:{unit:"ayah", read:0, readTarget:5, mem:0, memTarget:5, rev:0, revTarget:5},
@@ -1708,9 +1742,10 @@
       const savedWirdFormulaVersion = Math.max(0, Math.floor(Number(s.wirdFormulaVersion) || 0));
       state.formulas.morning = DEFAULT_WIRD_MORNING;
       state.formulas.evening = DEFAULT_WIRD_EVENING;
+      state.formulas.istighfar = DEFAULT_ISTIGHFAR;
+      state.formulas.salat = DEFAULT_SALAT;
+      state.formulas.khatam = DEFAULT_KHATAM;
       state.wirdFormulaVersion = Math.max(savedWirdFormulaVersion, WIRD_FORMULA_VERSION);
-      if(state.formulas.istighfar === "أستغفر الله" || !state.formulas.istighfar) state.formulas.istighfar = DEFAULT_ISTIGHFAR;
-      if(state.formulas.salat === "اللهم صلِّ على سيدنا محمد" || state.formulas.salat === OLD_DEFAULT_SALAT_V2 || !state.formulas.salat) state.formulas.salat = DEFAULT_SALAT;
       /* The bundled portrait replaces older external images. Preserve choices
          made from the current library and images uploaded on the device. */
       ["banner", "login", "khatam"].forEach(k => {
@@ -1734,6 +1769,7 @@
       if(s.nawafil) Object.assign(state.nawafil, s.nawafil);
       if(s.wird) Object.assign(state.wird, s.wird);
       if(Array.isArray(s.counters)) s.counters.forEach(sc => { const c = state.counters.find(x => x.id === sc.id); if(c) Object.assign(c, sc); });
+      state.counters.forEach(c => { if(c.id === "istighfar") c.formula = DEFAULT_ISTIGHFAR; if(c.id === "salat"){ c.formula = DEFAULT_SALAT; c.window = "من الصبح إلى العصر"; } });
       if(s.night && typeof s.night === "object"){ Object.assign(state.night, s.night); if(!state.night.nameCounts) state.night.nameCounts = {}; NIGHT_NAMES.forEach(n => { if(typeof state.night.nameCounts[n] !== "number") state.night.nameCounts[n] = 0; }); if(typeof state.night.nameIdx !== "number" || state.night.nameIdx < 0 || state.night.nameIdx > 12) state.night.nameIdx = 0; }
       if(s.quran) {
         Object.assign(state.quran, s.quran);
@@ -2285,6 +2321,12 @@
       $("#khatamTextView").scrollTop = 0;
     });
     $("#khatamClose").addEventListener("click", () => $("#khatamModal").close());
+$("#openFawatihFormula").addEventListener("click", () => {
+      $("#fawatihTextView").innerHTML = formulaHTML(DEFAULT_FAWATIH);
+      $("#fawatihModal").showModal();
+      $("#fawatihTextView").scrollTop = 0;
+    });
+    $("#fawatihClose").addEventListener("click", () => $("#fawatihModal").close());
 
     /* ---------- محرك مواقيت الصلاة والتاريخ الهجري المحلي (بدون إنترنت) ---------- */
     const PRAYER_CITIES = [
@@ -3546,9 +3588,9 @@
     }
     function progressParts(items, entries){
       let total = 0, done = 0, fardTotal = 0, fardDone = 0, otherTotal = 0, otherDone = 0;
-      function add(label, value, target, key, isFard, unit){
+      function add(label, value, target, key, isFard, unit, metadata){
         const fraction = target === undefined ? Number(!!value) : Math.min(1,Math.max(0,Number(value)||0)/Math.max(1,Number(target)||1));
-        if(entries) entries.push({label,value:Number(value)||0,target:Number(target)||1,counted:target !== undefined,key:key || "",...(unit ? {unit} : {})});
+        if(entries) entries.push({label,value:Number(value)||0,target:Number(target)||1,counted:target !== undefined,key:key || "",...(unit ? {unit} : {}),...(metadata || {})});
         total++;
         done += fraction;
         if(isFard){ fardTotal++; fardDone += fraction; }
@@ -3558,7 +3600,7 @@
       PRAYERS.forEach(p => {
         if(actOff("p_" + p.id)) return;
         const st = state.prayers[p.id];
-        add("فرض " + p.name,st.done,undefined,"p_" + p.id + "_fard",true);
+        add("فرض " + p.name,st.done,undefined,"p_" + p.id + "_fard",true,undefined,{mode:st.mode,modeRecorded:!!(st.done || st.modeSet)});
         p.sunnah.forEach(([label],i) => add("سنة " + p.name + " " + label,st.sunnahDone[i],undefined,"p_" + p.id + "_sunnah_" + i));
         add("ختام " + p.name,st.khatam,undefined,"p_" + p.id + "_khatam");
       });
@@ -3746,6 +3788,49 @@
       const delta=counts[1].rate-counts[0].rate,deltaText=delta===0?"النسبة متساوية":`${delta>0?"زيادة":"انخفاض"} ${fmt(Math.abs(delta))} نقطة مئوية`;
       container.innerHTML=`<div class="report-compare-grid">${periodCards}</div><p class="hint">${esc(work.label)}: ${deltaText}. النسبة مبنية على الأيام اللي لها سجل واضح فقط، وعدد نقاط المكافأة مش داخل في الحساب.</p><details><summary>تفاصيل الأيام لكل فترة</summary><h4>الفترة الأولى</h4>${days[0].map(day=>reportStateRow(day,work)).join("")}<h4>الفترة الثانية</h4>${days[1].map(day=>reportStateRow(day,work)).join("")}</details>`;
     }
+    function renderPrayerCommitmentReport(startKey, today, span){
+      const totals = {group:{done:0,total:0}, sunnah:{done:0,total:0}, khatam:{done:0,total:0}, nawafil:{done:0,total:0}};
+      let savedDays = 0;
+      for(let offset=0; offset<span; offset++){
+        const day = dkAddDays(startKey, offset);
+        if(day > today) break;
+        let entries = null;
+        if(day === today){ entries=[]; progressParts(null, entries); }
+        else {
+          const record = (state.finishedDays || []).find(item => item && item.key === day);
+          if(record && Array.isArray(record.entries)) entries = record.entries;
+        }
+        if(!Array.isArray(entries)) continue;
+        savedDays++;
+        entries.forEach(entry => {
+          const key = String(entry.key || "");
+          const done = Number(entry.value) > 0;
+          if(/_fard$/.test(key) && done && entry.modeRecorded && typeof entry.mode === "string"){
+            totals.group.total++;
+            if(entry.mode === "جماعة") totals.group.done++;
+          }else if(/_sunnah_\d+$/.test(key)){
+            totals.sunnah.total++; if(done) totals.sunnah.done++;
+          }else if(/_khatam$/.test(key)){
+            totals.khatam.total++; if(done) totals.khatam.done++;
+          }else if(/^n_/.test(key)){
+            totals.nawafil.total++; if(done) totals.nawafil.done++;
+          }
+        });
+      }
+      const metric = value => value.total
+        ? fmt(value.done) + " من " + fmt(value.total) + " · " + fmt(Math.round(value.done * 100 / value.total)) + "٪"
+        : "لا توجد بيانات مسجّلة";
+      const cards = [
+        ["الصلاة في جماعة", totals.group],
+        ["السنن", totals.sunnah],
+        ["ختام الصلاة", totals.khatam],
+        ["النوافل", totals.nawafil]
+      ];
+      $("#prayerCommitmentReport").innerHTML =
+        '<p class="hint">الملخص للفترة المحددة، وبيانات الجماعة وصفية لا تؤثر على نسبة الإنجاز. الأيام القديمة التي لا تحتوي سجلاتها على طريقة الأداء تظهر كبيانات غير متاحة.</p>' +
+        '<div class="week-grid">' + cards.map(([label,value]) => '<div class="wk"><span class="wkl">' + label + '</span><span class="wkv">' + metric(value) + '</span></div>').join("") + '</div>' +
+        '<p class="hint" style="margin:.5rem 0 0">أيام بها تفاصيل محفوظة: ' + fmt(savedDays) + '.</p>';
+    }
     function renderReports(){
       if(!state.user) return;
       try{ logDhikr(); renderDhikrStats(); }catch(e){}
@@ -3756,6 +3841,7 @@
       const PERIODS = {daily:{name:"اليوم", span:1}, weekly:{name:"الأسبوع", span:7}, monthly:{name:"الشهر", span:30}, yearly:{name:"السنة", span:365}};
       const per = PERIODS[period] || PERIODS.daily;
       const today = todayKey(), startKey = dkAddDays(today, -(per.span - 1));
+      renderPrayerCommitmentReport(startKey, today, per.span);
       /* متوسط الأيام المسجّلة فقط. اليوم الفاضي ليس تسجيلًا تلقائيًا. */
       const rec = {};
       (state.finishedDays || []).forEach(d => { if(d && d.key && d.key >= startKey && d.key <= today) rec[d.key] = Math.max(Number(rec[d.key]) || 0, Number(d.pct) || 0); });
@@ -3831,6 +3917,8 @@
       const button=event.target.closest("[data-report-day]");
       if(button) showDayReview(button.dataset.reportDay);
     });
+    $("#openCalculationGuide").addEventListener("click", () => $("#calculationGuideModal").showModal());
+    $("#calculationGuideClose").addEventListener("click", () => $("#calculationGuideModal").close());
     $("#openAboutPage").addEventListener("click", () => {
       document.querySelectorAll("section.page").forEach(page=>page.classList.toggle("active",page.id==="page-about"));
       document.documentElement.scrollTop=0;document.body.scrollTop=0;window.scrollTo(0,0);
@@ -4236,13 +4324,7 @@
       const lib = e.target.closest("[data-lib]");
       if(lib){ const [key, src] = lib.dataset.lib.split(/:(.+)/).filter(Boolean); state.images[key] = src; applyImages(); renderImageSettings(); toast("تم تعيين الصورة من المكتبة"); saveData(); }
     });
-    $("#formulaForm").addEventListener("submit", e => {
-      e.preventDefault();
-      state.formulas.morning = DEFAULT_WIRD_MORNING; state.formulas.evening = DEFAULT_WIRD_EVENING;
-      state.formulas.khatam = $("#fKhatam").value;
-      state.formulas.istighfar = $("#fIstighfar").value; state.formulas.salat = $("#fSalat").value;
-      renderWird(); renderCounters(); toast("تم حفظ الصيغ الأخرى"); saveData();
-    });
+
     $("#wardFocusChoice").addEventListener("change", event => {
       state.wardPrefs.focus = event.target.value;
       renderWardFocus();
@@ -4256,8 +4338,7 @@
       $("#dailySurah").value = dailySurah();
       renderImageSettings();
       try{ renderItemSwitches(); }catch(e){}
-      $("#fMorning").textContent = DEFAULT_WIRD_MORNING; $("#fEvening").textContent = DEFAULT_WIRD_EVENING; $("#fKhatam").value = state.formulas.khatam;
-      $("#fIstighfar").value = state.formulas.istighfar; $("#fSalat").value = state.formulas.salat;
+      $("#fMorning").textContent = DEFAULT_WIRD_MORNING; $("#fEvening").textContent = DEFAULT_WIRD_EVENING; $("#fIstighfar").textContent = DEFAULT_ISTIGHFAR; $("#fSalat").textContent = DEFAULT_SALAT; $("#fKhatam").textContent = DEFAULT_KHATAM;
     }
 
     /* ---------- تثبيت التطبيق على الشاشة الرئيسية ---------- */
