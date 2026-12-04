@@ -810,7 +810,7 @@
         </div>
         <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.04.04</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.04.05</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -986,8 +986,9 @@
         <div class="card">
           <h2>صيغ الورد وختام الصلاة</h2>
           <form id="formulaForm">
-            <div class="field"><label>صيغة الورد الصباحي (حتى ٥٠٬٠٠٠ حرف)</label><textarea id="fMorning" rows="5" maxlength="50000"></textarea></div>
-            <div class="field"><label>صيغة الورد المسائي (حتى ٥٠٬٠٠٠ حرف)</label><textarea id="fEvening" rows="5" maxlength="50000"></textarea></div>
+            <p class="hint">نصّا الورد الصباحي والمسائي ثابتان من التطبيق، وبيتحدّثا تلقائيًا لكل مستخدم مع إصدار التطبيق الجديد.</p>
+            <div class="field"><label>صيغة الورد الصباحي</label><textarea id="fMorning" rows="5" maxlength="50000" readonly aria-readonly="true"></textarea></div>
+            <div class="field"><label>صيغة الورد المسائي</label><textarea id="fEvening" rows="5" maxlength="50000" readonly aria-readonly="true"></textarea></div>
             <div class="field"><label>صيغة الاستغفار</label><textarea id="fIstighfar" rows="3" maxlength="20000"></textarea></div>
             <div class="field"><label>صيغة الصلاة على النبي ﷺ</label><textarea id="fSalat" rows="3" maxlength="20000"></textarea></div>
             <div class="field"><label>صيغة ختام الصلاة</label><textarea id="fKhatam" rows="4" maxlength="20000"></textarea></div>
@@ -1184,7 +1185,7 @@
       }
       return value;
     }
-    const WIRD_FORMULA_VERSION = 2;
+    const WIRD_FORMULA_VERSION = 3;
     const CORRECTED_DEFAULT_WIRD_MORNING = DEFAULT_WIRD_MORNING;
     const CORRECTED_DEFAULT_WIRD_EVENING = DEFAULT_WIRD_EVENING;
     const DEFAULT_WIRD = CORRECTED_DEFAULT_WIRD_MORNING;
@@ -4239,11 +4240,10 @@
     });
     $("#formulaForm").addEventListener("submit", e => {
       e.preventDefault();
-      if($("#fMorning").value !== state.formulas.morning.replace(/\r\n?/g, "\n")) state.formulas.morning = $("#fMorning").value;
-      if($("#fEvening").value !== state.formulas.evening.replace(/\r\n?/g, "\n")) state.formulas.evening = $("#fEvening").value;
+      state.formulas.morning = DEFAULT_WIRD_MORNING; state.formulas.evening = DEFAULT_WIRD_EVENING;
       state.formulas.khatam = $("#fKhatam").value;
       state.formulas.istighfar = $("#fIstighfar").value; state.formulas.salat = $("#fSalat").value;
-      renderWird(); renderCounters(); toast("تم حفظ الصيغ"); saveData();
+      renderWird(); renderCounters(); toast("تم حفظ الصيغ الأخرى"); saveData();
     });
     $("#wardFocusChoice").addEventListener("change", event => {
       state.wardPrefs.focus = event.target.value;
