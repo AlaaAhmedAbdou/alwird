@@ -205,8 +205,9 @@
       .prayer-heading{display:flex;align-items:center;justify-content:space-between;gap:.55rem;padding-inline:.25rem;margin-bottom:.4rem}
       .prayer-heading h2{color:var(--green);margin:0}
       .prayer-heading .bigpct{display:inline-block;margin-inline-start:.3rem;color:var(--muted);font-size:.8rem}
-      .prayer-formula-buttons{display:flex;gap:.35rem;flex-wrap:wrap;justify-content:flex-end;flex:none}
-      .prayer-formula-buttons .btn{min-height:44px;padding:.25rem .5rem;font-size:.82rem;white-space:nowrap;background:var(--gold-soft);border-color:var(--gold)}
+      .wird-heading{display:flex;align-items:center;justify-content:space-between;gap:.55rem;margin-bottom:.4rem}
+      .wird-heading h2{margin:0}
+      #openKhatamFormula,#openFawatihFormula{min-height:44px;padding:.25rem .7rem;white-space:nowrap;background:var(--gold-soft);border-color:var(--gold)}
       .prayer-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0 .32rem}
       .prayer-table .prayer-col-name{width:20%}
       .prayer-table .prayer-col-mode{width:16%}
@@ -574,10 +575,7 @@
         <div class="card matrix-card">
           <div class="prayer-heading">
             <div><h2>الصلاة <span class="bigpct" id="matrixPct" aria-label="إنجاز الصلاة">٠٪</span></h2></div>
-            <div class="prayer-formula-buttons">
-              <button class="btn ghost small" id="openFawatihFormula" type="button">صيغة الفواتح</button>
-              <button class="btn ghost small" id="openKhatamFormula" type="button">صيغة الختام</button>
-            </div>
+            <button class="btn ghost small" id="openKhatamFormula" type="button">صيغة الختام</button>
           </div>
           <div class="hint" id="nextPrayerBanner" style="font-size:.78rem;padding-inline:.25rem;margin:-.15rem 0 .4rem"></div>
           <table class="prayer-table" aria-label="الصلوات والسنن" aria-describedby="prayerLegend">
@@ -598,7 +596,10 @@
         </div>
 
         <div class="card" id="wirdCard">
-          <h2>الورد</h2>
+          <div class="wird-heading">
+            <h2>الورد</h2>
+            <button class="btn ghost small" id="openFawatihFormula" type="button">صيغة الفواتح</button>
+          </div>
           <small id="dailyWirdState" aria-live="polite"></small>
           <div class="deed" id="wirdMorning"></div>
           <div class="deed" id="wirdEvening"></div>
@@ -816,7 +817,7 @@
         </div>
         <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.04.08</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.04.09</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
