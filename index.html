@@ -810,7 +810,7 @@
         </div>
         <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.04.05</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.04.06</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -987,8 +987,8 @@
           <h2>صيغ الورد وختام الصلاة</h2>
           <form id="formulaForm">
             <p class="hint">نصّا الورد الصباحي والمسائي ثابتان من التطبيق، وبيتحدّثا تلقائيًا لكل مستخدم مع إصدار التطبيق الجديد.</p>
-            <div class="field"><label>صيغة الورد الصباحي</label><textarea id="fMorning" rows="5" maxlength="50000" readonly aria-readonly="true"></textarea></div>
-            <div class="field"><label>صيغة الورد المسائي</label><textarea id="fEvening" rows="5" maxlength="50000" readonly aria-readonly="true"></textarea></div>
+            <div class="field"><label>صيغة الورد الصباحي (نص ثابت من التطبيق)</label><div id="fMorning" role="note" aria-readonly="true" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto;padding:.75rem;border:1px solid var(--line);border-radius:10px;background:var(--surface2);line-height:1.8"></div></div>
+            <div class="field"><label>صيغة الورد المسائي (نص ثابت من التطبيق)</label><div id="fEvening" role="note" aria-readonly="true" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto;padding:.75rem;border:1px solid var(--line);border-radius:10px;background:var(--surface2);line-height:1.8"></div></div>
             <div class="field"><label>صيغة الاستغفار</label><textarea id="fIstighfar" rows="3" maxlength="20000"></textarea></div>
             <div class="field"><label>صيغة الصلاة على النبي ﷺ</label><textarea id="fSalat" rows="3" maxlength="20000"></textarea></div>
             <div class="field"><label>صيغة ختام الصلاة</label><textarea id="fKhatam" rows="4" maxlength="20000"></textarea></div>
@@ -1706,10 +1706,8 @@
       if(OLD_WIRD_MORNING_FPS.has(textFingerprint(state.formulas.morning))) state.formulas.morning = CORRECTED_DEFAULT_WIRD_MORNING;
       if(OLD_WIRD_EVENING_FPS.has(textFingerprint(state.formulas.evening))) state.formulas.evening = CORRECTED_DEFAULT_WIRD_EVENING;
       const savedWirdFormulaVersion = Math.max(0, Math.floor(Number(s.wirdFormulaVersion) || 0));
-      if(savedWirdFormulaVersion < WIRD_FORMULA_VERSION){
-        state.formulas.morning = DEFAULT_WIRD_MORNING;
-        state.formulas.evening = DEFAULT_WIRD_EVENING;
-      }
+      state.formulas.morning = DEFAULT_WIRD_MORNING;
+      state.formulas.evening = DEFAULT_WIRD_EVENING;
       state.wirdFormulaVersion = Math.max(savedWirdFormulaVersion, WIRD_FORMULA_VERSION);
       if(state.formulas.istighfar === "أستغفر الله" || !state.formulas.istighfar) state.formulas.istighfar = DEFAULT_ISTIGHFAR;
       if(state.formulas.salat === "اللهم صلِّ على سيدنا محمد" || state.formulas.salat === OLD_DEFAULT_SALAT_V2 || !state.formulas.salat) state.formulas.salat = DEFAULT_SALAT;
@@ -4258,7 +4256,7 @@
       $("#dailySurah").value = dailySurah();
       renderImageSettings();
       try{ renderItemSwitches(); }catch(e){}
-      $("#fMorning").value = state.formulas.morning; $("#fEvening").value = state.formulas.evening; $("#fKhatam").value = state.formulas.khatam;
+      $("#fMorning").textContent = DEFAULT_WIRD_MORNING; $("#fEvening").textContent = DEFAULT_WIRD_EVENING; $("#fKhatam").value = state.formulas.khatam;
       $("#fIstighfar").value = state.formulas.istighfar; $("#fSalat").value = state.formulas.salat;
     }
 
