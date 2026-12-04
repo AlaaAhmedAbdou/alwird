@@ -1,3 +1,4 @@
+// App release 2026.12.04.09. Reuse the cache because only the inline layout changed.
 const CACHE = "alwird-v31";
 const HOME = new URL("index.html", self.registration.scope).href;
 const CORE_ASSETS = ["manifest.webmanifest", "fonts/Amiri-Regular.ttf", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
