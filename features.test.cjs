@@ -36,7 +36,13 @@ test("sw.js caches quran-simple.txt in background rather than blocking CORE_ASSE
   assert(a >= 0 && b > a, "Missing CORE_ASSETS/BACKGROUND_ASSETS in sw.js");
   const core = sw.slice(a, b);
   assert(!core.includes("quran-simple.txt"), "quran-simple.txt should not block CORE_ASSETS");
-  assert(sw.includes("Promise.allSettled(BACKGROUND_ASSETS"));
+  const background = sw.slice(b, sw.indexOf("];", b) + 2);
+  assert.match(background, /"quran-simple\.txt"/, "quran-simple.txt should be an optional background asset");
+  assert.match(sw, /async\s+function\s+cacheBackgroundAssets\s*\(/);
+  assert.match(sw, /\bfor\s*\(\s*const\s+path\s+of\s+BACKGROUND_ASSETS\s*\)/);
+  assert.match(sw, /event\.data\?\.type\s*!==\s*"CACHE_BACKGROUND_ASSETS"/);
+  assert.match(sw, /\bbackgroundCaching\s*=\s*cacheBackgroundAssets\s*\(/);
+  assert.match(html, /postMessage\s*\(\s*\{\s*type:\s*"CACHE_BACKGROUND_ASSETS"\s*\}\s*\)/);
 });
 
 test("evening wird OCR repairs fix Quranic and dua typos", () => {
