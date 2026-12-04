@@ -1,5 +1,5 @@
-// App release 2026.12.04.10. Reuse the cache because the bundled assets are unchanged.
-const CACHE = "alwird-v31";
+const CACHE_PREFIX = "alwird-v";
+const CACHE = CACHE_PREFIX + "31";
 const HOME = new URL("index.html", self.registration.scope).href;
 const CORE_ASSETS = ["manifest.webmanifest", "fonts/Amiri-Regular.ttf", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 const BACKGROUND_ASSETS = [
@@ -16,7 +16,7 @@ async function carryQuranOffline(cache){
     const url = new URL("quran-simple.txt", self.registration.scope).href;
     const names = (await caches.keys())
       .filter(name => /^alwird-v\d+$/.test(name) && name !== CACHE)
-      .sort((a, b) => Number(b.slice(7)) - Number(a.slice(7)));
+      .sort((a, b) => Number(b.slice(CACHE_PREFIX.length)) - Number(a.slice(CACHE_PREFIX.length)));
     for(const name of names){
       const previous = await caches.match(url, {cacheName:name});
       if(!previous) continue;
@@ -47,12 +47,23 @@ self.addEventListener("activate", event => {
     await self.clients.claim();
   })());
 });
+async function cacheBackgroundAssets(){
+  const cache = await caches.open(CACHE);
+  for(const path of BACKGROUND_ASSETS){
+    const url = new URL(path, self.registration.scope).href;
+    try {
+      if(!await cache.match(url)) await cache.add(url);
+    } catch { /* Keep the rest available even if one optional file fails. */ }
+  }
+}
+
+let backgroundCaching;
 self.addEventListener("message", event => {
   if(event.data?.type !== "CACHE_BACKGROUND_ASSETS") return;
-  event.waitUntil((async () => {
-    const cache = await caches.open(CACHE);
-    await Promise.allSettled(BACKGROUND_ASSETS.map(path => cache.add(path)));
-  })());
+  if(!backgroundCaching){
+    backgroundCaching = cacheBackgroundAssets().catch(() => {}).finally(() => { backgroundCaching = null; });
+  }
+  event.waitUntil(backgroundCaching);
 });
 
 function isAppPage(response){
@@ -90,8 +101,15 @@ self.addEventListener("fetch", e => {
     }
     return;
   }
-  e.respondWith(caches.match(req).then(h => h || fetch(req).then(r => {
-    if(r.ok){ const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
-    return r;
-  })));
+  const load = caches.match(req).catch(() => undefined).then(async saved => {
+    if(saved) return {response:saved};
+    const response = await fetch(req);
+    if(!response.ok) return {response};
+    const copy = response.clone();
+    const cacheWrite = caches.open(CACHE).then(cache => cache.put(req, copy));
+    return {response, cacheWrite};
+  });
+  e.respondWith(load.then(({response}) => response));
+  // Let the response reach the page while the worker finishes the cache write.
+  e.waitUntil(load.then(({cacheWrite}) => cacheWrite).catch(() => {}));
 });
