@@ -5438,7 +5438,11 @@
     }
     void startApp();
     if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")){
-      navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(() => {
+      if(navigator.serviceWorker.controller){
+        navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), {once:true});
+      }
+      navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(reg => {
+        reg.update().catch(() => {});
         const connection = navigator.connection;
         if(!connection || connection.saveData || !["wifi","ethernet"].includes(connection.type)) return;
         const cacheOptionalAssets = () => navigator.serviceWorker.ready.then(reg => {
