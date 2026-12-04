@@ -1,3 +1,4 @@
+// App release 2026.12.04.12 retains the existing offline cache.
 const CACHE_PREFIX = "alwird-v";
 const CACHE = CACHE_PREFIX + "31";
 const HOME = new URL("index.html", self.registration.scope).href;
