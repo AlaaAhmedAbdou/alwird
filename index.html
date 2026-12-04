@@ -817,7 +817,7 @@
         </div>
         <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.04.10</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.04.11</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -5530,14 +5530,29 @@ $("#openFawatihFormula").addEventListener("click", () => {
           updateInFlight = true;
           registration.update().catch(() => {}).finally(() => { updateInFlight = false; });
         };
-        window.addEventListener("online", updateWhenOnline);
-        const connection = navigator.connection;
-        if(!connection || connection.saveData || !["wifi","ethernet"].includes(connection.type)) return;
-        const cacheOptionalAssets = () => navigator.serviceWorker.ready.then(reg => {
-          if(reg.active) reg.active.postMessage({type:"CACHE_BACKGROUND_ASSETS"});
-        }).catch(() => {});
-        if("requestIdleCallback" in window) window.requestIdleCallback(cacheOptionalAssets, {timeout:15000});
-        else window.addEventListener("load", () => window.setTimeout(cacheOptionalAssets, 10000), {once:true});
+        let optionalCachingScheduled = false;
+        const canCacheOptionalAssets = () => {
+          const connection = navigator.connection;
+          return navigator.onLine !== false && !connection?.saveData &&
+            connection?.effectiveType !== "slow-2g" && connection?.effectiveType !== "2g";
+        };
+        const scheduleOptionalCaching = () => {
+          if(optionalCachingScheduled || !canCacheOptionalAssets()) return;
+          optionalCachingScheduled = true;
+          const cacheWhenReady = () => navigator.serviceWorker.ready.then(reg => {
+            if(canCacheOptionalAssets()) reg.active?.postMessage({type:"CACHE_BACKGROUND_ASSETS"});
+          }).catch(() => {}).finally(() => { optionalCachingScheduled = false; });
+          if(typeof window.requestIdleCallback === "function"){
+            window.requestIdleCallback(cacheWhenReady, {timeout:15000});
+          }else{
+            window.setTimeout(cacheWhenReady, 10000);
+          }
+        };
+        window.addEventListener("online", () => {
+          updateWhenOnline();
+          scheduleOptionalCaching();
+        });
+        scheduleOptionalCaching();
       }).catch(() => {});
     }
     /* طلب تثبيت التخزين: بيقلل احتمال إن النظام يمسح بيانات التطبيق لو ما اتفتحش فترة */
