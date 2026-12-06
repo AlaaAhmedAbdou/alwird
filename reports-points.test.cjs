@@ -279,6 +279,20 @@ test("evening wird correction adds the missing ya and spacing", () => {
   assert(poem.includes("إلى بابِ الكريمِ أشـــدُّ رَحْلِي"));
   assert(poem.includes("الـلاَّهِفَــــاتِ\r\nإِلَيْكَ يَدِي"));
 });
+test("bundled morning and evening wird contain the four corrected passages", () => {
+  function bundledWird(kind) {
+    const declaration = new RegExp('const DEFAULT_WIRD_' + kind + ' = ("(?:\\\\.|[^"\\\\])*");');
+    const match = html.match(declaration);
+    assert(match, "Missing bundled " + kind + " wird");
+    return JSON.parse(match[1]);
+  }
+  const morning = bundledWird("MORNING");
+  const evening = bundledWird("EVENING");
+  assert(morning.includes("غَيْرَ مُتَكَبِّرِينَ"));
+  assert(evening.includes("لِنَحْمِلَ عَلَيْهِمْ\nفَلَا يَسْتَثْنُونَ وَإِنْ نَشَأْ\nنُغْرِقْهُمْ"));
+  assert(evening.includes("تَحْمِلُنِي بِهِ إِلَى عِلِّيِّينَ"));
+  assert(evening.includes("وَمَثَلُهُمْ فِي الْإِنْجِيلِ\nوَاكْفِنَا شَرَّ التَّحْوِيلِ"));
+});
 test("morning and evening reader uses justified paragraphs with spacing", () => {
   assert.match(html, /ward-reader-body\.formula\{[^}]*text-align:justify/);
   assert.match(html, /ward-reader-body\.formula p\{[^}]*text-align:justify[^}]*margin:0 0 \.9rem/);
