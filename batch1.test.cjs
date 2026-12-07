@@ -1,3 +1,4 @@
+process.env.TZ = "Africa/Cairo";
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
 

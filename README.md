@@ -25,10 +25,10 @@
 
 ## التقنية
 
-ملف HTML واحد (HTML + CSS + JS) + Service Worker + Web App Manifest. بدون أي مكتبات خارجية وبدون خطوة بناء. الاستضافة على GitHub Pages.
+تطبيق ويب ثابت (`index.html` + `app.js` + `wird-texts.json`) + Service Worker (`sw.js`) + Web App Manifest (`manifest.webmanifest`). بدون أي مكتبات خارجية وبدون خطوة بناء. الاستضافة على GitHub Pages.
 
 ## ملفات النشر
 
-ارفع `index.html` و`sw.js` و`manifest.webmanifest` والأيقونات `icon-192.png` و`icon-512.png` و`icon-maskable-512.png` و`apple-touch-icon.png`، مع مجلدَي `images/` و`fonts/` وملف `quran-simple.txt`.
+ارفع `index.html` و`app.js` و`wird-texts.json` و`sw.js` و`manifest.webmanifest` والأيقونات `icon-192.png` و`icon-512.png` و`icon-maskable-512.png` و`apple-touch-icon.png`، مع مجلدَي `images/` و`fonts/` وملف `quran-simple.txt`.
 
 نص القرآن من [Tanzil Project](https://tanzil.net/). إشعار المصدر والترخيص داخل الملف الأصلي. خط Amiri مرفق معه ترخيص OFL في مجلد الخط.
