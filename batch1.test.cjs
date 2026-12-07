@@ -285,7 +285,7 @@ test("interactive topbar buttons, hit targets, nowStepCard, and updated docs exi
   assert.match(html, /<button[^>]+class="gtb-chip"[^>]+id="gtbStreak"/);
   assert.match(html, /<button[^>]+class="gtb-icon"[^>]+id="btnMsg"/);
   assert.match(html, /<button[^>]+class="gtb-icon"[^>]+id="btnQuests"/);
-  assert(html.includes(".gtb-icon::after"));
+  assert.match(html, /\.gami-topbar \.gtb-icon\{[^}]*width:44px;height:44px;min-height:44px/);
   assert(html.includes('id="nowStepCard"'));
   assert(html.includes('id="ozrToggleBtn"'));
   assert(html.includes('id="ozrHideCal"'));

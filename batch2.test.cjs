@@ -22,7 +22,7 @@ function test(name, fn) { fn(); passed++; console.log("PASS " + name); }
 test("app.js is bundled in CORE_ASSETS and formulaForm is removed from Settings", () => {
   const coreBlock = sw.slice(sw.indexOf("const CORE_ASSETS ="), sw.indexOf("const BACKGROUND_ASSETS ="));
   assert(coreBlock.includes('"app.js"'), "app.js must be in CORE_ASSETS");
-  assert(html.includes('<script src="app.js" defer></script>'));
+  assert.match(html, /<script src="app\.js\?v=\d{4}\.\d{2}\.\d{2}\.\d+" defer><\/script>/);
   assert(!html.includes('id="formulaForm"'), "Read-only formulaForm should be removed from Settings");
 });
 

@@ -1,4 +1,5 @@
     "use strict";
+const APP_RELEASE = "2026.12.07.14";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -116,11 +117,20 @@
     async function loadWirdTexts(){
       if(wirdTextsLoaded) return true;
       if(!wirdTextsPromise){
-        wirdTextsPromise = fetch("./wird-texts.json").then(r => {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 8000);
+        wirdTextsPromise = fetch("./wird-texts.json?v=" + APP_RELEASE, {signal:controller.signal}).then(r => {
           if(!r.ok) throw new Error("wird-texts " + r.status);
           return r.json();
-        }).then(data => { applyLoadedWirdTexts(data); return true; })
-        .catch(() => { wirdTextsPromise = null; return false; });
+        }).then(data => {
+          const keys = ["morning","evening","fawatih","khatam","adhkarMorning","adhkarEvening"];
+          if(data?.release !== APP_RELEASE || keys.some(key => typeof data[key] !== "string" || !data[key].trim())){
+            throw new Error("Incomplete or mismatched Wird texts");
+          }
+          applyLoadedWirdTexts(data);
+          return true;
+        }).catch(() => { wirdTextsPromise = null; return false; })
+          .finally(() => clearTimeout(timeout));
       }
       return wirdTextsPromise;
     }
@@ -336,6 +346,10 @@
     }
     function dayStartMode(){
       return state && state.dayStartMode === "fixed" ? "fixed" : "fajr";
+    }
+    function savedDayStartMode(saved){
+      // Profiles saved before the mode existed used a fixed hour, including the default 04:00.
+      return saved.dayStartMode === "fajr" ? "fajr" : "fixed";
     }
     function dayStartInfo(calDate, pp = state && state.prayerPrefs){
       if(dayStartMode() === "fixed" || !pp || typeof calcPrayerTimes !== "function"){
@@ -723,8 +737,7 @@
         if(!s.notifSettings || s.notifSettings.reminders === undefined) state.notifSettings.reminders = state.notifSettings.channel === "browser";
       /* بداية اليوم لازم تترجع قبل ما نقارن يوم الحفظ باليوم الحالي */
       if(s.dayStart != null && isFinite(Number(s.dayStart))) state.dayStart = Math.min(12, Math.max(0, Math.floor(Number(s.dayStart))));
-      if(s.dayStartMode === "fajr" || s.dayStartMode === "fixed") state.dayStartMode = s.dayStartMode;
-      else state.dayStartMode = (s.dayStart != null && isFinite(Number(s.dayStart)) && Math.floor(Number(s.dayStart)) !== 4) ? "fixed" : "fajr";
+      state.dayStartMode = savedDayStartMode(s);
       state.gam.jabrDays = dataRecord(state.gam.jabrDays) ? state.gam.jabrDays : {};
       state.gam.ozrDays = dataRecord(state.gam.ozrDays) ? state.gam.ozrDays : {};
       state.gam.grace = Math.min(2, Math.max(0, Number(state.gam.grace) || 0));
@@ -839,26 +852,42 @@
     }
 
     function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"), 2600); }
-    async function showBrowserNotification(title, body){
+    async function showBrowserNotification(entry, userId){
+      const {title,body,systemId:id} = entry;
+      const options = {body,tag:"alwird-" + id,data:{id,userId}};
       try{
-        const registration = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : null;
+        const registration = await navigator.serviceWorker?.getRegistration();
+        if(entry.read === true) return;
         if(registration?.active){
-          await registration.showNotification(title, {body});
+          await registration.showNotification(title, options);
+          if(entry.read === true) void syncSystemNotifications(false);
           return;
         }
       }catch(e){}
-      try{ new Notification(title, {body}); }catch(e){}
+      if(entry.read === true) return;
+      try{
+        const notification = new Notification(title, options);
+        notification.onclick = () => {
+          notification.close();
+          if(state.userId === userId) openNotificationInbox();
+        };
+      }catch(e){}
     }
     function queueNotif(title, body, now = new Date()){
       const read = document.visibilityState === "visible" && $("#notifPop").classList.contains("open");
-      state.notifs.unshift({title, body, time:now.toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit"}), read});
+      const entry = {title, body, time:now.toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit"}), read};
+      state.notifs.unshift(entry);
+      return entry;
     }
     function addNotif(title, body, cat){
-      queueNotif(title, body);
-      renderNotifs(); saveDataSoon();
+      const entry = queueNotif(title, body);
+      renderNotifs();
       const s = state.notifSettings;
-      if(s.channel === "browser" && s.cats[cat] !== false && "Notification" in window && Notification.permission === "granted"){
-        void showBrowserNotification(title, body);
+      if(state.userId && !entry.read && s.channel === "browser" && s.cats[cat] !== false && "Notification" in window && Notification.permission === "granted"){
+        entry.systemId = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+        if(saveData()) void showBrowserNotification(entry, state.userId);
+      }else{
+        saveDataSoon();
       }
     }
     function renderNotifs(){
@@ -871,6 +900,31 @@
       badge.textContent = fmt(unread);
       badge.classList.toggle("hidden", unread === 0);
       $("#bellBtn").setAttribute("aria-label", unread ? "الإشعارات غير المقروءة: " + fmt(unread) : "الإشعارات");
+    }
+
+    async function syncSystemNotifications(reveal){
+      if(!state.user || document.visibilityState !== "visible") return;
+      const userId = state.userId;
+      if(reveal && state.notifs.some(n => n.systemId && n.read !== true)) openNotificationInbox();
+      try{
+        const registration = await navigator.serviceWorker?.getRegistration();
+        const notifications = await registration?.getNotifications?.() || [];
+        if(state.userId !== userId || document.visibilityState !== "visible") return;
+        const owned = [];
+        for(const notification of notifications){
+          const data = notification.data;
+          if(data?.userId){
+            if(data.userId === userId) owned.push([notification, state.notifs.find(n => n.systemId === data.id)]);
+          }else if(!notification.tag){
+            const entry = state.notifs.find(n => !n.systemId && n.title === notification.title && n.body === notification.body);
+            if(entry || usersIndex.users.length === 1) owned.push([notification,entry]);
+          }
+        }
+        if(reveal && owned.some(([,entry]) => entry && entry.read !== true)) openNotificationInbox();
+        for(const [notification,entry] of owned){
+          if(!entry || entry.read === true) notification.close();
+        }
+      }catch(e){}
     }
 
     /* ---------- login (حسابات متعددة على نفس الهاتف) ---------- */
@@ -928,6 +982,7 @@
         logDhikr();
         if(!state._rolledOnLoad) lastSavedSignature = snapshotSignature(snapshot());
       }
+      void syncSystemNotifications(true);
       if(!silent) addNotif("أهلا بك في الورد الخليلى", "يوم مبارك — ابدأ بتسجيل صلواتك وأورادك.", "deeds");
       saveData();
       checkWardReminder();
@@ -1039,14 +1094,20 @@
       $("#notifPop").classList.toggle("open", open);
       $("#bellBtn").setAttribute("aria-expanded", String(open));
     }
-    $("#bellBtn").addEventListener("click", () => {
-      const opening = !$("#notifPop").classList.contains("open");
-      setNotifPopupOpen(opening);
-      if(!opening) return;
+    function openNotificationInbox(){
+      setNotifPopupOpen(true);
       const unread = state.notifs.filter(notification => notification.read !== true);
       unread.forEach(notification => { notification.read = true; });
       renderNotifs();
       if(unread.length) saveData();
+    }
+    $("#bellBtn").addEventListener("click", () => {
+      if($("#notifPop").classList.contains("open")){
+        setNotifPopupOpen(false);
+        return;
+      }
+      openNotificationInbox();
+      void syncSystemNotifications(false);
     });
     $("#notifClose").addEventListener("click", () => setNotifPopupOpen(false));
     document.addEventListener("click", e => {
@@ -1302,7 +1363,7 @@
         const row = document.createElement("tr");
         row.className = "prayer-row";
         row.classList.toggle("is-complete", !!st.done);
-        const modeSet = st.done || st.modeSet === true;
+        const modeSet = st.modeSet === true;
         const timeSet = st.done || st.timeSet === true;
         const modeLabel = st.mode === "جماعة" ? "جماعة" : "فردي";
         const timeLabel = st.ontime === "في وقتها" ? "وقتها" : "قضاء";
@@ -1353,7 +1414,7 @@
       }
       if(t.dataset.pmode){
         const st = state.prayers[t.dataset.pmode];
-        if(st.done || st.modeSet) st.mode = st.mode === "جماعة" ? "فردية" : "جماعة";
+        st.mode = st.modeSet === true && st.mode === "جماعة" ? "فردية" : "جماعة";
         st.modeSet = true;
       }
       if(t.dataset.ptime){
@@ -1370,20 +1431,44 @@
       }
       renderPrayers();
     });
-    $("#openKhatamFormula").addEventListener("click", async () => {
-      if(!wirdTextsLoaded) await loadWirdTexts();
-      $("#khatamTextView").innerHTML = formulaHTML(DEFAULT_KHATAM || state.formulas.khatam);
+    const formulaDialogRequests = new WeakMap();
+    function renderFormulaDialog(dialog, view, getText, completionButton){
+      if(dialog.open) return;
+      const request = {};
+      formulaDialogRequests.set(dialog, request);
+      const showText = async () => {
+        if(completionButton) completionButton.disabled = true;
+        view.textContent = "جارٍ تحميل النص…";
+        if(!String(getText() || "").trim()) await loadWirdTexts();
+        if(!dialog.open || formulaDialogRequests.get(dialog) !== request) return;
+        const text = String(getText() || "").trim();
+        if(text){
+          view.innerHTML = formulaHTML(text);
+          view.scrollTop = 0;
+          if(completionButton) completionButton.disabled = false;
+          return;
+        }
+        const notice = document.createElement("p");
+        notice.setAttribute("role", "status");
+        notice.textContent = "النص مش متاح دلوقتي. اتأكد من الاتصال وحاول تاني.";
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "btn ghost small";
+        retry.textContent = "حاول تاني";
+        retry.addEventListener("click", showText, {once:true});
+        view.replaceChildren(notice, retry);
+      };
+      dialog.showModal();
+      void showText();
+    }
+    $("#openKhatamFormula").addEventListener("click", () => {
       $("#khatamImgView").src = state.images.khatam;
-      $("#khatamModal").showModal();
-      $("#khatamTextView").scrollTop = 0;
+      renderFormulaDialog($("#khatamModal"), $("#khatamTextView"), () => DEFAULT_KHATAM || state.formulas.khatam || "");
     });
     $("#khatamClose").addEventListener("click", () => $("#khatamModal").close());
-    $("#openFawatihFormula").addEventListener("click", async () => {
-      if(!wirdTextsLoaded) await loadWirdTexts();
-      $("#fawatihTextView").innerHTML = formulaHTML(DEFAULT_FAWATIH);
+    $("#openFawatihFormula").addEventListener("click", () => {
       if($("#fawatihImgView")) $("#fawatihImgView").src = state.images.fawatih || "images/sheikh-dua.jpg";
-      $("#fawatihModal").showModal();
-      $("#fawatihTextView").scrollTop = 0;
+      renderFormulaDialog($("#fawatihModal"), $("#fawatihTextView"), () => DEFAULT_FAWATIH);
     });
     $("#fawatihClose").addEventListener("click", () => $("#fawatihModal").close());
 
@@ -1879,8 +1964,10 @@
     let wardOpenKey = null;
     let wardReturnFocus = null;
     let wardRestoring = false;
+    let wardReaderReady = false;
+    let wardReaderRequest = 0;
     function rememberWardPosition(force){
-      if(!wardOpenKey || (wardRestoring && force !== true)) return;
+      if(!wardOpenKey || !wardReaderReady || (wardRestoring && force !== true)) return;
       const view = $("#wardReaderText");
       const max = view.scrollHeight - view.clientHeight;
       if(max > 0){
@@ -1903,7 +1990,39 @@
       $("#wardReaderSize").textContent = large ? "خط عادي" : "خط أكبر";
     }
 
-    async function openWardReader(key, trigger){
+    function setWardReaderReady(ready){
+      wardReaderReady = ready;
+      ["#wardReaderPartial","#wardReaderDone","#wardReaderSize"].forEach(selector => { $(selector).disabled = !ready; });
+    }
+    async function loadWardReaderText(){
+      const key = wardOpenKey;
+      if(!key || !$("#wardReader").open) return;
+      const request = ++wardReaderRequest;
+      const status = $("#wardReaderStatus");
+      const retry = $("#wardReaderRetry");
+      const view = $("#wardReaderText");
+      const getText = () => String((key === "morning" ? DEFAULT_WIRD_MORNING : DEFAULT_WIRD_EVENING) || state.formulas[key] || "").trim();
+      setWardReaderReady(false);
+      view.hidden = true;
+      retry.hidden = true;
+      status.textContent = "جارٍ تحميل نص الورد…";
+      if(!getText()) await loadWirdTexts();
+      if(request !== wardReaderRequest || !$("#wardReader").open) return;
+      const wardText = getText();
+      if(!wardText){
+        status.textContent = "نص الورد مش متاح دلوقتي. اتأكد من الاتصال وحاول تاني.";
+        retry.hidden = false;
+        return;
+      }
+      const paragraphs = wardText.split(/\r?\n[ \t]*\r?\n+/);
+      view.innerHTML = paragraphs.map(paragraph => `<p>${esc(paragraph.trim()).replace(/\r?\n/g, "<br>")}</p>`).join("");
+      status.textContent = "";
+      view.hidden = false;
+      renderWardReaderSize();
+      positionWardReader(Number(state.wardReader[key]) || 0);
+      setWardReaderReady(true);
+    }
+    function openWardReader(key, trigger){
       if(!WARD_KEYS.includes(key) || !wardEnabled(key)) return;
       if(key === "quran"){
         const heading = $("#quranCard h2");
@@ -1914,27 +2033,14 @@
       }
       const dialog = $("#wardReader");
       if(dialog.open) return;
-      if(!wirdTextsLoaded) await loadWirdTexts();
-      if(dialog.open) return;
       wardOpenKey = key;
       wardReturnFocus = trigger;
       const undo = $("#wardUndo");
       undo.textContent = "إلغاء تسجيل " + WARD_TITLES[key] + " اليوم";
       undo.classList.toggle("hidden", !wardDayStatus(todayKey(), key));
       $("#wardReaderTitle").textContent = WARD_TITLES[key];
-      const view = $("#wardReaderText");
-      const verbatim = key === "morning" || key === "evening";
-      const wardText = (key === "morning" ? DEFAULT_WIRD_MORNING : key === "evening" ? DEFAULT_WIRD_EVENING : "") || state.formulas[key] || "";
-      view.style.whiteSpace = "";
-      if(verbatim){
-        const paragraphs = String(wardText).trim().split(/\r?\n[ \t]*\r?\n+/);
-        view.innerHTML = paragraphs.map(paragraph => `<p>${esc(paragraph.trim()).replace(/\r?\n/g, "<br>")}</p>`).join("");
-      }
-      else view.innerHTML = formulaHTML(wardText);
-      renderWardReaderSize();
       dialog.showModal();
-      view.focus({preventScroll:true});
-      positionWardReader(Number(state.wardReader[key]) || 0);
+      void loadWardReaderText();
     }
 
     function setWardStatus(key, status){
@@ -1971,6 +2077,8 @@
     const wardDialog = $("#wardReader");
     wardDialog.addEventListener("cancel", rememberWardPosition);
     wardDialog.addEventListener("close", () => {
+      wardReaderRequest++;
+      setWardReaderReady(false);
       wardOpenKey = null;
       renderWardFocus();
       const target = wardReturnFocus?.isConnected ? wardReturnFocus : document.querySelector("#wirdCard [data-ward-read]");
@@ -1982,6 +2090,7 @@
       wardDialog.close();
     });
     $("#wardReaderSize").addEventListener("click", () => {
+      if(!wardReaderReady) return;
       rememberWardPosition(true);
       state.wardPrefs.readerSize = state.wardPrefs.readerSize === "large" ? "normal" : "large";
       renderWardReaderSize();
@@ -1989,7 +2098,7 @@
       saveDataSoon();
     });
     function submitReaderStatus(status){
-      if(!wardOpenKey) return;
+      if(!wardOpenKey || !wardReaderReady) return;
       rememberWardPosition(true);
       if(status === "done") state.wardReader[wardOpenKey] = 0;
       setWardStatus(wardOpenKey, status);
@@ -1998,6 +2107,7 @@
     }
     $("#wardReaderPartial").addEventListener("click", () => submitReaderStatus("partial"));
     $("#wardReaderDone").addEventListener("click", () => submitReaderStatus("done"));
+    $("#wardReaderRetry").addEventListener("click", loadWardReaderText);
 
     function renderWird(){
       const mk = (key, title, windowTxt, fwKey) => `
@@ -2030,19 +2140,17 @@
       $("#adhkarEvening")?.classList.toggle("hidden", actOff("a_evening"));
       card.classList.toggle("hidden", actOff("a_morning") && actOff("a_evening"));
     }
-    async function openAdhkarModal(key){
-      if(!wirdTextsLoaded) await loadWirdTexts();
+    function openAdhkarModal(key){
       adhkarOpenKey = key;
       const isM = key === "morning";
       $("#adhkarModalTitle").textContent = isM ? "أذكار الصباح" : "أذكار المساء";
       $("#adhkarImgView").src = isM ? (state.images.adhkarMorning || "images/sheikh-mosque.jpg") : (state.images.adhkarEvening || "images/sheikh-blue.jpg");
-      const txt = isM ? (state.formulas?.adhkarMorning || DEFAULT_ADHKAR_MORNING) : (state.formulas?.adhkarEvening || DEFAULT_ADHKAR_EVENING);
-      $("#adhkarTextView").innerHTML = formulaHTML(txt);
-      $("#adhkarModal").showModal();
-      $("#adhkarTextView").scrollTop = 0;
+      const getText = () => isM ? (state.formulas?.adhkarMorning || DEFAULT_ADHKAR_MORNING) : (state.formulas?.adhkarEvening || DEFAULT_ADHKAR_EVENING);
+      renderFormulaDialog($("#adhkarModal"), $("#adhkarTextView"), getText, $("#adhkarDoneBtn"));
     }
     $("#adhkarClose")?.addEventListener("click", () => $("#adhkarModal").close());
     $("#adhkarDoneBtn")?.addEventListener("click", () => {
+      if($("#adhkarDoneBtn").disabled) return;
       if(adhkarOpenKey){
         state.adhkar = state.adhkar || {morning:false, evening:false};
         state.adhkar[adhkarOpenKey] = true;
@@ -2692,9 +2800,9 @@
     function renderMonthly(){
       const m = state.monthlyDone;
       let html = MONTHLY_DEFAULTS.filter(d => actOn(d.id)).map(d => {
-        if(d.type === "count") return `<div class="deed"><div class="deed-line"><div style="flex:1 1 auto;min-width:0"><span class="dname">${esc(d.name)}</span><span class="dmeta">${d.note}${d.id === "khatma" ? " · إجمالي الختمات: " + fmt(Number(state.quran?.totalKhatmas) || 0) : ""}</span></div>
-          <span class="countnum">${fmt(m[d.id])}/${fmt(d.target)} ${d.unit}</span>
-          <button class="btn ghost small" data-month-add="${d.id}:-1" aria-label="تراجع جزء">−١</button><button class="btn ghost small" data-month-add="${d.id}:1">+١</button><button class="btn ghost small" data-month-add="${d.id}:5">+٥</button>${d.id === "khatma" ? '<button class="btn gold small" data-khatma-add="1" title="إضافة ختمة مكتملة يدوياً">+١ ختمة</button>' : ""}</div>
+        if(d.type === "count") return `<div class="deed"><div class="deed-main"><div class="who"><span class="dname">${esc(d.name)}</span><span class="dmeta">${d.note}${d.id === "khatma" ? " · إجمالي الختمات: " + fmt(Number(state.quran?.totalKhatmas) || 0) : ""}</span></div>
+          <span class="countnum">${fmt(m[d.id])}/${fmt(d.target)} ${d.unit}</span></div>
+          <div class="deed-ctrls"><button class="btn ghost small" data-month-add="${d.id}:-1" aria-label="تراجع جزء">−١</button><button class="btn ghost small" data-month-add="${d.id}:1">+١</button><button class="btn ghost small" data-month-add="${d.id}:5">+٥</button>${d.id === "khatma" ? '<button class="btn gold small" data-khatma-add="1" title="إضافة ختمة مكتملة يدوياً">+١ ختمة</button>' : ""}</div>
           <div class="progress"><i style="width:${Math.min(100, m[d.id] / d.target * 100)}%"></i></div></div>`;
         return `<div class="deed"><div class="deed-line"><div style="flex:1 1 auto;min-width:0"><span class="dname">${esc(d.name)}</span><span class="dmeta">${d.note}</span></div>
           <button class="donebtn ${m[d.id] ? "done" : ""}" data-month-done="${d.id}">${m[d.id] ? "تم ✓" : "تم"}</button></div></div>`;
@@ -2992,7 +3100,8 @@
         PRAYERS.forEach(p => {
           if(actOff("p_" + p.id)) return;
           const st = state.prayers[p.id];
-          add("فرض " + p.name,st.done,undefined,"p_" + p.id + "_fard",true,undefined,{mode:st.mode,modeRecorded:!!(st.done || st.modeSet)});
+          add("فرض " + p.name,st.done,undefined,"p_" + p.id + "_fard",true,undefined,
+            {mode:st.modeSet === true ? st.mode : null, modeExplicit:st.modeSet === true});
           p.sunnah.forEach(([label],i) => add("سنة " + p.name + " " + label,st.sunnahDone[i],undefined,"p_" + p.id + "_sunnah_" + i));
           add("ختام " + p.name,st.khatam,undefined,"p_" + p.id + "_khatam");
         });
@@ -3187,8 +3296,14 @@
       const delta=counts[1].rate-counts[0].rate,deltaText=delta===0?"النسبة متساوية":`${delta>0?"زيادة":"انخفاض"} ${fmt(Math.abs(delta))} نقطة مئوية`;
       container.innerHTML=`<div class="report-compare-grid">${periodCards}</div><p class="hint">${esc(work.label)}: ${deltaText}. النسبة مبنية على الأيام اللي لها سجل واضح فقط، وعدد نقاط المكافأة مش داخل في الحساب.</p><details><summary>تفاصيل الأيام لكل فترة</summary><h4>الفترة الأولى</h4>${days[0].map(day=>reportStateRow(day,work)).join("")}<h4>الفترة الثانية</h4>${days[1].map(day=>reportStateRow(day,work)).join("")}</details>`;
     }
+    function recordedPrayerMode(entry){
+      if(entry.modeExplicit === true && ["جماعة","فردية"].includes(entry.mode)) return entry.mode;
+      // Older reports treated the default as a choice. Only individual mode proves a choice there.
+      if(entry.modeExplicit === undefined && entry.modeRecorded === true && entry.mode === "فردية") return entry.mode;
+      return null;
+    }
     function renderPrayerCommitmentReport(startKey, today, span){
-      const totals = {group:{done:0,total:0}, sunnah:{done:0,total:0}, khatam:{done:0,total:0}, nawafil:{done:0,total:0}};
+      const totals = {group:{done:0,total:0,unknown:0}, sunnah:{done:0,total:0}, khatam:{done:0,total:0}, nawafil:{done:0,total:0}};
       let savedDays = 0;
       for(let offset=0; offset<span; offset++){
         const day = dkAddDays(startKey, offset);
@@ -3204,9 +3319,14 @@
         entries.forEach(entry => {
           const key = String(entry.key || "");
           const done = Number(entry.value) > 0;
-          if(/_fard$/.test(key) && done && entry.modeRecorded && typeof entry.mode === "string"){
-            totals.group.total++;
-            if(entry.mode === "جماعة") totals.group.done++;
+          if(/^p_.*_fard$/.test(key) && done){
+            const mode = recordedPrayerMode(entry);
+            if(mode){
+              totals.group.total++;
+              if(mode === "جماعة") totals.group.done++;
+            }else{
+              totals.group.unknown++;
+            }
           }else if(/_sunnah_\d+$/.test(key)){
             totals.sunnah.total++; if(done) totals.sunnah.done++;
           }else if(/_khatam$/.test(key)){
@@ -3229,9 +3349,10 @@
         ["النوافل", totals.nawafil]
       ];
       $("#prayerCommitmentReport").innerHTML =
-        '<p class="hint">كل نسبة هنا تخص البند نفسه في الفترة المختارة. نسب التقرير منفصلة عن نسبة الإنجاز اليومية والنقاط. نسبة الجماعة تُحسب من الفروض المكتملة اللي اتسجّلت لها طريقة أداء.</p>' +
+        '<p class="hint">كل نسبة هنا تخص البند نفسه في الفترة المختارة. نسب التقرير منفصلة عن نسبة الإنجاز اليومية والنقاط. نسبة الجماعة تُحسب من الفروض المكتملة اللي اخترت لها طريقة أداء.</p>' +
         '<div class="week-grid">' + cards.map(([label,value]) => '<div class="wk"><span class="wkl">' + label + '</span>' + formatCommitment(value) + '</div>').join("") + '</div>' +
-        '<p class="hint" style="margin:.5rem 0 0">أيام بها تفاصيل محفوظة: ' + fmt(savedDays) + '.</p>';
+        '<p class="hint" style="margin:.5rem 0 0">أيام بها تفاصيل محفوظة: ' + fmt(savedDays) + '.</p>' +
+        (totals.group.unknown ? '<p class="hint">فروض مكتملة من غير طريقة أداء مؤكدة: ' + fmt(totals.group.unknown) + '.</p>' : "");
     }
     function renderReports(){
       if(!state.user) return;
@@ -3446,11 +3567,14 @@
     $("#dhikrPeriod").addEventListener("change", renderDhikrStats);
 
     /* ---------- personal agenda ---------- */
+    let agendaUndo = null;
     function agendaId(){ return "a" + Date.now().toString(36) + Math.random().toString(36).slice(2); }
     function renderAgenda(){
+      if(agendaUndo && (agendaUndo.list !== state.agenda || agendaUndo.userId !== state.userId)) agendaUndo = null;
+      $("#agendaUndoRow").hidden = !agendaUndo;
       $("#agendaList").innerHTML = state.agenda.length ? state.agenda.map((a, i) =>
         `<div class="list-item"><span style="font-size:1rem;flex:none">📌</span><div style="flex:1 1 auto;min-width:0"><span class="dname">${esc(a.title)}</span><span class="dmeta">${esc(a.date || "بدون تاريخ")} ${esc(a.time || "")}${a.note ? " — " + esc(a.note) : ""}</span></div>
-        <button class="iconbtn" data-agenda-del="${i}" aria-label="حذف">🗑</button></div>`).join("")
+        <button class="iconbtn" type="button" data-agenda-del="${i}" aria-label="حذف موعد ${esc(a.title)}">🗑</button></div>`).join("")
         : '<p class="hint">لا توجد عناصر في أجندتك بعد.</p>';
     }
     $("#agendaForm").addEventListener("submit", e => {
@@ -3462,7 +3586,33 @@
     });
     document.addEventListener("click", e => {
       const d = e.target.closest("[data-agenda-del]");
-      if(d){ state.agenda.splice(Number(d.dataset.agendaDel), 1); renderAgenda(); saveData(); }
+      if(!d) return;
+      const index = Number(d.dataset.agendaDel);
+      const item = state.agenda[index];
+      if(!item) return;
+      state.agenda.splice(index, 1);
+      if(!saveData()){
+        state.agenda.splice(index, 0, item);
+        toast("ما قدرناش نحفظ الحذف.");
+        return;
+      }
+      agendaUndo = {item,index,list:state.agenda,userId:state.userId};
+      renderAgenda();
+      $("#agendaUndo").focus();
+    });
+    $("#agendaUndo").addEventListener("click", () => {
+      if(!agendaUndo || agendaUndo.list !== state.agenda || agendaUndo.userId !== state.userId) return;
+      const {item,index} = agendaUndo;
+      state.agenda.splice(index, 0, item);
+      if(!saveData()){
+        state.agenda.splice(index, 1);
+        toast("ما قدرناش نرجّع الموعد.");
+        return;
+      }
+      agendaUndo = null;
+      renderAgenda();
+      $("#agTitle").focus();
+      toast("اترجّع الموعد");
     });
 
     /* ---------- الحسابات على هذا الهاتف (الإعدادات) ---------- */
@@ -3677,9 +3827,13 @@
       if(delivered || pending.length) saveData();
     }
     setInterval(() => { checkWardReminder(); checkReminders(); }, 30000);
-    window.addEventListener("focus", () => { refreshProfilePeriods(); checkWardReminder(); checkReminders(new Date(), true); });
+    window.addEventListener("focus", () => {
+      void syncSystemNotifications(true);
+      refreshProfilePeriods(); checkWardReminder(); checkReminders(new Date(), true);
+    });
     document.addEventListener("visibilitychange", () => {
       if(document.visibilityState === "visible"){
+        void syncSystemNotifications(true);
         refreshProfilePeriods();
         checkWardReminder();
         checkReminders(new Date(), true);
@@ -5336,6 +5490,12 @@
     }
     void startApp();
     if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")){
+      navigator.serviceWorker.addEventListener("message", event => {
+        const notice = event.data;
+        if(notice?.type !== "ALWIRD_OPEN_NOTIFICATIONS" || !state.user || document.visibilityState !== "visible") return;
+        if(notice.userId === state.userId && state.notifs.some(n => n.systemId === notice.id)) openNotificationInbox();
+        void syncSystemNotifications(true);
+      });
       const hadController = !!navigator.serviceWorker.controller;
       let swReloadNotified = false;
       navigator.serviceWorker.addEventListener("controllerchange", () => {

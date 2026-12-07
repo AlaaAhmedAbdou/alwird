@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="alwird-release" content="2026.12.07.14" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0b4f3a" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -143,10 +144,10 @@
       .gami-topbar .progress i{transition:width .6s cubic-bezier(.4,0,.2,1)}
       .gami-topbar .progress .pmark{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--gold);opacity:.7;border-radius:2px}
       .gami-topbar .gtb-chip{display:inline-flex;align-items:center;gap:.2rem;font-size:.78rem;font-weight:800;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:.2rem .45rem;white-space:nowrap;min-height:auto;cursor:pointer}
-      .gami-topbar .gtb-icon{position:relative;flex:none;width:30px;height:30px;display:grid;place-items:center;background:var(--surface2);border:1px solid var(--line);border-radius:50%;font-size:.95rem;line-height:1;padding:0;min-height:auto;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06)}
-      .gami-topbar .gtb-icon::after,.gami-topbar .gtb-chip::after,.gami-topbar .gtb-pct::after,#dayPoints::after{content:"";position:absolute;inset:-7px -4px}
+      .gami-topbar .gtb-icon{position:relative;flex:none;width:44px;height:44px;min-height:44px;display:grid;place-items:center;border-radius:50%;font-size:.95rem;line-height:1;padding:0}
+      .gami-topbar .gtb-icon::before{content:"";position:absolute;width:30px;height:30px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.06);pointer-events:none}
       .gami-topbar .gtb-chip,.gami-topbar .gtb-pct,#dayPoints{position:relative;cursor:pointer}
-      .gami-topbar .gtb-icon .dot{position:absolute;top:-2px;left:-3px;width:8px;height:8px;border-radius:50%;background:var(--gold);border:1px solid var(--surface)}
+      .gami-topbar .gtb-icon .dot{position:absolute;top:5px;left:5px;width:8px;height:8px;border-radius:50%;background:var(--gold);border:1px solid var(--surface);pointer-events:none}
       .now-step-card{border-inline-start:4px solid var(--gold);padding:.75rem .9rem}
       .day-badge{display:inline-flex;align-items:center;padding:.08rem .45rem;border-radius:999px;font-size:.72rem;font-weight:800;border:1px solid var(--line);background:var(--surface2);color:var(--ink);white-space:nowrap}
       .day-badge[data-state="complete"]{background:rgba(11,79,58,.14);border-color:var(--green);color:var(--green)}
@@ -167,7 +168,7 @@
         .gami-topbar .gtb-chip{font-size:.72rem;padding:.16rem .38rem}
         .gami-topbar .gtb-u{display:none}
         .gami-topbar .progress{min-width:2.4rem}
-        .gami-topbar .gtb-icon{width:28px;height:28px;font-size:.9rem}
+        .gami-topbar .gtb-icon{font-size:.9rem}
       }
       .sheet-wrap{position:fixed;inset:0;z-index:80;background:rgba(20,25,20,.45);display:flex;align-items:flex-end;justify-content:center}
       .sheet{background:var(--bg);width:100%;max-width:520px;max-height:82vh;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;animation:sheetIn .22s ease}
@@ -362,6 +363,12 @@
 
       .list-item{display:flex;align-items:center;gap:.35rem;border:1px solid var(--line);border-radius:10px;padding:.32rem .4rem;margin-bottom:.35rem;background:var(--surface2);flex-wrap:nowrap}
       .list-item .iconbtn{width:2rem;height:2rem;min-height:2rem;font-size:.82rem;border-radius:7px;padding:0;flex:none}
+      #agendaList .dname,#agendaList .dmeta{white-space:normal;overflow-wrap:anywhere}
+      #agendaList .iconbtn{width:44px;height:44px;min-height:44px}
+      #agendaUndoRow:not([hidden]){display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+      #agendaUndo{min-height:44px}
+      :is(#weeklyList,#monthlyList) .donebtn,#monthlyList .btn[data-month-add],#monthlyList .btn[data-khatma-add]{min-width:44px;min-height:44px;flex:none}
+      #monthlyList .deed-main .dname{white-space:normal;overflow-wrap:anywhere}
       /* compact cards on the daily page — same tight padding as the matrix card */
       @media (max-width:640px){ .card{padding:.7rem .55rem} .card h2{font-size:1.25rem;margin-bottom:.4rem} .card h3{font-size:1.02rem;margin:.35rem 0 .3rem} }
       /* slim progress rows in reports */
@@ -437,6 +444,7 @@
       .ward-reader-foot{border-top:1px solid var(--line);padding-bottom:max(.55rem,env(safe-area-inset-bottom))}
       .ward-reader-foot button{flex:1 1 8rem}
       .ward-reader-foot p{width:100%;margin:0}
+      #wardReaderStatus:empty,#wardReaderText[hidden],#wardReaderRetry[hidden]{display:none}
       .ward-reader-body.formula{flex:1;max-height:none;min-height:0;margin:0;border:0;border-radius:0;box-shadow:none;padding:1rem clamp(.9rem,5vw,2rem);font-size:1.24rem;overscroll-behavior:contain;scroll-behavior:auto;text-align:justify;text-justify:inter-word}
       .ward-reader-body.formula p{font-size:inherit;text-align:justify;text-justify:inter-word;line-height:1.95;margin:0 0 .9rem}
       .ward-reader-body.formula p.fq,.ward-reader-body.formula p.fh,.ward-reader-body.formula p.fn{text-align:justify;text-align-last:right;text-justify:inter-word}
@@ -863,6 +871,10 @@
         <div class="card">
           <h2>أجندتي الشخصية</h2>
           <div id="agendaList"></div>
+          <div id="agendaUndoRow" hidden>
+            <span class="hint" role="status">اتحذف الموعد.</span>
+            <button class="btn ghost small" type="button" id="agendaUndo">تراجع عن الحذف</button>
+          </div>
           <form id="agendaForm" style="margin-top:.8rem">
             <div class="grid2">
               <div class="field"><label for="agTitle">العنوان</label><input id="agTitle" required placeholder="مثال: موعد أو تذكير شخصي" /></div>
@@ -896,7 +908,7 @@
         </div>
         <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.07.12</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.07.14</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -1157,7 +1169,7 @@
         <img id="adhkarImgView" src="data:," alt="صورة فضيلة الشيخ صالح أبو خليل" />
         <div class="formula" id="adhkarTextView" style="max-height:48dvh" tabindex="0"></div>
         <div class="rowflex" style="margin-top:.6rem;justify-content:flex-end">
-          <button type="button" class="btn small" id="adhkarDoneBtn">أتممت الأذكار ✓</button>
+           <button type="button" class="btn small" id="adhkarDoneBtn" disabled>أتممت الأذكار ✓</button>
         </div>
       </div>
     </dialog>
@@ -1205,14 +1217,16 @@
     <dialog class="ward-reader" id="wardReader" aria-labelledby="wardReaderTitle">
       <div class="ward-reader-head">
         <h2 id="wardReaderTitle">قراءة الورد</h2>
-        <button class="btn ghost" id="wardReaderSize" type="button" aria-pressed="false">خط أكبر</button>
+        <button class="btn ghost" id="wardReaderSize" type="button" aria-pressed="false" disabled>خط أكبر</button>
         <button class="btn ghost" id="wardReaderClose" type="button">إغلاق</button>
       </div>
-      <div class="ward-reader-body formula" id="wardReaderText" tabindex="0" role="region" aria-label="نص الورد"></div>
+      <p class="hint" id="wardReaderStatus" role="status" style="margin:.5rem .75rem"></p>
+      <div class="ward-reader-body formula" id="wardReaderText" tabindex="0" role="region" aria-label="نص الورد" hidden></div>
       <div class="ward-reader-foot">
+        <button class="btn ghost" id="wardReaderRetry" type="button" hidden>حاول تحميل النص تاني</button>
         <p class="hint">سجّل اللي قرأته. تقدر تكمّل من نفس المكان بعدين.</p>
-        <button class="btn ghost" id="wardReaderPartial" type="button">قرأت جزءًا</button>
-        <button class="btn" id="wardReaderDone" type="button">أتممت الورد</button>
+        <button class="btn ghost" id="wardReaderPartial" type="button" disabled>قرأت جزءًا</button>
+        <button class="btn" id="wardReaderDone" type="button" disabled>أتممت الورد</button>
         <button class="btn ghost hidden" id="wardUndo" type="button">إلغاء تسجيل الورد اليوم</button>
       </div>
     </dialog>
@@ -1253,7 +1267,7 @@
       </div>
     </div>
 
-    <script src="app.js" defer></script>
+    <script src="app.js?v=2026.12.07.14" defer></script>
   </body>
 </html>
 
