@@ -167,4 +167,14 @@ test("page migration preserves old progress separately and leaves memorization a
   assert.equal(quranEntryUnit({counted:true,key:"q_mem"}),"آية");
 });
 
+test("wird-texts.json is bundled in CORE_ASSETS and contains all formulas", () => {
+  const coreBlock = sw.slice(sw.indexOf("const CORE_ASSETS ="), sw.indexOf("const BACKGROUND_ASSETS ="));
+  assert(coreBlock.includes('"wird-texts.json"'), "wird-texts.json must be in CORE_ASSETS for offline first-load");
+  const wt = JSON.parse(fs.readFileSync(__dirname + "/wird-texts.json", "utf8"));
+  assert(typeof wt.morning === "string" && wt.morning.length > 5000);
+  assert(typeof wt.evening === "string" && wt.evening.length > 5000);
+  assert(typeof wt.fawatih === "string" && wt.fawatih.length > 200);
+  assert(typeof wt.khatam === "string" && wt.khatam.length > 200);
+});
+
 console.log(`${passed} new feature & regression tests passed`);

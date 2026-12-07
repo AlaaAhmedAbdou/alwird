@@ -280,14 +280,11 @@ test("evening wird correction adds the missing ya and spacing", () => {
   assert(poem.includes("الـلاَّهِفَــــاتِ\r\nإِلَيْكَ يَدِي"));
 });
 test("bundled morning and evening wird contain the four corrected passages", () => {
-  function bundledWird(kind) {
-    const declaration = new RegExp('const DEFAULT_WIRD_' + kind + ' = ("(?:\\\\.|[^"\\\\])*");');
-    const match = html.match(declaration);
-    assert(match, "Missing bundled " + kind + " wird");
-    return JSON.parse(match[1]);
-  }
-  const morning = bundledWird("MORNING");
-  const evening = bundledWird("EVENING");
+  const wirdTexts = JSON.parse(fs.readFileSync(__dirname + "/wird-texts.json", "utf8"));
+  const morning = wirdTexts.morning;
+  const evening = wirdTexts.evening;
+  assert(typeof morning === "string" && morning.length > 5000, "Missing bundled MORNING wird");
+  assert(typeof evening === "string" && evening.length > 5000, "Missing bundled EVENING wird");
   assert(morning.includes("غَيْرَ مُتَكَبِّرِينَ"));
   assert(evening.includes("لِنَحْمِلَ عَلَيْهِمْ\nفَلَا يَسْتَثْنُونَ وَإِنْ نَشَأْ\nنُغْرِقْهُمْ"));
   assert(evening.includes("تَحْمِلُنِي بِهِ إِلَى عِلِّيِّينَ"));
