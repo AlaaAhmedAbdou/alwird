@@ -1,8 +1,8 @@
-// App release 2026.12.07.02 (Batch 1: Fajr boundary, Jabr, Ozr, Now-Step card, Topbar accessibility).
+// App release 2026.12.07.04 (Batch 3: 12 levels + stars, himma badges, personal best, haptics, themes, CSP, PIN backoff).
 const CACHE_PREFIX = "alwird-v";
-const CACHE = CACHE_PREFIX + "33";
+const CACHE = CACHE_PREFIX + "35";
 const HOME = new URL("index.html", self.registration.scope).href;
-const CORE_ASSETS = ["manifest.webmanifest", "wird-texts.json", "fonts/Amiri-Regular.ttf", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
+const CORE_ASSETS = ["manifest.webmanifest", "app.js", "wird-texts.json", "fonts/Amiri-Regular.ttf", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 const BACKGROUND_ASSETS = [
   "quran-simple.txt",
   "images/library-1.jpg", "images/library-2.webp", "images/library-3.webp", "images/library-4.webp", "images/library-5.webp",

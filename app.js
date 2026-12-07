@@ -1,0 +1,5156 @@
+    "use strict";
+    const $ = s => document.querySelector(s);
+    const $$ = s => Array.from(document.querySelectorAll(s));
+    const fmt = n => Number(n).toLocaleString("ar-EG");
+    const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+
+    const LIBRARY = [
+      {src:"images/library-1.jpg", label:"فضيلة الشيخ صالح أبو خليل"},
+      {src:"images/sheikh-portrait.jpg", label:"بورتريه فضيلة الشيخ صالح"},
+      {src:"images/sheikh-mosque.jpg", label:"فضيلة الشيخ صالح في المسجد"},
+      {src:"images/sheikh-dua.jpg", label:"فضيلة الشيخ صالح في الدعاء"},
+      {src:"images/sheikh-blue.jpg", label:"فضيلة الشيخ صالح — عباءة زرقاء"},
+      {src:"images/about-hadra.jpg", label:"حلقة الحضرة والذكر"},
+      {src:"images/hadra-art.jpg", label:"حضرة أهل الله"},
+      {src:"images/library-2.webp", label:"صحن مسجد في الفجر"},
+      {src:"images/library-3.webp", label:"مصحف ومسبحة"},
+      {src:"images/library-4.webp", label:"فانوس ومسجد في الليل"},
+      {src:"images/library-5.webp", label:"مسجد وواحة وقت الغروب"}
+    ];
+    /* بصمات صور المكتبة الخمسة لما كانت مدمجة في الكود القديم (طول النص وأول ٦٤ حرف).
+       بتستخدم مرة واحدة بس عشان ترحيل الحسابات القديمة من الصورة المخزنة لمسار الملف. */
+    const OLD_LIBRARY_PATHS = {
+      "36892:/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAUDBAgICAgICAgICAgICAgICAgICAcI": "images/library-1.jpg",
+      "59656:UklGRryuAABXRUJQVlA4ILCuAADwcQOdASogAxUCPrFMoEynJCMrJ9O8YWAWCWNt": "images/library-2.webp",
+      "89656:UklGRqAGAQBXRUJQVlA4IJQGAQAQPwSdASogAxUCPrFInEqnJCKkrBh9EOAWCWNo": "images/library-3.webp",
+      "48064:UklGRsaMAABXRUJQVlA4ILqMAACQ0wKdASogAxUCPrFQoU2nJC4vJrRKoeAWCWVu": "images/library-4.webp",
+      "83800:UklGRnr1AABXRUJQVlA4IG71AACwMASdASogAxUCPrFKnkqnJCKkrNS9YOAWCU1p": "images/library-5.webp"
+    };
+    const NIGHT_NAMES = ["لا إله إلا الله","الله","هو","حي","واحد","عزيز","ودود","حق","قهار","قيوم","وهاب","مهيمن","باسط"];
+    const NIGHT_MEANINGS = {"لا إله إلا الله": "لا معبود بحق إلا الله", "الله": "علم على الذات العلية", "هو": "حاضر لا يغيب", "حي": "دائم الحياة", "واحد": "لا ثاني له", "عزيز": "لا نظير له", "ودود": "كثير الود لعباده", "حق": "ثابت لا يتغير", "قهار": "يقهر ولا يُقهر", "قيوم": "قائم بأسباب مخلوقاته", "وهاب": "كثير العطاء", "مهيمن": "مطلع على أفعال مخلوقاته", "باسط": "يبسط الرزق لمن يشاء من عباده"};
+    const NAME_TARGET = 100000;
+    const PRAYERS = [
+      {id:"fajr", name:"الفجر", time:"من الفجر", sunnah:[["قبلية",2]]},
+      {id:"dhuhr", name:"الظهر", time:"وقت الظهر", sunnah:[["قبلية",4],["بعدية",2]]},
+      {id:"asr", name:"العصر", time:"وقت العصر", sunnah:[["قبلية",2]]},
+      {id:"maghrib", name:"المغرب", time:"وقت المغرب", sunnah:[["بعدية",2]]},
+      {id:"isha", name:"العشاء", time:"وقت العشاء", sunnah:[["بعدية",2]]}
+    ];
+    const NAWAFIL = [["duha","صلاة الضحى"],["witr","صلاة الوتر"],["qiyam","قيام الليل"]];
+    const OLD_DEFAULT_KHATAM = "أستغفر الله (ثلاثًا)، اللهم أنت السلام ومنك السلام تباركت يا ذا الجلال والإكرام.\nلا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، اللهم لا مانع لما أعطيت ولا معطي لما منعت، ولا ينفع ذا الجد منك الجد.\nآية الكرسي، وسورة الإخلاص والفلق والناس.\nسبحان الله (٣٣)، والحمد لله (٣٣)، والله أكبر (٣٣)، وتمام المائة: لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.";
+    const OLD_DEFAULT_KHATAM_V2 = "اللهم صلِّ وسلم وبارك على سيدنا محمد عدد حروف القرآن حرفًا حرفًا، وعدد كل حرف ألفَ ألفٍ، عدد صفوف الملائكة صفًّا صفًّا، وعدد كل صف ألفَ ألفٍ، عدد الرمال ذرةً ذرةً، وعدد كل ذرة ألفَ ألفِ مرة، عدد ما أحاط به علمك وجرى به قلمك في برك وبحرك وسائر خلقك، عدد ما أحاط به علمك القديم من الواجب والجائز والمستحيل، وصلى الله على سيدنا محمد وعلى آله وصحبه مثل ذلك.";
+    let DEFAULT_KHATAM = "";
+    const DEFAULT_ISTIGHFAR = "أستغفر الله العظيم وهو التواب الرحيم";
+    const OLD_DEFAULT_SALAT_V2 = "اللهم صلِّ وسلم وبارك على سيدنا ومولانا محمد وعلى آله وصحبه عدد ما في علم الله صلاة دائمة بدوام ملك الله";
+    const DEFAULT_SALAT = "اللَّهُمَّ صَلِّى وَسَلِّم وَبَــــارِك عَلَى سَيِّدِنَا  محَُمَّدٍ وَعَلَى آلِهِ وَصَحْبِهِ عَدَدَ مَا في عِلْمِ  اللهِ صَلاةً دَائِمَةً بِدَوَامِ مُلكِ الله";
+    let DEFAULT_FAWATIH = "";
+    function textFingerprint(s){
+      const str = String(s || "");
+      let h = 2166136261 >>> 0;
+      for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+      return str.length + ":" + h.toString(16);
+    }
+    const OLD_WIRD_MORNING_FPS = new Set(["302:9605ef21","13578:54791bfe","13590:6c4f9ab1","13644:da1748a4","13849:db8dfee6","13850:36d61acc","13587:6a5288ae","12994:2c7eaa57"]);
+    const OLD_WIRD_EVENING_FPS = new Set(["302:9605ef21","10442:33de1c7d","10445:2bc8df0d","10494:6c157d26","10703:c886709d","10709:fce67f12","10490:7a1e74a7","13267:8888b415"]);
+    let DEFAULT_WIRD_MORNING = "";
+    let DEFAULT_WIRD_EVENING = "";
+    function normalizeWirdText(kind, text){
+      let value = String(text || "");
+      if(kind === "morning"){
+        value = value.replace(/ال\s*\*\s*بِسْمِ اللهِّ الرَّحمَْنِ الرَّحِيمِ\s*\r?\n\s*أحسب الناس/g, "بِسْمِ اللهِّ الرَّحمَْنِ الرَّحِيمِ\nالم * أحسب الناس");
+        value = value.replace(/(^|\r?\n)ين(?=الَّلهُمَّ)/g, "$1");
+        value = value.replace(/(^|\r?\n)للهم(?=\s)/g, "$1اللهم");
+        value = value.replace(/ول(?=\s+يسعني غير عفوك)/g, "ولم");
+        value = value.replace("ولَْ يسَعْنِى", "ولَمْ يسَعْنِى");
+        value = value.replace(/فإن ل(?=\s+يكن لذنبي عذر)/g, "فإن لم");
+        value = value.replace("فَإِنْ لَْ يَكُنْ لِذَنْبيِ", "فَإِنْ لَمْ يَكُنْ لِذَنْبيِ");
+        value = value.replace(/والكون\s+(?:ال|إلى)\s+محض\s+ودك/g, "والركون إلى محض ودك");
+        value = value.replace("إِلَ محَْضِ", "إِلَى محَْضِ");
+        value = value.replace(/الشربه?\s+الت\s+اعددتها/g, "الشربة التي أعددتها");
+        value = value.replace(/الشربة الت[يى] اعددتها/g, "الشربة التي أعددتها");
+        value = value.replace("الَِّت أَعْدَدتَها", "الَّتِي أَعْدَدتَها");
+        value = value.replace(/وتلصني/g, "وتخلصني");
+      } else if(kind === "evening"){
+        value = value.replace(/([^\r\n])\r?\n[ \t]*إلَ بَابِ الكَرِيم[ \t]*(?=\r?\n)/, "$1\r\n\r\nإلى بَابِ الكَرِيم");
+        value = value.replace("إل بابِ الكريمِ أشـــدُّ رَحْلِي", "إلى بابِ الكريمِ أشـــدُّ رَحْلِي");
+        value = value.replace("أَغِثْنِى يَا مُغِيثَ الـلاَّهِفَــــاتِ إِلَيْكَ يَدِي فَخُذْهَا حَيثُ تَرْضَى", "أَغِثْنِى يَا مُغِيثَ الـلاَّهِفَــــاتِ\r\nإِلَيْكَ يَدِي فَخُذْهَا حَيثُ تَرْضَى");
+        value = value.replace("وَسَامحِْنِ وَسَانِدْ يَا كَرِيمُ", "وَسَامِحْنِي وَسَانِدْ يَا كَرِيمُ");
+        value = value.replace(/وسامحن(?=\s+وساند)/g, "وسامحني");
+        value = value.replace(/وسامحنى(?=\s+وساند)/g, "وسامحني");
+        value = value.replace(/(وسامحني\s+وساند\s+)ياكريم/g, "$1يا كريم");
+        value = value.replace(/فَاسَْعُونِ/g, "فَاسْمَعُونِ");
+        value = value.replace(/وَافْتََوا/g, "وَافْتَرَوْا");
+        value = value.replace(/أَلَْ يَرَوْا/g, "أَلَمْ يَرَوْا");
+        value = value.replace(/وَاسْتُْنِي/g, "وَاسْتُرْنِي");
+        value = value.replace(/السَّمِيعُ\s*\{/g, "السَّمِيعُ");
+        value = value.replace(/حُجَِّت(?=\s)/g, "حُجَّتِي");
+        value = value.replace(/تَْحمِــــلُنِ بِهِ إِلَ عِليِّين/g, "تَحْمِلُنِي بِهِ إِلَى عِلِّيِّين");
+      }
+      return value;
+    }
+    const WIRD_FORMULA_VERSION = 5;
+    const CORRECTED_DEFAULT_WIRD_MORNING = DEFAULT_WIRD_MORNING;
+    const CORRECTED_DEFAULT_WIRD_EVENING = DEFAULT_WIRD_EVENING;
+    const DEFAULT_WIRD = CORRECTED_DEFAULT_WIRD_MORNING;
+    let wirdTextsLoaded = false, wirdTextsPromise = null;
+    function applyLoadedWirdTexts(data){
+      if(!data || typeof data !== "object") return;
+      if(typeof data.morning === "string") DEFAULT_WIRD_MORNING = data.morning;
+      if(typeof data.evening === "string") DEFAULT_WIRD_EVENING = data.evening;
+      if(typeof data.fawatih === "string") DEFAULT_FAWATIH = data.fawatih;
+      if(typeof data.khatam === "string") DEFAULT_KHATAM = data.khatam;
+      if(state && state.formulas){
+        if(DEFAULT_WIRD_MORNING) state.formulas.morning = DEFAULT_WIRD_MORNING;
+        if(DEFAULT_WIRD_EVENING) state.formulas.evening = DEFAULT_WIRD_EVENING;
+        if(DEFAULT_KHATAM) state.formulas.khatam = DEFAULT_KHATAM;
+      }
+      wirdTextsLoaded = true;
+      if(document.getElementById("fMorning")) $("#fMorning").textContent = DEFAULT_WIRD_MORNING;
+      if(document.getElementById("fEvening")) $("#fEvening").textContent = DEFAULT_WIRD_EVENING;
+      if(document.getElementById("fKhatam")) $("#fKhatam").textContent = DEFAULT_KHATAM;
+    }
+    async function loadWirdTexts(){
+      if(wirdTextsLoaded) return true;
+      if(!wirdTextsPromise){
+        wirdTextsPromise = fetch("./wird-texts.json").then(r => {
+          if(!r.ok) throw new Error("wird-texts " + r.status);
+          return r.json();
+        }).then(data => { applyLoadedWirdTexts(data); return true; })
+        .catch(() => { wirdTextsPromise = null; return false; });
+      }
+      return wirdTextsPromise;
+    }
+    const PERSONAL_PASS = "1234";
+    const DEFAULT_PASS = PERSONAL_PASS;
+
+    let state = {
+      user:null,
+      userId:null,
+      points:0,
+      images:{banner:LIBRARY[0].src, login:LIBRARY[0].src, khatam:LIBRARY[0].src, fawatih:"images/sheikh-dua.jpg"},
+      formulas:{morning:CORRECTED_DEFAULT_WIRD_MORNING, evening:CORRECTED_DEFAULT_WIRD_EVENING, khatam:DEFAULT_KHATAM, istighfar:DEFAULT_ISTIGHFAR, salat:DEFAULT_SALAT},
+      wirdFormulaVersion:WIRD_FORMULA_VERSION,
+      agenda:[{title:"مراجعة ورد الأسبوع", date:"", time:"20:00", note:""}],
+      prayers:{}, nawafil:{}, wird:{morning:false, evening:false, fawatihMorning:false, fawatihEvening:false},
+      counters:[
+        {id:"istighfar", name:"الاستغفار", formula:"أستغفر الله", window:"من العصر إلى المغرب", min:100, target:100, count:0, time:"16:00"},
+        {id:"salat", name:"الصلاة على النبي ﷺ", formula:"اللهم صلِّ على سيدنا محمد", window:"من الصبح إلى العصر", min:100, target:100, count:0, time:"10:00"}
+      ],
+      night:{nameIdx:0, nameCounts:{}, today:0, min:2000, target:2000, nightLog:{}},
+      quran:{unit:"ayah", read:0, readTarget:5, mem:0, memTarget:5, rev:0, revTarget:5, totalKhatmas:0},
+      custom:[], weeklyDone:{}, monthlyDone:{}, itemsOff:{},
+      notifs:[], notifSettings:{channel:"none", reminders:false, cats:{prayers:true, dhikr:true, deeds:true, agenda:true}},
+      finishedDays:[], dhikrLog:{}, sections:{quran:true, weekly:true, monthly:true}, gam:null,
+      wardHistory:{}, wardPrefs:{focus:"none", readerSize:"normal"}, wardReader:{},
+      prayerPrefs:{city:"zagazig", lat:30.5877, lng:31.5020, method:"egypt", madhab:"shafii", hijriAdjust:0, offsets:{fajr:0,dhuhr:0,asr:0,maghrib:0,isha:0}},
+      dayStart:4, dayStartMode:"fajr"
+    };
+    state.gam = gamDefaults();
+    NIGHT_NAMES.forEach(n => state.night.nameCounts[n] = 0);
+    PRAYERS.forEach(p => state.prayers[p.id] = {done:false, mode:"جماعة", ontime:"في وقتها", sunnahDone:{}, khatam:false});
+    NAWAFIL.forEach(([id]) => state.nawafil[id] = false);
+
+    const WEEKLY_DEFAULTS = [
+      {id:"kahf", name:"سورة الكهف", note:"يوم الجمعة"},
+      {id:"silah", name:"صلة الرحم", note:"اتصال أو زيارة"},
+      {id:"sadaqaW", name:"صدقة الأسبوع", note:"ولو بالقليل"},
+      {id:"hadra", name:"الحضرة الخليلية", note:"هل تم حضورها؟"}
+    ];
+    const MONTHLY_DEFAULTS = [
+      {id:"khatma", name:"ختمة قراءة القرآن", note:"إتمام ختمة هذا الشهر", type:"count", target:30, unit:"جزء"},
+      {id:"ayam", name:"صيام الأيام البيض", note:"١٣ و١٤ و١٥ من الشهر الهجري"},
+      {id:"sadaqaM", name:"صدقة الشهر", note:"ولو بالقليل"},
+      {id:"ahl", name:"زيارة آل البيت", note:"هل تمت الزيارة؟"},
+      {id:"nafha", name:"تقديم نفحة", note:"تُقدَّم مرة في الشهر"},
+      {id:"khatmaGroup", name:"ختمة جماعية", note:"ختمة مع الأهل أو الأصحاب"}
+    ];
+    WEEKLY_DEFAULTS.forEach(d => state.weeklyDone[d.id] = false);
+    state.monthlyDone = {khatma:0, ayam:false, sadaqaM:false, ahl:false, nafha:false, khatmaGroup:false};
+    const profileDefaults = JSON.stringify(state);
+
+    /* ---------- حفظ البيانات على الموبايل (تخزين محلي دائم على الجهاز) ---------- */
+    const STORAGE_KEY = "alwird_khalili_phone_v1";
+    /* ---------- حسابات متعددة على نفس الهاتف ----------
+       فهرس الحسابات محفوظ في USERS_KEY: [{id, name, password}] لكل حساب،
+       وبيانات كل حساب محفوظة في مفتاح خاص بيه (userStorageKey) عشان حسابات
+       نفس الهاتف تفضل منفصلة داخل التطبيق. DEFAULT_PASS لترحيل النسخة القديمة فقط. */
+    const USERS_KEY = "alwird_khalili_users_v2";
+    const PREVIEW_USERS_KEY = "alwird_preview_khalili_users_v2";
+    const PREVIEW_STORAGE_KEY = "alwird_preview_khalili_phone_v1";
+    let usersIndex = {users:[], lastUserId:null, sessionUserId:null};
+    let usersIndexRaw = null;
+    function userStorageKey(id){ return STORAGE_KEY + "__u_" + id; }
+    function currentStorageKey(){ return state.userId ? userStorageKey(state.userId) : STORAGE_KEY; }
+    function saveUsersIndex(){
+      if(!storageOK) return false;
+      try{
+        if(localStorage.getItem(USERS_KEY) !== usersIndexRaw) return false;
+        const next = JSON.stringify(usersIndex);
+        localStorage.setItem(USERS_KEY, next);
+        usersIndexRaw = next;
+        return true;
+      }catch(e){ return false; }
+    }
+    function findUserByName(name){
+      const n = String(name || "").trim();
+      return usersIndex.users.find(u => u.name === n) || null;
+    }
+    function currentUserRec(){ return usersIndex.users.find(u => u.id === state.userId) || null; }
+    function hex(bytes){
+      return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+    }
+    async function deriveLock(pin, salt){
+      const encoder = new TextEncoder();
+      const key = await crypto.subtle.importKey("raw", encoder.encode(pin), "PBKDF2", false, ["deriveBits"]);
+      const bytes = await crypto.subtle.deriveBits({
+        name:"PBKDF2", salt, iterations:600000, hash:"SHA-256"
+      }, key, 256);
+      return hex(new Uint8Array(bytes));
+    }
+    async function makeLock(pin){
+      if(!pin) return null;
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      return {salt:hex(salt), hash:await deriveLock(pin, salt)};
+    }
+    async function matchesLock(rec, pin){
+      if(typeof rec.password === "string") return pin === rec.password;
+      if(!rec.lock) return pin === "";
+      if(!pin || !/^[a-f0-9]{32}$/.test(rec.lock.salt || "")) return false;
+      const salt = Uint8Array.from(rec.lock.salt.match(/../g), b => parseInt(b, 16));
+      return await deriveLock(pin, salt) === rec.lock.hash;
+    }
+    function localIndex(raw){
+      if(!raw) return {users:[], lastUserId:null, sessionUserId:null};
+      const parsed = JSON.parse(raw);
+      if(!Array.isArray(parsed?.users)) throw new Error("Invalid account list");
+      return {...parsed, users:parsed.users.filter(u =>
+        typeof u?.id === "string" && /^[a-z0-9_-]+$/i.test(u.id) && typeof u.name === "string" && u.name.trim()
+      )};
+    }
+    async function loadUsersIndex(){
+      if(!storageOK) return;
+      usersIndexRaw = localStorage.getItem(USERS_KEY);
+      usersIndex = localIndex(usersIndexRaw);
+      const previous = JSON.stringify(usersIndex);
+      if(!usersIndex.users.length){
+        const old = localStorage.getItem(STORAGE_KEY);
+        if(old){
+          const data = JSON.parse(old);
+          if(!validateSnapshot(data)) throw new Error("Invalid legacy profile");
+          const id = "legacy";
+          const name = String(data.user?.name || "علاء");
+          if(localStorage.getItem(userStorageKey(id)) === null) localStorage.setItem(userStorageKey(id), old);
+          usersIndex = {users:[{id, name, lock:null}], lastUserId:id, sessionUserId:data.user?.name ? id : null};
+        }
+      }
+      let previewRaw = null;
+      let preview = null;
+      if(!usersIndex.previewImported){
+        previewRaw = localStorage.getItem(PREVIEW_USERS_KEY);
+        preview = localIndex(previewRaw);
+        const previousPreview = localStorage.getItem(PREVIEW_STORAGE_KEY);
+        const imported = new Map();
+        for(const rec of preview.users){
+          const raw = localStorage.getItem(PREVIEW_STORAGE_KEY + "__u_" + rec.id);
+          const matching = usersIndex.users.find(u => u.id === rec.id && u.name === rec.name);
+          if(matching && raw === localStorage.getItem(userStorageKey(matching.id))){
+            imported.set(rec.id, matching.id);
+            continue;
+          }
+          const id = "preview-" + rec.id;
+          const baseName = findUserByName(rec.name) ? rec.name + " (من التجربة)" : rec.name;
+          let name = baseName;
+          let suffix = 2;
+          while(findUserByName(name)) name = baseName + " " + suffix++;
+          if(raw !== null && localStorage.getItem(userStorageKey(id)) === null) localStorage.setItem(userStorageKey(id), raw);
+          if(!usersIndex.users.some(u => u.id === id)) usersIndex.users.push({...rec, id, name});
+          imported.set(rec.id, id);
+        }
+        if(!preview.users.length && previousPreview){
+          const data = JSON.parse(previousPreview);
+          if(validateSnapshot(data)){
+            const id = "preview-legacy";
+            const original = String(data.user?.name || "الحساب السابق");
+            let name = original;
+            let suffix = 2;
+            while(findUserByName(name)) name = original + " (من التجربة " + suffix++ + ")";
+            if(localStorage.getItem(userStorageKey(id)) === null) localStorage.setItem(userStorageKey(id), previousPreview);
+            usersIndex.users.push({id, name, lock:null});
+            imported.set(id, id);
+          }
+        }
+        usersIndex.lastUserId ||= imported.get(preview.lastUserId) || usersIndex.users[0]?.id || null;
+        if(!usersIndexRaw && !usersIndex.sessionUserId) usersIndex.sessionUserId = imported.get(preview.sessionUserId) || null;
+        usersIndex.previewImported = true;
+      }
+      await Promise.all(usersIndex.users.map(async rec => {
+        if(typeof rec.password !== "string") return;
+        // The previous single-profile migration set a public default on these IDs.
+        const inheritedDefault = rec.password === DEFAULT_PASS && /^(preview-)?u[a-z0-9]{8}$/i.test(rec.id);
+        rec.lock = inheritedDefault ? null : await makeLock(rec.password);
+        delete rec.password;
+      }));
+      if(JSON.stringify(usersIndex) !== previous && !saveUsersIndex()) throw new Error("Account migration conflict");
+      if(previewRaw && preview && localStorage.getItem(PREVIEW_USERS_KEY) === previewRaw){
+        // Profiles remain available under both keys. Remove duplicated plaintext credentials.
+        for(const rec of preview.users) delete rec.password;
+        try{ localStorage.setItem(PREVIEW_USERS_KEY, JSON.stringify(preview)); }catch(e){}
+      }
+    }
+    async function createUserRec(name, pass){
+      const n = String(name || "").trim();
+      if(!n) return {error:"اكتب اسم الحساب أولًا."};
+      const p = String(pass == null ? "" : pass);
+      if(p && p.length < 4) return {error:"اكتب ٤ أحرف أو أرقام على الأقل، أو سيب الرمز فاضي."};
+      if(findUserByName(n)) return {error:"فيه حساب بالاسم ده على الجهاز. اختار اسم تاني أو ادخل بحسابك."};
+      let lock;
+      try{ lock = await makeLock(p); }
+      catch(e){ return {error:"تعذّر إعداد رمز القفل. افتح التطبيق من رابط HTTPS."}; }
+      if(findUserByName(n)) return {error:"فيه حساب بالاسم ده على الجهاز."};
+      const rec = {id:"u" + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), name:n, lock};
+      const previousId = usersIndex.lastUserId;
+      usersIndex.users.push(rec);
+      usersIndex.lastUserId = rec.id;
+      if(!saveUsersIndex()){
+        usersIndex.users.pop();
+        usersIndex.lastUserId = previousId;
+        return {error:"تعذّر حفظ الحساب. حدّث الصفحة وتأكد من مساحة التخزين."};
+      }
+      return {rec};
+    }
+    function dayKey(d){ d = d || new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+    /* يوم الورد بيبدأ ٤ الفجر مش ١٢ بالليل: اللي بيسجله بعد نص الليل لحد ٤ الفجر
+       بيتحسب على نفس اليوم، فمش لازم يخلص قبل ١٢. الساعة دي هي الافتراضية،
+       وبيغيّرها من الإعدادات ← «بداية يومي». */
+    const DAY_START_HOUR = 4;
+    const HOUR_TXT = {0:"١٢ بالليل", 1:"١ الفجر", 2:"٢ الفجر", 3:"٣ الفجر", 4:"٤ الفجر", 5:"٥ الفجر", 6:"٦ الصبح", 7:"٧ الصبح", 8:"٨ الصبح", 9:"٩ الصبح", 10:"١٠ الصبح", 11:"١١ الصبح", 12:"١٢ الضهر"};
+    function dayStartHour(){
+      const h = Number(state && state.dayStart);
+      return (isFinite(h) && h >= 0 && h <= 12) ? Math.floor(h) : DAY_START_HOUR;
+    }
+    function dayStartMode(){
+      return state && state.dayStartMode === "fixed" ? "fixed" : "fajr";
+    }
+    function dayStartInfo(calDate, pp = state && state.prayerPrefs){
+      if(dayStartMode() === "fixed" || !pp || typeof calcPrayerTimes !== "function"){
+        return {minutes:dayStartHour() * 60, fallback:false, fixed:true};
+      }
+      const lat = Number(pp.lat), lng = Number(pp.lng);
+      if(!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 66.5){
+        return {minutes:DAY_START_HOUR * 60, fallback:true, fixed:false};
+      }
+      const tz = typeof cityTimezoneOffsetHours === "function" ? cityTimezoneOffsetHours(calDate, pp) : -calDate.getTimezoneOffset() / 60;
+      const times = calcPrayerTimes(calDate, lat, lng, tz, pp.method || "egypt", pp.madhab || "shafii", pp.offsets || {});
+      if(Number.isFinite(times?.fajr) && times.fajr >= 0 && times.fajr < 720){
+        return {minutes:times.fajr, fallback:false, fixed:false};
+      }
+      return {minutes:DAY_START_HOUR * 60, fallback:true, fixed:false};
+    }
+    function dayStartMinutes(calDate = new Date(), pp = state && state.prayerPrefs){
+      return dayStartInfo(calDate, pp).minutes;
+    }
+    function todayKey(now = new Date()){
+      const parts = typeof cityWallParts === "function" ? cityWallParts(now, state && state.prayerPrefs) : null;
+      const y = parts ? parts.year : now.getFullYear();
+      const m = parts ? parts.month : now.getMonth() + 1;
+      const d = parts ? parts.day : now.getDate();
+      const hh = parts ? parts.hour : now.getHours();
+      const mm = parts ? parts.minute : now.getMinutes();
+      const day = new Date(y, m - 1, d);
+      if(hh * 60 + mm < dayStartMinutes(day)) day.setDate(day.getDate() - 1);
+      return dayKey(day);
+    }
+    function nightKey(now = new Date()){
+      const parts = typeof cityWallParts === "function" ? cityWallParts(now, state && state.prayerPrefs) : null;
+      const y = parts ? parts.year : now.getFullYear();
+      const m = parts ? parts.month : now.getMonth() + 1;
+      const d = parts ? parts.day : now.getDate();
+      const hh = parts ? parts.hour : now.getHours();
+      const mm = parts ? parts.minute : now.getMinutes();
+      const cal = new Date(y, m - 1, d);
+      const startM = dayStartMinutes(cal);
+      if(hh * 60 + mm < startM) cal.setDate(cal.getDate() - 1);
+      return dayKey(cal);
+    }
+    /* سطر صغير في الإعدادات بيوضّح يومه الحالي وامتى بيخلص */
+    function renderDayStartLine(){
+      const el = document.getElementById("dayStartNow");
+      if(!el) return;
+      const mode = dayStartMode();
+      const modeSel = document.getElementById("dayStartMode");
+      if(modeSel) modeSel.value = mode;
+      const fixedWrap = document.getElementById("dayStartFixedWrap");
+      if(fixedWrap) fixedWrap.classList.toggle("hidden", mode !== "fixed");
+      const sel = document.getElementById("dayStartHour");
+      if(sel) sel.value = String(dayStartHour());
+      const tk = todayKey();
+      let dayTxt = tk;
+      try{ dayTxt = dkParse(tk).toLocaleDateString("ar-EG", {weekday:"long", day:"numeric", month:"long"}); }catch(e){}
+      const hijri = typeof getHijriInfo === "function" ? getHijriInfo(dkParse(tk)) : {text:""};
+      $("#activeDayLabel").textContent = "يوم التسجيل: " + dayTxt + (hijri.text ? " · " + hijri.text : "");
+      if(mode === "fixed"){
+        el.textContent = "دلوقتي: يومك الحالي " + dayTxt + "، وبيخلص الساعة " + (HOUR_TXT[dayStartHour()] || "٤ الفجر") + ".";
+      } else {
+        const nextDate = dkParse(dkAddDays(tk, 1));
+        const info = dayStartInfo(nextDate);
+        const cityObj = typeof cityById === "function" ? cityById(state.prayerPrefs?.city) : null;
+        const cityTxt = cityObj ? cityObj.name : "موقعك";
+        const timeTxt = typeof formatMinutes12 === "function" ? formatMinutes12(info.minutes) : "٤:٠٠ ص";
+        el.textContent = "دلوقتي: يومك الحالي " + dayTxt + "، وبيخلص " +
+          (info.fallback ? "احتياطيًا الساعة ٤:٠٠ ص (لتعذّر حساب الفجر في خط العرض)" : "عند أذان الفجر القادم (" + timeTxt + ")") +
+          " — حسب " + cityTxt + ".";
+      }
+    }
+    function migrateActiveDayKey(oldKey, newKey){
+      if(!oldKey || !newKey || newKey === oldKey) return false;
+      state.finishedDays = state.finishedDays || [];
+      const moved = state.finishedDays.filter(d => d && d.key === oldKey);
+      state.finishedDays = state.finishedDays.filter(d => !(d && d.key === oldKey));
+      let pct = 0;
+      try{ pct = progressParts().pct; }catch(e){}
+      moved.forEach(d => { pct = Math.max(pct, Number(d.pct) || 0); });
+      const ex = state.finishedDays.find(d => d && d.key === newKey);
+      if(ex) ex.pct = Math.max(Number(ex.pct) || 0, pct);
+      else state.finishedDays.push({date:new Date().toLocaleDateString("ar-EG"), key:newKey, pct});
+      dedupeFinishedDays();
+      rekeyGamificationDay(oldKey, newKey);
+      rekeyProfileDay(oldKey, newKey);
+      return true;
+    }
+    /* تغيير بداية اليوم: لو التغيير نقل «دلوقتي» ليوم تاني، بننقل تسجيل اليوم
+       معاه — ما بنفتحش يوم جديد فاضي وما بنضيّعش اللي عمله. */
+    function setDayStart(h){
+      const next = (isFinite(h) && h >= 0 && h <= 12) ? Math.floor(h) : DAY_START_HOUR;
+      const oldKey = todayKey();
+      state.dayStart = next;
+      const newKey = todayKey();
+      const movedTxt = migrateActiveDayKey(oldKey, newKey) ? " — وتسجيل اليوم اتنقل معاه" : "";
+      setLoadedPeriods(newKey);
+      try{ renderDayStartLine(); renderAll(); }catch(e){}
+      saveData();
+      toast("بداية اليوم بقت " + (HOUR_TXT[next] || "٤ الفجر") + movedTxt);
+    }
+    function setDayStartMode(mode){
+      const nextMode = mode === "fixed" ? "fixed" : "fajr";
+      const oldKey = todayKey();
+      state.dayStartMode = nextMode;
+      const newKey = todayKey();
+      const movedTxt = migrateActiveDayKey(oldKey, newKey) ? " — وتسجيل اليوم اتنقل معاه" : "";
+      setLoadedPeriods(newKey);
+      try{ renderDayStartLine(); renderAll(); }catch(e){}
+      saveData();
+      toast((nextMode === "fajr" ? "تم تفعيل حدّ اليوم من الفجر إلى الفجر" : "تم تفعيل الساعة الثابتة لبداية اليوم") + movedTxt);
+    }
+    function monthKey(day = todayKey()){ return (typeof day === "string" ? day : dayKey(day)).slice(0, 7); }
+    function weekKey(day = todayKey()){
+      const date = typeof day === "string" ? dkParse(day) : new Date(day.getFullYear(), day.getMonth(), day.getDate());
+      date.setDate(date.getDate() - (date.getDay() + 6) % 7);
+      return dayKey(date);
+    }
+    let storageOK = true;
+    try{ localStorage.setItem(STORAGE_KEY + "__t", "1"); localStorage.removeItem(STORAGE_KEY + "__t"); }catch(e){ storageOK = false; }
+    let lastSaveAt = null, saveTimer = null, quotaWarned = false;
+    let lastStoredRaw = null, lastSavedSignature = null, storageConflict = false, storageCorrupt = false, storageWriteFailed = false;
+    function setSaveStatus(){
+      const txt = storageConflict ? "⚠ البيانات اتغيرت في نافذة تانية. نزّل نسخة من تغييراتك لو محتاجها، وحدّث الصفحة قبل ما تكمل."
+        : storageCorrupt ? "⚠ فيه مشكلة في قراءة الحفظ القديم. نزّل الملف المحفوظ من الإعدادات قبل تغييره، أو استرجع نسخة سليمة."
+        : !storageOK || storageWriteFailed ? "⚠ الحفظ غير متاح حاليًا. نزّل نسخة احتياطية من الإعدادات لو محتاج تحفظ تغييراتك."
+        : lastSaveAt ? "💾 <b>محفوظ على موبايلك</b> — آخر حفظ " + lastSaveAt
+        : "💾 الحفظ على الموبايل مفعّل — كل تسجيل يتحفظ تلقائيا";
+      ["saveStatus", "saveStatus2"].forEach(id => { const el = document.getElementById(id); if(el) el.innerHTML = txt; });
+    }
+    function snapshot(){
+      return { v:3, savedAt:Date.now(), meta:{day:state._loadedDay || todayKey(), week:state._loadedWeek || weekKey(), month:state._loadedMonth || monthKey()},
+        user:state.user, points:state.points, images:state.images, formulas:state.formulas, wirdFormulaVersion:state.wirdFormulaVersion,
+        agenda:state.agenda, prayers:state.prayers, nawafil:state.nawafil, wird:state.wird,
+        counters:state.counters, night:state.night, quran:state.quran, custom:state.custom,
+        weeklyDone:state.weeklyDone, monthlyDone:state.monthlyDone, itemsOff:state.itemsOff,
+        notifs:state.notifs.slice(0, 30), notifSettings:state.notifSettings, sections:state.sections, finishedDays:state.finishedDays, dhikrLog:state.dhikrLog, gam:state.gam,
+        dayStart:dayStartHour(), dayStartMode:dayStartMode(), wardHistory:state.wardHistory, wardTrackingStart:state.wardTrackingStart, wardPrefs:state.wardPrefs, wardReader:state.wardReader, prayerPrefs:state.prayerPrefs };
+    }
+    function snapshotSignature(s){ return JSON.stringify({...s, savedAt:0}); }
+    function profileHasCurrentStorage(){
+      if(!state.userId || !storageOK) return false;
+      try{
+        if(localStorage.getItem(currentStorageKey()) !== lastStoredRaw){
+          storageConflict = true;
+          setSaveStatus();
+          return false;
+        }
+        return true;
+      }catch(e){
+        storageOK = false;
+        setSaveStatus();
+        return false;
+      }
+    }
+    function saveData(options){
+      const restoring = options?.restore === true;
+      if(saveTimer !== null){ clearTimeout(saveTimer); saveTimer = null; }
+      if(!state.user || !state.userId || !storageOK || (storageCorrupt && !restoring)){ setSaveStatus(); return false; }
+      if(!profileHasCurrentStorage()) return false;
+      const rolled = rollProfilePeriods();
+      if(rolled) renderAll();
+      logDhikr();
+      const s = snapshot();
+      const sig = snapshotSignature(s);
+      if(sig === lastSavedSignature && !restoring) return true;
+      function commit(next){
+        const raw = JSON.stringify(next);
+        localStorage.setItem(currentStorageKey(), raw);
+        lastStoredRaw = raw;
+      }
+      try{
+        commit(s);
+      }catch(e){
+        if(restoring) return false;
+        try{
+          const images = {...s.images};
+          ["banner", "login", "khatam"].forEach(k => {
+            if(String(images[k]).startsWith("data:") && !LIBRARY.some(img => img.src === images[k])) images[k] = LIBRARY[0].src;
+          });
+          commit({...s, images});
+          if(!quotaWarned){ quotaWarned = true; toast("مساحة حفظ الموبايل امتلأت — اتحفظت بياناتك، لكن الصور المرفوعة الكبيرة اتشالت من النسخة المحفوظة"); }
+        }catch(e2){ storageWriteFailed = true; setSaveStatus(); return false; }
+      }
+      lastSavedSignature = sig;
+      storageCorrupt = false;
+      storageConflict = false;
+      storageWriteFailed = false;
+      lastSaveAt = new Date().toLocaleTimeString("ar-EG", {hour:"numeric", minute:"2-digit"});
+      setSaveStatus();
+      return true;
+    }
+    function saveDataSoon(){ if(saveTimer !== null) clearTimeout(saveTimer); saveTimer = setTimeout(saveData, 700); }
+    function cancelPendingSave(){ if(saveTimer !== null) clearTimeout(saveTimer); saveTimer = null; }
+    function flushSave(){ if(saveTimer !== null) saveData(); }
+    window.addEventListener("pagehide", flushSave);
+    window.addEventListener("storage", e => {
+      if(state.userId && (e.key === currentStorageKey() || e.key === null)) profileHasCurrentStorage();
+    });
+    function resetDaily(){
+      PRAYERS.forEach(p => { const old = state.prayers[p.id] || {}; state.prayers[p.id] = {done:false, mode:old.mode || "جماعة", ontime:"في وقتها", sunnahDone:{}, khatam:false}; });
+      NAWAFIL.forEach(([id]) => state.nawafil[id] = false);
+      state.wird = {morning:false, evening:false, fawatihMorning:false, fawatihEvening:false};
+      state.counters.forEach(c => c.count = 0);
+      state.night.today = 0;
+      state.quran.surahStatus = "";
+      state.quran.surahVerses = 0;
+      state.quran.read = 0; state.quran.mem = 0; state.quran.rev = 0;
+      state.custom.forEach(d => { if(d.period === "daily"){ d.done = false; d.count = 0; } });
+    }
+    function resetWeekly(){
+      WEEKLY_DEFAULTS.forEach(d => state.weeklyDone[d.id] = false);
+      if(state.gam) state.gam.weeklyAt = {};
+      state.custom.forEach(d => { if(d.period === "weekly"){ d.done = false; d.count = 0; } });
+    }
+    function resetMonthly(){
+      state.monthlyDone = {khatma:0, ayam:false, sadaqaM:false, ahl:false, nafha:false, khatmaGroup:false};
+      state.custom.forEach(d => { if(d.period === "monthly"){ d.done = false; d.count = 0; } });
+    }
+    function periodsFor(day = todayKey()){
+      const calendarDay = dkParse(day);
+      return {day, week:weekKey(calendarDay), month:day.slice(0, 7)};
+    }
+    function setLoadedPeriods(day, meta){
+      const periods = periodsFor(day);
+      state._loadedDay = periods.day;
+      state._loadedWeek = meta?.week || periods.week;
+      state._loadedMonth = meta?.month || periods.month;
+    }
+    function rollProfilePeriods(){
+      const periods = periodsFor();
+      const prevDay = state._loadedDay;
+      const dayChanged = !!prevDay && prevDay !== periods.day;
+      const weekChanged = !!state._loadedWeek && state._loadedWeek !== periods.week;
+      const monthChanged = !!state._loadedMonth && state._loadedMonth !== periods.month;
+      if(dayChanged){
+        const entries = [];
+        const {pct} = progressParts(null, entries);
+        const archived = state.finishedDays.find(d => d.key === prevDay);
+        if(archived) Object.assign(archived,{pct,entries});
+        else state.finishedDays.push({date:prevDay,key:prevDay,pct,entries});
+        logDhikr(prevDay);
+        if(typeof syncWardHistory === "function") syncWardHistory(prevDay);
+        if(prevDay < periods.day){
+          if(state.gam?.ozr?.active && dataDate(state.gam.ozr.startDay) && prevDay >= state.gam.ozr.startDay){
+            state.gam.ozrDays = state.gam.ozrDays || {};
+            state.gam.protectedDays = state.gam.protectedDays || {};
+            state.gam.ozrDays[prevDay] = true;
+            state.gam.protectedDays[prevDay] = true;
+          }
+          gamRollover(prevDay, periods.day);
+        }
+        resetDaily();
+      }
+      if(weekChanged) resetWeekly();
+      if(monthChanged) resetMonthly();
+      setLoadedPeriods(periods.day);
+      return dayChanged || weekChanged || monthChanged;
+    }
+    function rekeyProfileDay(oldKey, newKey){
+      logDhikr(oldKey);
+      const current = state.dhikrLog[oldKey];
+      const existing = state.dhikrLog[newKey] || {};
+      state.night.today = Math.max(current.night, Number(existing.night) || 0);
+      state.counters.forEach(c => { c.count = Math.max(current[c.id], Number(existing[c.id]) || 0); });
+      delete state.dhikrLog[oldKey];
+      logDhikr(newKey);
+      if(typeof syncWardHistory === "function") syncWardHistory(oldKey);
+      const history = state.wardHistory || (state.wardHistory = {});
+      if(history[oldKey]){
+        const moved = history[oldKey], target = history[newKey] || {};
+        Object.keys(moved).forEach(id => {
+          if(!target[id] || moved[id] === "done") target[id] = moved[id];
+        });
+        history[newKey] = target;
+        delete history[oldKey];
+      }
+    }
+    function dataRecord(value){ return !!value && typeof value === "object" && !Array.isArray(value); }
+    function dataDate(value){ return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && dayKey(dkParse(value)) === value; }
+    function safeSnapshotTree(value, depth = 0){
+      if(depth > 16) return false;
+      if(typeof value === "number") return Number.isFinite(value);
+      if(!value || typeof value !== "object") return true;
+      return Object.keys(value).every(key =>
+        key !== "__proto__" && key !== "prototype" && key !== "constructor" && safeSnapshotTree(value[key], depth + 1));
+    }
+    function validateSnapshot(s){
+      if(!dataRecord(s) || !safeSnapshotTree(s) ||
+        (s.v != null && ![1, 2, 3].includes(s.v)) ||
+        !dataRecord(s.user) || typeof s.user.name !== "string" || !s.user.name.trim()) return false;
+      if(!s.prayers && !s.wird && !s.counters && !s.quran && s.points == null) return false;
+      const records = ["images", "formulas", "notifSettings", "sections", "itemsOff", "prayers", "nawafil",
+        "wird", "night", "quran", "weeklyDone", "monthlyDone", "dhikrLog", "gam", "meta", "wardHistory", "wardPrefs", "wardReader", "prayerPrefs"];
+      if(records.some(k => s[k] != null && !dataRecord(s[k]))) return false;
+      if(s.dayStartMode != null && !["fajr", "fixed"].includes(s.dayStartMode)) return false;
+      if(["agenda", "counters", "custom", "notifs", "finishedDays"].some(k =>
+        s[k] != null && (!Array.isArray(s[k]) || !s[k].every(dataRecord)))) return false;
+      if(s.meta && ((s.meta.day && !dataDate(s.meta.day)) || (s.meta.week && !dataDate(s.meta.week)) ||
+        (s.meta.month && (typeof s.meta.month !== "string" || !dataDate(s.meta.month + "-01"))))) return false;
+      if(s.finishedDays?.some(d => !dataDate(d.key) && !(s.v !== 3 && !d.key && typeof d.date === "string"))) return false;
+      if(s.points != null && (typeof s.points !== "number" || s.points < 0)) return false;
+      if(s.notifSettings?.cats !== undefined && !dataRecord(s.notifSettings.cats)) return false;
+      if(s.night?.nameCounts !== undefined && !dataRecord(s.night.nameCounts)) return false;
+      if(s.night?.nightLog !== undefined && !dataRecord(s.night.nightLog)) return false;
+      if(s.prayers && Object.values(s.prayers).some(p => !dataRecord(p) ||
+        (p.sunnahDone !== undefined && !dataRecord(p.sunnahDone)) ||
+        (p.mode != null && !["جماعة", "فردية"].includes(p.mode)) ||
+        (p.ontime != null && !["في وقتها", "قضاء"].includes(p.ontime)))) return false;
+      if(s.custom?.some(d => typeof d.id !== "string" || !/^[\w-]+$/.test(d.id) || typeof d.name !== "string" ||
+        !["daily", "weekly", "monthly"].includes(d.period) || !["check", "count"].includes(d.type))) return false;
+      if(s.counters?.some(c => typeof c.id !== "string" ||
+        ["name", "window"].some(k => c[k] != null && (typeof c[k] !== "string" || /[<>]/.test(c[k]))) ||
+        ["min", "target", "count"].some(k => c[k] != null && (typeof c[k] !== "number" || c[k] < 0)))) return false;
+      if(s.gam){
+        const maps = ["badges", "ledger", "chal", "nextTarget", "lastTarget", "hits", "lastEvent",
+          "explicitDays", "protectedDays", "confirmedDays", "nightMiles", "weeklyAt", "jabrDays", "ozrDays"];
+        if(maps.some(k => s.gam[k] !== undefined && !dataRecord(s.gam[k]))) return false;
+        if(s.gam.ozr !== undefined){
+          if(!dataRecord(s.gam.ozr)) return false;
+          if(s.gam.ozr.startDay && !dataDate(s.gam.ozr.startDay)) return false;
+          if(s.gam.ozr.promptedDay && !dataDate(s.gam.ozr.promptedDay)) return false;
+        }
+        if(s.gam.jabrStreakMile != null && (typeof s.gam.jabrStreakMile !== "number" || s.gam.jabrStreakMile < 0)) return false;
+        if(s.gam.badges && !Object.values(s.gam.badges).every(dataDate)) return false;
+        if(s.gam.quests !== undefined && (!dataRecord(s.gam.quests) ||
+          (s.gam.quests.ids !== undefined && (!Array.isArray(s.gam.quests.ids) ||
+            !s.gam.quests.ids.every(id => typeof id === "string"))) ||
+          (s.gam.quests.done !== undefined && !dataRecord(s.gam.quests.done)))) return false;
+      }
+      return true;
+    }
+    const PROFILE_WARD_IDS = ["morning", "evening", "quran"];
+    function cleanWardHistory(value){
+      const history = {};
+      Object.keys(value || {}).forEach(day => {
+        if(!dataDate(day) || !dataRecord(value[day])) return;
+        const record = {};
+        PROFILE_WARD_IDS.forEach(id => {
+          const status = value[day][id];
+          if(status === "partial" || status === "done") record[id] = status;
+        });
+        if(Object.keys(record).length) history[day] = record;
+      });
+      return history;
+    }
+    function loadWardState(s){
+      const p = s.wardPrefs || {}, r = s.wardReader || {};
+      const position = value => typeof value === "number" ? Math.max(0, Math.min(1, value)) : 0;
+      state.wardHistory = cleanWardHistory(s.wardHistory);
+      const firstRecorded = Object.keys(state.wardHistory).sort()[0];
+      state.wardTrackingStart = [s.wardTrackingStart, firstRecorded, todayKey()]
+        .filter(day => typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= todayKey())
+        .sort()[0];
+      state.wardPrefs = {
+        focus:["morning","evening"].includes(p.focus) ? p.focus : "none",
+        readerSize:p.readerSize === "large" ? "large" : "normal"
+      };
+      state.wardReader = {morning:position(r.morning), evening:position(r.evening)};
+    }
+    function applySnapshot(s){
+      if(!validateSnapshot(s)) return false;
+      const before = state;
+      state = JSON.parse(profileDefaults);
+      state.userId = before.userId;
+      try{
+        applySnapshotData(s);
+        return true;
+      }catch(e){
+        state = before;
+        return false;
+      }
+    }
+    function applySnapshotData(s){
+      const hadRewardLedger = !!(s.gam && s.gam.ledger && typeof s.gam.ledger === "object" && !Array.isArray(s.gam.ledger));
+      state.dhikrLog = (s.dhikrLog && typeof s.dhikrLog === "object" && !Array.isArray(s.dhikrLog)) ? s.dhikrLog : {};
+      state.gam = Object.assign(gamDefaults(), (s.gam && typeof s.gam === "object" && !Array.isArray(s.gam)) ? s.gam : {});
+      state.gam.badges = (state.gam.badges && typeof state.gam.badges === "object") ? state.gam.badges : {};
+      if(s.user && s.user.name) state.user = {name:String(s.user.name), id:state.userId || s.user.id || null};
+      if(typeof s.points === "number") state.points = s.points;
+      ["images", "formulas", "notifSettings", "sections", "itemsOff"].forEach(k => { if(s[k] && typeof s[k] === "object") Object.assign(state[k], s[k]); });
+        /* التذكيرات اختيارية: النسخ القديمة اللي كانت مختارة تنبيهات المتصفح بتفضل شغالة،
+           وغيرها بيبدأ مقفول */
+        if(!s.notifSettings || s.notifSettings.reminders === undefined) state.notifSettings.reminders = state.notifSettings.channel === "browser";
+      /* بداية اليوم لازم تترجع قبل ما نقارن يوم الحفظ باليوم الحالي */
+      if(s.dayStart != null && isFinite(Number(s.dayStart))) state.dayStart = Math.min(12, Math.max(0, Math.floor(Number(s.dayStart))));
+      if(s.dayStartMode === "fajr" || s.dayStartMode === "fixed") state.dayStartMode = s.dayStartMode;
+      else state.dayStartMode = (s.dayStart != null && isFinite(Number(s.dayStart)) && Math.floor(Number(s.dayStart)) !== 4) ? "fixed" : "fajr";
+      state.gam.jabrDays = dataRecord(state.gam.jabrDays) ? state.gam.jabrDays : {};
+      state.gam.ozrDays = dataRecord(state.gam.ozrDays) ? state.gam.ozrDays : {};
+      state.gam.grace = Math.min(2, Math.max(0, Number(state.gam.grace) || 0));
+      if(state.gam.jabrStreakMile == null) state.gam.jabrStreakMile = Math.floor(Math.max(0, Number(state.gam.lastGrace) || 0) / 2);
+      const rawOzr = dataRecord(state.gam.ozr) ? state.gam.ozr : {};
+      state.gam.ozr = {
+        active: !!rawOzr.active,
+        startDay: dataDate(rawOzr.startDay) ? rawOzr.startDay : "",
+        promptedDay: dataDate(rawOzr.promptedDay) ? rawOzr.promptedDay : "",
+        hideCalendar: !!rawOzr.hideCalendar
+      };
+      /* نقل الصيغ القديمة الافتراضية إلى الصيغ الجديدة */
+      if(state.formulas.khatam === OLD_DEFAULT_KHATAM || state.formulas.khatam === OLD_DEFAULT_KHATAM_V2) state.formulas.khatam = DEFAULT_KHATAM;
+      if(OLD_WIRD_MORNING_FPS.has(textFingerprint(state.formulas.morning))) state.formulas.morning = CORRECTED_DEFAULT_WIRD_MORNING;
+      if(OLD_WIRD_EVENING_FPS.has(textFingerprint(state.formulas.evening))) state.formulas.evening = CORRECTED_DEFAULT_WIRD_EVENING;
+      const savedWirdFormulaVersion = Math.max(0, Math.floor(Number(s.wirdFormulaVersion) || 0));
+      if(DEFAULT_WIRD_MORNING) state.formulas.morning = DEFAULT_WIRD_MORNING;
+      if(DEFAULT_WIRD_EVENING) state.formulas.evening = DEFAULT_WIRD_EVENING;
+      state.formulas.istighfar = DEFAULT_ISTIGHFAR;
+      state.formulas.salat = DEFAULT_SALAT;
+      if(DEFAULT_KHATAM) state.formulas.khatam = DEFAULT_KHATAM;
+      state.wirdFormulaVersion = Math.max(savedWirdFormulaVersion, WIRD_FORMULA_VERSION);
+      /* The bundled portrait replaces older external images. Preserve choices
+         made from the current library and images uploaded on the device. */
+      ["banner", "login", "khatam", "fawatih"].forEach(k => {
+        if(/^https?:\/\//i.test(String(state.images[k] || ""))) state.images[k] = k === "fawatih" ? "images/sheikh-dua.jpg" : LIBRARY[0].src;
+      });
+      /* ترحيل: اختيارات المكتبة القديمة اتخزت كصورة كاملة جوه بيانات الحساب.
+         نحوّلها لمسار الملف. الصور اللي المستخدم رفعها من جهازه بتفضل زي ما هي. */
+      ["banner", "login", "khatam", "fawatih"].forEach(k => {
+        const v = String(state.images[k] || "");
+        const at = v.indexOf("base64,");
+        if(!v.startsWith("data:image/") || at < 0) return;
+        const b64 = v.slice(at + 7);
+        const hit = OLD_LIBRARY_PATHS[b64.length + ":" + b64.slice(0, 64)];
+        if(hit) state.images[k] = hit;
+      });
+      ["banner","login","khatam","fawatih"].forEach(key => {
+        if(!validProfileImage(state.images[key])) state.images[key] = key === "fawatih" ? "images/sheikh-dua.jpg" : LIBRARY[0].src;
+      });
+      if(Array.isArray(s.agenda)) state.agenda = s.agenda;
+      if(s.prayers) PRAYERS.forEach(p => { if(s.prayers[p.id]) state.prayers[p.id] = Object.assign(state.prayers[p.id], s.prayers[p.id]); });
+      if(s.nawafil) Object.assign(state.nawafil, s.nawafil);
+      if(s.wird) Object.assign(state.wird, s.wird);
+      if(Array.isArray(s.counters)) s.counters.forEach(sc => { const c = state.counters.find(x => x.id === sc.id); if(c) Object.assign(c, sc); });
+      state.counters.forEach(c => { if(c.id === "istighfar") c.formula = DEFAULT_ISTIGHFAR; if(c.id === "salat"){ c.formula = DEFAULT_SALAT; c.window = "من الصبح إلى العصر"; } });
+      if(s.night && typeof s.night === "object"){ Object.assign(state.night, s.night); if(!state.night.nameCounts) state.night.nameCounts = {}; if(!dataRecord(state.night.nightLog)) state.night.nightLog = {}; NIGHT_NAMES.forEach(n => { if(typeof state.night.nameCounts[n] !== "number") state.night.nameCounts[n] = 0; }); if(typeof state.night.nameIdx !== "number" || state.night.nameIdx < 0 || state.night.nameIdx > 12) state.night.nameIdx = 0; }
+      if(s.quran) {
+        Object.assign(state.quran, s.quran);
+        state.quran.unit = s.quran.unit === "ayah" ? "ayah" : "page";
+      }
+      state.quran.totalKhatmas = Math.max(state.gam?.badges?.khatma ? 1 : 0, Math.floor(Number(state.quran.totalKhatmas) || 0));
+      if(s.prayerPrefs && typeof s.prayerPrefs === "object") state.prayerPrefs = Object.assign({city:"zagazig", lat:30.5877, lng:31.5020, method:"egypt", madhab:"shafii", hijriAdjust:0, offsets:{fajr:0,dhuhr:0,asr:0,maghrib:0,isha:0}}, s.prayerPrefs);
+      if(Array.isArray(s.custom)) state.custom = s.custom.filter(d => d && d.id && d.name);
+      if(s.weeklyDone) Object.assign(state.weeklyDone, s.weeklyDone);
+      if(s.monthlyDone) Object.assign(state.monthlyDone, s.monthlyDone);
+      if(Array.isArray(s.notifs)) state.notifs = s.notifs;
+      if(Array.isArray(s.finishedDays)){
+        state.finishedDays = s.finishedDays;
+        dedupeFinishedDays();
+      }
+      const m = s.meta || {};
+      loadWardState(s);
+      const savedAt = Number(s.savedAt);
+      const savedDay = savedAt > 0 && Number.isFinite(savedAt) ? todayKey(new Date(savedAt)) : todayKey();
+      setLoadedPeriods(m.day || savedDay, m);
+      const previousQuranDay = state._loadedDay;
+      state._rolledOnLoad = rollProfilePeriods();
+      migrateQuranUnit(state.quran, previousQuranDay, state._rolledOnLoad);
+      /* ترحيل النسخ القديمة: النسخة اللي قبل سجل المكافآت بتتعلّم مرة واحدة
+         عشان مفيش نقاط بأثر رجعي ولا نقاط مكررة بعد التحديث */
+      if(!hadRewardLedger) seedRewardLedger();
+    }
+    /* يوم واحد = سجل واحد: لو نفس اليوم اتسجل أكتر من مرة (زي ما كان بيحصل
+       لما تدوس «تسجيل نتيجة اليوم» كذا مرة) بنحتفظ بسجل واحد بأعلى نسبة */
+    function dedupeFinishedDays(){
+      const seen = {};
+      (state.finishedDays || []).forEach(d => {
+        if(!d || !d.key) return;
+        const cur = seen[d.key];
+        if(!cur) {
+          const result = {date:d.date || d.key,key:d.key,pct:Number(d.pct)||0};
+          if(Array.isArray(d.entries) && d.entries.every(e => e && typeof e.label === "string" && Number.isFinite(e.value) && e.value >= 0 && Number.isFinite(e.target) && e.target > 0)) result.entries = d.entries;
+          seen[d.key] = result;
+        }
+        else cur.pct = Math.max(cur.pct, Number(d.pct) || 0);
+      });
+      state.finishedDays = Object.keys(seen).sort().map(k => seen[k]);
+      return state.finishedDays;
+    }
+    function loadDataFor(userId, savedRaw){
+      if(!storageOK || !userId) return false;
+      try{
+        const raw = savedRaw === undefined ? localStorage.getItem(userStorageKey(userId)) : savedRaw;
+        if(!raw) return false;
+        return applySnapshot(JSON.parse(raw));
+      }catch(e){ return false; }
+    }
+    function loadData(){ return loadDataFor(state.userId); }
+    /* حالة فارغة تمامًا لحساب جديد: كل العدادات والتسجيلات من الصفر */
+    function resetStateForNewUser(){
+      const {user, userId} = state;
+      state = JSON.parse(profileDefaults);
+      state.user = user;
+      state.userId = userId;
+      if(DEFAULT_WIRD_MORNING) state.formulas.morning = DEFAULT_WIRD_MORNING;
+      if(DEFAULT_WIRD_EVENING) state.formulas.evening = DEFAULT_WIRD_EVENING;
+      if(DEFAULT_KHATAM) state.formulas.khatam = DEFAULT_KHATAM;
+      loadWardState({});
+      setLoadedPeriods(todayKey());
+    }
+
+    function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"), 2600); }
+    async function showBrowserNotification(title, body){
+      try{
+        const registration = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : null;
+        if(registration?.active){
+          await registration.showNotification(title, {body});
+          return;
+        }
+      }catch(e){}
+      try{ new Notification(title, {body}); }catch(e){}
+    }
+    function queueNotif(title, body, now = new Date()){
+      const read = document.visibilityState === "visible" && $("#notifPop").classList.contains("open");
+      state.notifs.unshift({title, body, time:now.toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit"}), read});
+    }
+    function addNotif(title, body, cat){
+      queueNotif(title, body);
+      renderNotifs(); saveDataSoon();
+      const s = state.notifSettings;
+      if(s.channel === "browser" && s.cats[cat] !== false && "Notification" in window && Notification.permission === "granted"){
+        void showBrowserNotification(title, body);
+      }
+    }
+    function renderNotifs(){
+      const list = $("#notifList");
+      list.innerHTML = state.notifs.length ? state.notifs.map(n =>
+        `<div class="notif-item"><b>${esc(n.title)}</b><div>${esc(n.body)}</div><div class="hint">${esc(n.time)}</div></div>`).join("")
+        : '<p class="hint">لا توجد إشعارات بعد.</p>';
+      const unread = state.notifs.reduce((count, notification) => count + (notification.read === true ? 0 : 1), 0);
+      const badge = $("#bellBadge");
+      badge.textContent = fmt(unread);
+      badge.classList.toggle("hidden", unread === 0);
+      $("#bellBtn").setAttribute("aria-label", unread ? "الإشعارات غير المقروءة: " + fmt(unread) : "الإشعارات");
+    }
+
+    /* ---------- login (حسابات متعددة على نفس الهاتف) ---------- */
+    function applyLoginBg(){ $("#loginScreen").style.backgroundImage = `url("${state.images.login}")`; }
+    function renderSavedUsers(){
+      const box = $("#savedUsersBox"), list = $("#savedUsersList");
+      if(!box || !list) return;
+      if(!usersIndex.users.length){ box.classList.add("hidden"); list.innerHTML = ""; return; }
+      box.classList.remove("hidden");
+      const selected = $("#loginName").value.trim();
+      list.innerHTML = "";
+      usersIndex.users.forEach(u => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "user-chip" + (u.name === selected ? " sel" : "");
+        b.textContent = u.name;
+        b.addEventListener("click", () => {
+          $("#loginName").value = u.name;
+          $("#loginErr").textContent = "";
+          renderSavedUsers();
+          $("#loginPass").focus();
+        });
+        list.appendChild(b);
+      });
+    }
+    $("#loginName").addEventListener("input", renderSavedUsers);
+    function enterUser(rec, silent){
+      setNotifPopupOpen(false);
+      if(state.user && state.userId && state.userId !== rec.id) saveData();
+      cancelPendingSave();
+      state.userId = rec.id;
+      state.user = {name:rec.name, id:rec.id};
+      lastSavedSignature = null;
+      lastSaveAt = null;
+      storageConflict = false;
+      storageWriteFailed = false;
+      lastStoredRaw = null;
+      try{ lastStoredRaw = localStorage.getItem(userStorageKey(rec.id)); }
+      catch(e){ storageOK = false; }
+      const loaded = loadDataFor(rec.id, lastStoredRaw);
+      storageCorrupt = lastStoredRaw !== null && !loaded;
+      if(!loaded) resetStateForNewUser();
+      state.userId = rec.id;
+      state.user = {name:rec.name, id:rec.id};
+      usersIndex.lastUserId = rec.id;
+      usersIndex.sessionUserId = rec.id;
+      saveUsersIndex();
+      $("#loginScreen").classList.add("hidden");
+      $("#app").classList.remove("hidden");
+      $("#uiName").textContent = rec.name;
+      $("#avatarInit").textContent = rec.name.charAt(0);
+      applyImages(); renderAll(); renderNotifs();
+      if(loaded){
+        cancelPendingSave();
+        logDhikr();
+        if(!state._rolledOnLoad) lastSavedSignature = snapshotSignature(snapshot());
+      }
+      if(!silent) addNotif("أهلا بك في الورد الخليلى", "يوم مبارك — ابدأ بتسجيل صلواتك وأورادك.", "deeds");
+      saveData();
+      checkWardReminder();
+      checkReminders(new Date(), true);
+      checkBackupReminder();
+    }
+    let pinAttempts = 0, pinLockUntil = 0;
+    $("#loginForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const nowMs = Date.now();
+      if(nowMs < pinLockUntil){
+        const waitSec = Math.ceil((pinLockUntil - nowMs) / 1000);
+        $("#loginErr").textContent = "تمهل " + fmt(waitSec) + " ثانية قبل المحاولة مرة أخرى.";
+        return;
+      }
+      const btn = $("#loginForm").querySelector('button[type="submit"]');
+      if(btn && btn.disabled) return;
+      const name = $("#loginName").value.trim();
+      if(!name){ $("#loginErr").textContent = "اكتب اسمك أولًا."; return; }
+      const pass = $("#loginPass").value;
+      const prevTxt = btn ? btn.textContent : "";
+      if(btn){ btn.disabled = true; btn.textContent = "جارٍ التحقق…"; }
+      try{
+        if(!usersIndex.users.length){
+          /* أول حساب على الهاتف يُنشأ بالاسم ورمز القفل المدخلين. */
+          const r = await createUserRec(name, pass);
+          if(r.error){ $("#loginErr").textContent = r.error; return; }
+          $("#loginErr").textContent = "";
+          enterUser(r.rec);
+          toast("تم إنشاء حسابك على هذا الهاتف ✓");
+          return;
+        }
+        const rec = findUserByName(name);
+        if(!rec){ $("#loginErr").textContent = "الحساب ده مش موجود على الهاتف ده — اختر حسابك من القائمة، أو أنشئ حسابًا جديدًا من الزر اللي تحت."; return; }
+        try{
+          if(!(await matchesLock(rec, pass))){
+            pinAttempts++;
+            if(pinAttempts >= 3){
+              const delaySec = Math.min(300, 5 * Math.pow(2, pinAttempts - 3));
+              pinLockUntil = Date.now() + delaySec * 1000;
+              $("#loginErr").textContent = "رمز القفل غير صحيح — انتظر " + fmt(delaySec) + " ثانية.";
+            } else {
+              $("#loginErr").textContent = "رمز القفل غير صحيح لهذا الحساب.";
+            }
+            return;
+          }
+        }catch(e){ $("#loginErr").textContent = "تعذّر التحقق من الرمز. افتح التطبيق من رابط HTTPS."; return; }
+        pinAttempts = 0; pinLockUntil = 0;
+        $("#loginErr").textContent = "";
+        enterUser(rec);
+      }finally{
+        if(btn){ btn.disabled = false; btn.textContent = prevTxt; }
+      }
+    });
+    $("#showCreateBtn").addEventListener("click", () => {
+      const box = $("#createAccountBox");
+      box.classList.toggle("hidden");
+      if(!box.classList.contains("hidden")) $("#newUserName").focus();
+    });
+    $("#createAccountBtn").addEventListener("click", async () => {
+      const btn = $("#createAccountBtn");
+      if(btn.disabled) return;
+      const prevTxt = btn.textContent;
+      btn.disabled = true; btn.textContent = "جارٍ الإنشاء…";
+      try{
+        const r = await createUserRec($("#newUserName").value, $("#newUserPass").value);
+        if(r.error){ $("#createErr").textContent = r.error; return; }
+        $("#createErr").textContent = "";
+        enterUser(r.rec);
+        toast("تم إنشاء الحساب الجديد «" + r.rec.name + "» على هذا الهاتف ✓");
+      }finally{
+        btn.disabled = false; btn.textContent = prevTxt;
+      }
+    });
+    function logoutToLogin(prefillName){
+      setNotifPopupOpen(false);
+      saveData();
+      cancelPendingSave();
+      state.user = null; state.userId = null;
+      storageConflict = false;
+      storageCorrupt = false;
+      usersIndex.sessionUserId = null;
+      saveUsersIndex();
+      $("#app").classList.add("hidden");
+      $("#loginScreen").classList.remove("hidden");
+      if(prefillName) $("#loginName").value = prefillName;
+      $("#loginPass").value = "";
+      $("#loginErr").textContent = "";
+      applyLoginBg();
+      renderSavedUsers();
+    }
+    $("#logoutBtn").addEventListener("click", () => logoutToLogin(state.user ? state.user.name : ""));
+
+    /* ---------- tabs ---------- */
+    $$("#tabsBar button").forEach(b => b.addEventListener("click", () => {
+      $$("#tabsBar button").forEach(x => x.classList.toggle("active", x === b));
+      $$("section.page").forEach(p => p.classList.toggle("active", p.id === "page-" + b.dataset.tab));
+      ensureTab(b.dataset.tab);
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      window.scrollTo(0, 0);
+      const appEl = $("#app");
+      if(appEl && appEl.scrollIntoView) appEl.scrollIntoView({block:"start"});
+    }));
+    function gotoTab(tab){ const b = $(`#tabsBar button[data-tab="${tab}"]`); if(b) b.click(); }
+
+    /* ---------- bell ---------- */
+    function setNotifPopupOpen(open){
+      $("#notifPop").classList.toggle("open", open);
+      $("#bellBtn").setAttribute("aria-expanded", String(open));
+    }
+    $("#bellBtn").addEventListener("click", () => {
+      const opening = !$("#notifPop").classList.contains("open");
+      setNotifPopupOpen(opening);
+      if(!opening) return;
+      const unread = state.notifs.filter(notification => notification.read !== true);
+      unread.forEach(notification => { notification.read = true; });
+      renderNotifs();
+      if(unread.length) saveData();
+    });
+    $("#notifClose").addEventListener("click", () => setNotifPopupOpen(false));
+    document.addEventListener("click", e => {
+      if(!e.target.closest("#notifPop") && !e.target.closest("#bellBtn")) setNotifPopupOpen(false);
+    });
+
+    /* ---------- محرك المكافآت المركزي ----------
+       كل نقاط التطبيق بتمر من هنا. كل مكافأة مربوطة بمعرّف العمل وفترة استحقاقه
+       (يوم / أسبوع / شهر) وبتُمنح أول مرة بس في الفترة. يعني: «تم» ← «لم يتم» ← «تم»
+       تاني = نقاط مرة واحدة، وتحديث الصفحة أو استرجاع نسخة احتياطية مش بيمنح نقاط جديدة. */
+    const REWARD_LEDGER_VERSION = 2;
+    function rewardPeriodKey(period, day = todayKey()){
+      if(period === "week") return weekKey(day);
+      if(period === "month") return monthKey(day);
+      return day;
+    }
+    function rewardLedger(){
+      const g = state.gam || (state.gam = gamDefaults());
+      if(!g.ledger || typeof g.ledger !== "object" || Array.isArray(g.ledger)) g.ledger = {};
+      if(g.ledgerVersion !== REWARD_LEDGER_VERSION){
+        /* مكافأة المهمة المرتبطة بعمل أسبوعي كانت بتحفظ بمفتاح اليوم. */
+        ["q:kahf", "q:sadaqa"].forEach(id => {
+          const day = g.ledger[id];
+          if(typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day)) g.ledger[id] = weekKey(day);
+        });
+        g.ledgerVersion = REWARD_LEDGER_VERSION;
+      }
+      return g.ledger;
+    }
+    function rekeyGamificationDay(oldDay, newDay){
+      const g = state.gam;
+      if(!g) return;
+      const led = rewardLedger();
+      const totals = rewardDayTotals();
+      if(g.rewardOverflow?.day === oldDay) g.rewardOverflow.day = newDay;
+      if(Object.hasOwn(totals, oldDay)){
+        totals[newDay] = (totals[newDay] || 0) + totals[oldDay];
+        delete totals[oldDay];
+      }
+      const weekly = /^wk:|^q:(kahf|sadaqa)$/;
+      Object.keys(led).forEach(id => {
+        const period = weekly.test(id) ? "week" : id.startsWith("mo:") ? "month" :
+          id.startsWith("d:") ? rewardPeriodForDeed(state.custom.find(d => "d:" + d.id === id)) : "day";
+        const oldPeriod = rewardPeriodKey(period, oldDay);
+        const newPeriod = rewardPeriodKey(period, newDay);
+        if(led[id] === oldPeriod) led[id] = newPeriod;
+        const grant = g.rewardAmounts?.[id];
+        if(grant?.period === oldPeriod && (grant.day === oldDay || (!grant.day && period === "day"))){
+          grant.period = newPeriod;
+          if(grant.day === oldDay) grant.day = newDay;
+        }
+      });
+      ["explicitDays", "confirmedDays", "protectedDays", "jabrDays", "ozrDays"].forEach(key => {
+        if(g[key] && g[key][oldDay]){ g[key][newDay] = g[key][oldDay]; delete g[key][oldDay]; }
+      });
+      if(g.ozr && g.ozr.startDay === oldDay) g.ozr.startDay = newDay;
+      if(g.ozr && g.ozr.promptedDay === oldDay) g.ozr.promptedDay = newDay;
+      [g.hits, g.weeklyAt].forEach(values => {
+        Object.keys(values || {}).forEach(id => { if(values[id] === oldDay) values[id] = newDay; });
+      });
+      if(g.quests && g.quests.day === oldDay){
+        g.quests.day = newDay;
+        Object.keys(g.quests.done || {}).forEach(id => {
+          if(g.quests.done[id] === oldDay) g.quests.done[id] = newDay;
+        });
+      }
+      ["msgSeen", "questsSeen"].forEach(key => { if(g[key] === oldDay) g[key] = newDay; });
+      (Array.isArray(g.rewardLog) ? g.rewardLog : []).forEach(entry => {
+        if(rewardLogDay(entry) === oldDay) entry.day = newDay;
+      });
+    }
+    function rewardDayTotals(){
+      const g = state.gam;
+      if(!g.rewardDayTotals || typeof g.rewardDayTotals !== "object" || Array.isArray(g.rewardDayTotals)){
+        g.rewardDayTotals = {};
+        for(const entry of Array.isArray(g.rewardLog) ? g.rewardLog : []){
+          const day = rewardLogDay(entry);
+          if(day) g.rewardDayTotals[day] = (g.rewardDayTotals[day] || 0) + (Number(entry.p) || 0);
+        }
+      }
+      return g.rewardDayTotals;
+    }
+    function rewardLogPush(itemId, pts, label, periodKey, day){
+      const g = state.gam;
+      if(!g) return;
+      const totals = rewardDayTotals();
+      if(day && day >= dkAddDays(todayKey(), -31)) totals[day] = (totals[day] || 0) + pts;
+      for(const date of Object.keys(totals)){
+        if(date < dkAddDays(todayKey(), -31)) delete totals[date];
+      }
+      if(!Array.isArray(g.rewardLog)) g.rewardLog = [];
+      g.rewardLog.unshift({t:Date.now(), k:itemId, p:Number(pts) || 0, l:String(label || ""), d:periodKey, day});
+      const removed = g.rewardLog.splice(80);
+      const today = todayKey();
+      for(const entry of removed){
+        if(rewardLogDay(entry) !== today) continue;
+        const old = g.rewardOverflow;
+        const rows = old?.day === today && Array.isArray(old.rows) ? old.rows.slice() : [];
+        const index = rows.findIndex(row => row.l === entry.l);
+        if(index < 0) rows.push({l:entry.l, p:entry.p});
+        else rows[index] = {l:entry.l, p:rows[index].p + entry.p};
+        g.rewardOverflow = {day:today, rows};
+      }
+    }
+    function rewardLogDay(entry){
+      if(!entry || entry.day === null) return "";
+      return entry.day || (Number(entry.t) ? todayKey(new Date(entry.t)) : "");
+    }
+    function rewardPointsToday(){
+      return state.gam ? Math.max(0, Number(rewardDayTotals()[todayKey()]) || 0) : 0;
+    }
+    function hasReward(itemId, period){ return rewardLedger()[itemId] === rewardPeriodKey(period); }
+    /* المكافأة المركزية: بترجع true لو النقاط اتمنحت دلوقتي، وfalse لو العمل خد
+       مكافأته خلاص في الفترة دي */
+    function awardOnce(itemId, period, pts, label, silent){
+      if(!state.user || !itemId) return false;
+      const day = todayKey();
+      const pk = rewardPeriodKey(period, day);
+      const led = rewardLedger();
+      if(led[itemId] === pk) return false;
+      led[itemId] = pk;
+      (state.gam.rewardAmounts ||= {})[itemId] = {period:pk, points:pts, day};
+      state.points = (Number(state.points) || 0) + (Number(pts) || 0);
+      rewardLogPush(itemId, pts, label, pk, day);
+      const up = $("#uiPoints");
+      if(up) up.textContent = fmt(state.points);
+      saveDataSoon();
+      try{ renderGamification(); }catch(e){}
+      /* النقاط بقت أقل والتنبيهات أخف: مفيش توست لكل عمل — التفاصيل في سجل المكافآت */
+      if(!silent && Number(pts) >= 20) toast(String(label || "مكافأة") + " — +" + fmt(pts) + " نقطة");
+      return true;
+    }
+    function syncCompletionReward(complete, id, period, points, label, silent){
+      if(complete) return awardOnce(id, period, points, label, silent);
+      if(!hasReward(id, period)) return false;
+      const periodId = rewardPeriodKey(period);
+      const amounts = state.gam.rewardAmounts || {};
+      const logged = (state.gam.rewardLog || []).find(e => e.k === id && e.d === periodId);
+      const grant = amounts[id]?.period === periodId ? amounts[id] : null;
+      const paid = Math.max(0, Number(grant?.points ?? logged?.p) || 0);
+      if(!paid) return false;
+      const grantDay = dataDate(grant?.day) ? grant.day : logged?.p > 0 && dataDate(logged.day) ? logged.day : "";
+      delete rewardLedger()[id];
+      delete amounts[id];
+      const refund = Math.min(state.points, paid);
+      if(refund){
+        state.points -= refund;
+        rewardLogPush(id, -refund, "تصحيح " + label, periodId, grantDay || null);
+        $("#uiPoints").textContent = fmt(state.points);
+      }
+      saveDataSoon();
+      return true;
+    }
+    function rewardPeriodForDeed(d){
+      if(d && d.period === "weekly") return "week";
+      if(d && d.period === "monthly") return "month";
+      return "day";
+    }
+    /* ترحيل آمن: أي عمل متسجل بالفعل في الفترة الحالية بيتعلّم «مستحق» عشان
+       التحديث ما يمنحش نقاط بأثر رجعي ولا يعيد منحها لما تبدّل الحالة */
+    function seedRewardLedger(){
+      if(!state.gam) state.gam = gamDefaults();
+      const led = rewardLedger();
+      const tk = todayKey(), wk = weekKey(), mo = monthKey();
+      PRAYERS.forEach(p => {
+        const st = state.prayers[p.id] || {};
+        if(st.done) led["p:" + p.id] = tk;
+        Object.keys(st.sunnahDone || {}).forEach(i => { if(st.sunnahDone[i]) led["s:" + p.id + ":" + i] = tk; });
+        if(st.khatam) led["k:" + p.id] = tk;
+      });
+      NAWAFIL.forEach(([id]) => { if(state.nawafil[id]) led["n:" + id] = tk; });
+      if(state.wird.morning) led["w:morning"] = tk;
+      if(state.wird.evening) led["w:evening"] = tk;
+      if(state.wird.fawatihMorning) led["f:fawatihMorning"] = tk;
+      if(state.wird.fawatihEvening) led["f:fawatihEvening"] = tk;
+      state.counters.forEach(c => { if(Number(c.count) >= Number(c.target)) led["c:" + c.id] = tk; });
+      if(Number(state.night.today) >= Number(state.night.target)) led["night"] = tk;
+      state.custom.forEach(d => {
+        const pk = d.period === "weekly" ? wk : d.period === "monthly" ? mo : tk;
+        if(d.type === "check" && d.done) led["d:" + d.id] = pk;
+      });
+      WEEKLY_DEFAULTS.forEach(d => { if(state.weeklyDone[d.id]) led["wk:" + d.id] = wk; });
+      MONTHLY_DEFAULTS.forEach(d => { if(state.monthlyDone[d.id]) led["mo:" + d.id] = mo; });
+      const qd = (state.gam.quests && state.gam.quests.done) || {};
+      Object.keys(qd).forEach(id => {
+        if(qd[id] === tk) led["q:" + id] = (id === "kahf" || id === "sadaqa") ? wk : tk;
+      });
+    }
+    /* بونص الزيادة: +١ نقطة عن كل هدف كامل زيادة فوق الهدف، حد أقصى ٣ نقاط في اليوم لكل ذكر.
+       كل درجة (cb1..cb3) بتتمنح مرة واحدة في اليوم عن طريق نفس سجل المكافآت، فالتصفير
+       وإعادة العد ما بيكرروش النقاط، والنسبة اليومية تفضل ١٠٠٪ كحد أقصى. */
+    const BONUS_MAX_TIERS = 3;
+    function bonusBase(target, min){ return Math.max(1, Number(target) || 0, Number(min) || 0); }
+    function bonusTiersEarned(count, target, min){
+      const base = bonusBase(target, min);
+      return Math.max(0, Math.min(BONUS_MAX_TIERS, Math.floor((Number(count) || 0) / base) - 1));
+    }
+    function bonusTiersPaid(id){
+      let n = 0;
+      for(let k = 1; k <= BONUS_MAX_TIERS; k++) if(hasReward("cb" + k + ":" + id, "day")) n = k;
+      return n;
+    }
+    function checkOverTargetBonus(id, name, count, target, min){
+      if(!state.user) return 0;
+      const earned = bonusTiersEarned(count, target, min);
+      let granted = 0;
+      for(let k = 1; k <= earned; k++){
+        if(awardOnce("cb" + k + ":" + id, "day", 1, "بونص زيادة " + name, true)) granted++;
+      }
+      if(granted) toast("بونص زيادة على " + name + " — +" + fmt(granted) + " نقطة 🎁");
+      return granted;
+    }
+    function overTargetBadge(id, count, target, min){
+      const base = bonusBase(target, min);
+      const extra = Math.max(0, (Number(count) || 0) - (Number(target) || 0));
+      if(!extra) return "";
+      const paid = bonusTiersPaid(id);
+      return '<span class="over-badge">+' + fmt(extra) + ' زيادة' + (paid ? ' · بونص +' + fmt(paid) : '') + '</span>';
+    }
+    /* هدف العداد: مكافأة واحدة في اليوم لكل عداد، مهما زاد العدد أو اتغيّر
+       الهدف أو اتصفّر ورجع */
+    function counterCheck(c){
+      if(!c) return;
+      if(Number(c.count) < Number(c.target)) return;
+      const g = state.gam || (state.gam = gamDefaults());
+      if(g.hits && g.hits[c.id] === todayKey()) return; /* اتحقق النهاردة قبل كده */
+      const granted = awardOnce("c:" + c.id, "day", 5, "هدف " + c.name + " لليوم", true);
+      onCounterTargetHit(c);
+      toast("وصلت هدف " + c.name + (granted ? " — +٥ نقاط" : "") + " ✨ هدف بكرة: " + fmt((g.nextTarget || {})[c.id] || c.target));
+    }
+    /* هدف الذكر الليلي: مرة واحدة في اليوم مهما اتغيّر الهدف */
+    function nightCheck(){
+      const n = state.night;
+      if(!n) return;
+      if(Number(n.today) < Number(n.target)) return;
+      awardOnce("night", "day", 5, "هدف الذكر الليلي");
+    }
+    function renderPrayers(){
+      const ozr = typeof isOzrActive === "function" && isOzrActive();
+      const ozrNote = $("#prayerOzrNote"), wrap = $("#prayerMatrixWrap"), npb = $("#nextPrayerBanner");
+      if(ozrNote) ozrNote.classList.toggle("hidden", !ozr);
+      if(wrap) wrap.classList.toggle("hidden", ozr);
+      if(npb) npb.classList.toggle("hidden", ozr);
+      if(ozr){ updateProgress(); return; }
+      const list = $("#prayerBody");
+      const focusKey = document.activeElement?.dataset.prayerControl;
+      list.innerHTML = "";
+      const todayTimes = getTodayPrayerTimes();
+      PRAYERS.forEach(p => {
+        if(actOff("p_" + p.id)) return;
+        const st = state.prayers[p.id];
+        const calcTimeTxt = formatMinutes12(todayTimes[p.id]) || p.time;
+        const row = document.createElement("tr");
+        row.className = "prayer-row";
+        row.classList.toggle("is-complete", !!st.done);
+        const modeSet = st.done || st.modeSet === true;
+        const timeSet = st.done || st.timeSet === true;
+        const modeLabel = st.mode === "جماعة" ? "جماعة" : "فردي";
+        const timeLabel = st.ontime === "في وقتها" ? "وقتها" : "قضاء";
+        const sunnah = (type, short) => {
+          const i = p.sunnah.findIndex(([label]) => label === type);
+          if(i < 0) return '<span class="prayer-empty" aria-hidden="true">—</span>';
+          const count = fmt(p.sunnah[i][1]);
+          return `<button type="button" class="sunnah-chip" data-sunnah="${p.id}:${i}" data-prayer-control="s:${p.id}:${i}" aria-label="سنة ${p.name} ${type}، ${count} ركعات" aria-pressed="${!!st.sunnahDone[i]}">${short} ${count}</button>`;
+        };
+        row.innerHTML = `
+          <th scope="row">${p.name}<small>${calcTimeTxt}</small></th>
+          <td><button type="button" class="donebtn" data-pdone="${p.id}" data-prayer-control="p:${p.id}" aria-label="تسجيل فرض ${p.name}" aria-pressed="${!!st.done}">${st.done ? "✓ تم" : "سجّل"}</button></td>
+          <td><button type="button" class="tgl${modeSet ? "" : " is-unset"}" data-pmode="${p.id}" data-prayer-control="mode:${p.id}" aria-label="أداء ${p.name}: ${modeSet ? modeLabel : "حدّد طريقة الأداء"}" aria-pressed="${!!modeSet && st.mode === "جماعة"}">${modeSet ? modeLabel : "حدّد"}</button></td>
+          <td><button type="button" class="tgl${timeSet ? "" : " is-unset"}" data-ptime="${p.id}" data-prayer-control="time:${p.id}" aria-label="وقت ${p.name}: ${timeSet ? timeLabel : "حدّد وقت الأداء"}" aria-pressed="${!!timeSet && st.ontime === "في وقتها"}">${timeSet ? timeLabel : "حدّد"}</button></td>
+          <td>${sunnah("قبلية", "ق")}</td>
+          <td>${sunnah("بعدية", "ب")}</td>
+          <td><button type="button" class="khatam-badge" data-khatam="${p.id}" data-prayer-control="khatam:${p.id}" aria-label="تسجيل ختام ${p.name}" aria-pressed="${!!st.khatam}"><span aria-hidden="true">${st.khatam ? "✓" : ""}</span></button></td>
+        `;
+        list.appendChild(row);
+      });
+      const nawafil = $("#nawafilRow");
+      nawafil.innerHTML = NAWAFIL.filter(([id]) => actOn("n_" + id)).map(([id, name]) =>
+        `<button class="sunnah-chip ${state.nawafil[id] ? "done" : ""}" data-nawafil="${id}" data-prayer-control="n:${id}" aria-pressed="${!!state.nawafil[id]}">${name}${state.nawafil[id] ? " ✓" : ""}</button>`).join("");
+      if(focusKey) [...list.querySelectorAll("[data-prayer-control]"), ...nawafil.children]
+        .find(button => button.dataset.prayerControl === focusKey)?.focus({preventScroll:true});
+      renderNextPrayerBanner();
+      updateProgress();
+    }
+    document.addEventListener("click", e => {
+      const t = e.target.closest("[data-pdone],[data-pmode],[data-ptime],[data-sunnah],[data-khatam],[data-nawafil]");
+      if(!t) return;
+      if(t.dataset.pdone){
+        const pid = t.dataset.pdone, st = state.prayers[pid];
+        st.done = !st.done;
+        if(st.done && !st.timeSet){
+          const now = new Date();
+          const wall = typeof cityWallParts === "function" ? cityWallParts(now, state.prayerPrefs) : null;
+          const tm = getTodayPrayerTimes(now), nowM = wall ? (wall.hour * 60 + wall.minute) : (now.getHours() * 60 + now.getMinutes());
+          const endMap = {fajr:tm.sunrise, dhuhr:tm.asr, asr:tm.maghrib, maghrib:tm.isha, isha:1440};
+          const endM = endMap[pid];
+          const startM = typeof dayStartMinutes === "function" ? dayStartMinutes(now) : dayStartHour() * 60;
+          if(Number.isFinite(endM) && nowM > endM && nowM >= startM) st.ontime = "قضاء";
+          else st.ontime = "في وقتها";
+          st.timeSet = true;
+        }
+        const pr = PRAYERS.find(x => x.id === pid);
+        syncCompletionReward(st.done, "p:" + pid, "day", 5, "فرض " + (pr ? pr.name : ""));
+      }
+      if(t.dataset.pmode){
+        const st = state.prayers[t.dataset.pmode];
+        if(st.done || st.modeSet) st.mode = st.mode === "جماعة" ? "فردية" : "جماعة";
+        st.modeSet = true;
+      }
+      if(t.dataset.ptime){
+        const st = state.prayers[t.dataset.ptime];
+        if(st.done || st.timeSet) st.ontime = st.ontime === "في وقتها" ? "قضاء" : "في وقتها";
+        st.timeSet = true;
+      }
+      if(t.dataset.sunnah){ const [id, i] = t.dataset.sunnah.split(":"); const st = state.prayers[id]; st.sunnahDone[i] = !st.sunnahDone[i]; const pr = PRAYERS.find(x => x.id === id); syncCompletionReward(st.sunnahDone[i], "s:" + id + ":" + i, "day", 1, "سنة " + (pr ? pr.name : "") + ((pr && pr.sunnah[i] && pr.sunnah[i][0]) ? " " + pr.sunnah[i][0] : ""), true); }
+      if(t.dataset.khatam){ const st = state.prayers[t.dataset.khatam]; st.khatam = !st.khatam; const pr = PRAYERS.find(x => x.id === t.dataset.khatam); syncCompletionReward(st.khatam, "k:" + t.dataset.khatam, "day", 1, "ختم صلاة " + (pr ? pr.name : ""), true); }
+      if(t.dataset.nawafil){
+        const id = t.dataset.nawafil;
+        recordQuestProgress("n_" + id, () => { state.nawafil[id] = !state.nawafil[id]; });
+        syncCompletionReward(state.nawafil[id], "n:" + id, "day", 2, (NAWAFIL.find(x => x[0] === id) || [id, id])[1], true);
+      }
+      renderPrayers();
+    });
+    $("#openKhatamFormula").addEventListener("click", async () => {
+      if(!wirdTextsLoaded) await loadWirdTexts();
+      $("#khatamTextView").innerHTML = formulaHTML(DEFAULT_KHATAM || state.formulas.khatam);
+      $("#khatamImgView").src = state.images.khatam;
+      $("#khatamModal").showModal();
+      $("#khatamTextView").scrollTop = 0;
+    });
+    $("#khatamClose").addEventListener("click", () => $("#khatamModal").close());
+    $("#openFawatihFormula").addEventListener("click", async () => {
+      if(!wirdTextsLoaded) await loadWirdTexts();
+      $("#fawatihTextView").innerHTML = formulaHTML(DEFAULT_FAWATIH);
+      if($("#fawatihImgView")) $("#fawatihImgView").src = state.images.fawatih || "images/sheikh-dua.jpg";
+      $("#fawatihModal").showModal();
+      $("#fawatihTextView").scrollTop = 0;
+    });
+    $("#fawatihClose").addEventListener("click", () => $("#fawatihModal").close());
+
+    /* ---------- محرك مواقيت الصلاة والتاريخ الهجري المحلي (بدون إنترنت) ---------- */
+    const PRAYER_CITIES = [
+      {id:"zagazig", name:"الزقازيق (الشرقية)", lat:30.5877, lng:31.5020, tz:"Africa/Cairo", stdTz:2},
+      {id:"cairo", name:"القاهرة", lat:30.0444, lng:31.2357, tz:"Africa/Cairo", stdTz:2},
+      {id:"alex", name:"الإسكندرية", lat:31.2001, lng:29.9187, tz:"Africa/Cairo", stdTz:2},
+      {id:"mansoura", name:"المنصورة", lat:31.0409, lng:31.3785, tz:"Africa/Cairo", stdTz:2},
+      {id:"asyut", name:"أسيوط", lat:27.1809, lng:31.1837, tz:"Africa/Cairo", stdTz:2},
+      {id:"makkah", name:"مكة المكرمة", lat:21.4225, lng:39.8262, tz:"Asia/Riyadh", stdTz:3},
+      {id:"madinah", name:"المدينة المنورة", lat:24.4672, lng:39.6111, tz:"Asia/Riyadh", stdTz:3},
+      {id:"riyadh", name:"الرياض", lat:24.7136, lng:46.6753, tz:"Asia/Riyadh", stdTz:3},
+      {id:"jeddah", name:"جدة", lat:21.4858, lng:39.1925, tz:"Asia/Riyadh", stdTz:3},
+      {id:"dubai", name:"دبي", lat:25.2048, lng:55.2708, tz:"Asia/Dubai", stdTz:4},
+      {id:"amman", name:"عمّان", lat:31.9539, lng:35.9106, tz:"Asia/Amman", stdTz:3},
+      {id:"kuwait", name:"الكويت", lat:29.3759, lng:47.9774, tz:"Asia/Kuwait", stdTz:3},
+      {id:"doha", name:"الدوحة", lat:25.2854, lng:51.5310, tz:"Asia/Qatar", stdTz:3},
+      {id:"rabat", name:"الرباط", lat:34.0209, lng:-6.8416, tz:"Africa/Casablanca", stdTz:1},
+      {id:"london", name:"لندن", lat:51.5072, lng:-0.1276, tz:"Europe/London", stdTz:0},
+      {id:"newyork", name:"نيويورك", lat:40.7128, lng:-74.0060, tz:"America/New_York", stdTz:-5},
+      {id:"custom", name:"موقع مخصص (إحداثيات محلية)", lat:30.5877, lng:31.5020, tz:null, stdTz:null}
+    ];
+    function cityById(id){ return PRAYER_CITIES.find(c => c.id === id) || null; }
+    function cityWallParts(date, pp = state && state.prayerPrefs){
+      const d = date instanceof Date ? date : new Date();
+      const city = pp && pp.city !== "custom" ? cityById(pp.city) : null;
+      if(city && city.tz){
+        try{
+          const parts = new Intl.DateTimeFormat("en-US", {
+            timeZone: city.tz, year:"numeric", month:"2-digit", day:"2-digit",
+            hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23"
+          }).formatToParts(d);
+          const get = t => Number(parts.find(p => p.type === t)?.value);
+          return {year:get("year"), month:get("month"), day:get("day"), hour:get("hour") % 24, minute:get("minute"), second:get("second")};
+        }catch(e){}
+      }
+      return {year:d.getFullYear(), month:d.getMonth() + 1, day:d.getDate(), hour:d.getHours(), minute:d.getMinutes(), second:d.getSeconds()};
+    }
+    function cityTimezoneOffsetHours(date, pp = state && state.prayerPrefs){
+      const d = date instanceof Date ? date : new Date();
+      const city = pp && pp.city !== "custom" ? cityById(pp.city) : null;
+      if(city && city.tz){
+        try{
+          const p = cityWallParts(d, pp);
+          const asUTC = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+          const base = Math.floor(d.getTime() / 1000) * 1000;
+          return Math.round((asUTC - base) / 60000) / 60;
+        }catch(e){}
+        if(Number.isFinite(city.stdTz)) return city.stdTz;
+      }
+      return -d.getTimezoneOffset() / 60;
+    }
+    const PRAYER_METHODS = {
+      egypt:   {fajr:19.5, isha:17.5},
+      makkah:  {fajr:18.5, ishaMin:90},
+      mwl:     {fajr:18.0, isha:17.0},
+      isna:    {fajr:15.0, isha:15.0},
+      karachi: {fajr:18.0, isha:18.0}
+    };
+    function calcPrayerTimes(date, lat, lng, tzHours, method = "egypt", madhab = "shafii", offsets = {}){
+      const d2r = Math.PI / 180, r2d = 180 / Math.PI;
+      const y = date.getFullYear(), m = date.getMonth() + 1, day = date.getDate();
+      const a = Math.floor((14 - m) / 12), yr = y + 4800 - a, mo = m + 12 * a - 3;
+      const jd = day + Math.floor((153 * mo + 2) / 5) + 365 * yr + Math.floor(yr / 4) - Math.floor(yr / 100) + Math.floor(yr / 400) - 32045 - 0.5 - lng / 360;
+      const D = jd - 2451545.0;
+      const g = (357.529 + 0.98560028 * D) % 360;
+      const q = (280.459 + 0.98564736 * D) % 360;
+      const L = (q + 1.915 * Math.sin(g * d2r) + 0.020 * Math.sin(2 * g * d2r)) % 360;
+      const e = 23.439 - 0.00000036 * D;
+      const RA = Math.atan2(Math.cos(e * d2r) * Math.sin(L * d2r), Math.cos(L * d2r)) * r2d / 15;
+      const decl = Math.asin(Math.sin(e * d2r) * Math.sin(L * d2r)) * r2d;
+      const norm24 = v => ((v % 24) + 24) % 24;
+      const eqt = q / 15 - norm24(RA);
+      const dhuhr = 12 + tzHours - lng / 15 - eqt;
+      function sunAngleTime(angle, ccw){
+        const cosH = (-Math.sin(angle * d2r) - Math.sin(lat * d2r) * Math.sin(decl * d2r)) / (Math.cos(lat * d2r) * Math.cos(decl * d2r));
+        if(cosH < -1 || cosH > 1) return NaN;
+        const h = Math.acos(cosH) * r2d / 15;
+        return dhuhr + (ccw ? -h : h);
+      }
+      const pm = PRAYER_METHODS[method] || PRAYER_METHODS.egypt;
+      let fajr = sunAngleTime(pm.fajr, true);
+      const sunrise = sunAngleTime(0.833, true);
+      const maghrib = sunAngleTime(0.833, false);
+      const factor = madhab === "hanafi" ? 2 : 1;
+      const asrAlt = Math.atan(1 / (factor + Math.tan(Math.abs(lat - decl) * d2r))) * r2d;
+      const asr = sunAngleTime(-asrAlt, false);
+      let isha = pm.ishaMin ? (Number.isFinite(maghrib) ? maghrib + pm.ishaMin / 60 : NaN) : sunAngleTime(pm.isha, false);
+      if((!Number.isFinite(fajr) || !Number.isFinite(isha)) && Number.isFinite(sunrise) && Number.isFinite(maghrib)){
+        const night = ((sunrise - maghrib) % 24 + 24) % 24;
+        if(!Number.isFinite(fajr)) fajr = sunrise - night / 7;
+        if(!Number.isFinite(isha)) isha = maghrib + night / 7;
+      }
+      const toMin = (h, off) => Number.isFinite(h) ? Math.round(norm24(h) * 60 + (Number(off) || 0)) : null;
+      return {
+        fajr: toMin(fajr, offsets.fajr),
+        sunrise: toMin(sunrise, 0),
+        dhuhr: toMin(dhuhr, offsets.dhuhr),
+        asr: toMin(asr, offsets.asr),
+        maghrib: toMin(maghrib, offsets.maghrib),
+        isha: toMin(isha, offsets.isha)
+      };
+    }
+    function formatMinutes12(mins){
+      if(!Number.isFinite(mins)) return "";
+      const m = ((mins % 1440) + 1440) % 1440;
+      const h24 = Math.floor(m / 60), mm = m % 60;
+      return new Date(2000, 0, 1, h24, mm).toLocaleTimeString("ar-EG", {hour:"numeric", minute:"2-digit"});
+    }
+    function getTodayPrayerTimes(now = new Date()){
+      const pp = state.prayerPrefs || {lat:30.5877, lng:31.5020, method:"egypt", madhab:"shafii", offsets:{}};
+      const wall = cityWallParts(now, pp);
+      const cityDate = new Date(wall.year, wall.month - 1, wall.day);
+      const tz = cityTimezoneOffsetHours(now, pp);
+      return calcPrayerTimes(cityDate, Number(pp.lat) || 30.5877, Number(pp.lng) || 31.5020, tz, pp.method, pp.madhab, pp.offsets);
+    }
+    function getHijriInfo(date = new Date()){
+      const adj = Number(state.prayerPrefs?.hijriAdjust) || 0;
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + adj);
+      try{
+        const text = new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura", {day:"numeric", month:"long", year:"numeric"}).format(d);
+        const dayPart = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {day:"numeric"}).format(d);
+        const dayNum = parseInt(dayPart, 10) || 0;
+        return {text, dayNum, isWhiteDay: dayNum >= 13 && dayNum <= 15};
+      }catch(e){ return {text:"", dayNum:0, isWhiteDay:false}; }
+    }
+    function populatePrayerCitySelect(){
+      const sel = $("#ptCity");
+      if(!sel) return;
+      sel.innerHTML = PRAYER_CITIES.map(c => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join("");
+    }
+    function renderPrayerTimeSettings(){
+      populatePrayerCitySelect();
+      const pp = state.prayerPrefs || (state.prayerPrefs = {city:"zagazig", lat:30.5877, lng:31.5020, method:"egypt", madhab:"shafii", hijriAdjust:0, offsets:{}});
+      if($("#ptCity")) $("#ptCity").value = PRAYER_CITIES.some(c => c.id === pp.city) ? pp.city : "custom";
+      if($("#ptMethod")) $("#ptMethod").value = pp.method || "egypt";
+      if($("#ptMadhab")) $("#ptMadhab").value = pp.madhab || "shafii";
+      if($("#ptHijriAdjust")) $("#ptHijriAdjust").value = String(Number(pp.hijriAdjust) || 0);
+      const times = getTodayPrayerTimes();
+      const hijri = getHijriInfo(dkParse(todayKey()));
+      const line = $("#ptStatusLine");
+      if(line){
+        line.textContent = "مواقيت اليوم: الفجر " + formatMinutes12(times.fajr) + " · الظهر " + formatMinutes12(times.dhuhr) +
+          " · العصر " + formatMinutes12(times.asr) + " · المغرب " + formatMinutes12(times.maghrib) + " · العشاء " + formatMinutes12(times.isha) +
+          (hijri.text ? " — " + hijri.text : "");
+      }
+    }
+    function renderNextPrayerBanner(){
+      const el = $("#nextPrayerBanner");
+      if(!el) return;
+      const now = new Date(), wall = cityWallParts(now, state.prayerPrefs), curMin = wall.hour * 60 + wall.minute;
+      const t = getTodayPrayerTimes(now);
+      const order = [["fajr","الفجر"],["dhuhr","الظهر"],["asr","العصر"],["maghrib","المغرب"],["isha","العشاء"]];
+      let next = order.find(([id]) => Number.isFinite(t[id]) && t[id] > curMin);
+      let diff = 0;
+      if(next) diff = t[next[0]] - curMin;
+      else { next = order[0]; diff = (1440 - curMin) + (t.fajr || 240); }
+      const hrs = Math.floor(diff / 60), mins = diff % 60;
+      const leftTxt = (hrs ? fmt(hrs) + " س " : "") + fmt(mins) + " د";
+      const hijri = getHijriInfo(dkParse(todayKey(now)));
+      el.textContent = "الصلاة القادمة: " + next[1] + " (" + formatMinutes12(t[next[0]]) + " · بعد " + leftTxt + ")" +
+        (hijri.isWhiteDay ? " · 🌕 من الأيام البيض" : "");
+    }
+    ["ptCity","ptMethod","ptMadhab","ptHijriAdjust"].forEach(id => {
+      const el = $("#" + id);
+      if(!el) return;
+      el.addEventListener("change", () => {
+        const oldKey = todayKey();
+        const pp = state.prayerPrefs || (state.prayerPrefs = {city:"zagazig", lat:30.5877, lng:31.5020, method:"egypt", madhab:"shafii", hijriAdjust:0, offsets:{}});
+        if(id === "ptCity"){
+          const found = PRAYER_CITIES.find(c => c.id === el.value);
+          pp.city = el.value;
+          if(found && found.id !== "custom"){ pp.lat = found.lat; pp.lng = found.lng; }
+        } else if(id === "ptMethod") pp.method = el.value;
+        else if(id === "ptMadhab") pp.madhab = el.value;
+        else if(id === "ptHijriAdjust") pp.hijriAdjust = Math.max(-2, Math.min(2, Number(el.value) || 0));
+        const newKey = todayKey();
+        if(newKey !== oldKey){ migrateActiveDayKey(oldKey, newKey); setLoadedPeriods(newKey); }
+        renderPrayerTimeSettings();
+        renderPrayers();
+        renderDayStartLine();
+        if(typeof renderNowStepCard === "function") renderNowStepCard();
+        saveData();
+        toast("تم تحديث إعدادات المواقيت والتاريخ الهجري ✓");
+      });
+    });
+    const ptLocate = $("#ptLocateBtn");
+    if(ptLocate) ptLocate.addEventListener("click", () => {
+      if(!navigator.geolocation){ toast("المتصفح لا يدعم تحديد الموقع"); return; }
+      ptLocate.disabled = true;
+      navigator.geolocation.getCurrentPosition(pos => {
+        const pp = state.prayerPrefs || (state.prayerPrefs = {city:"custom", lat:30.5877, lng:31.5020, method:"egypt", madhab:"shafii", hijriAdjust:0, offsets:{}});
+        pp.city = "custom";
+        pp.lat = Math.round(pos.coords.latitude * 10000) / 10000;
+        pp.lng = Math.round(pos.coords.longitude * 10000) / 10000;
+        renderPrayerTimeSettings();
+        renderPrayers();
+        renderDayStartLine();
+        if(typeof renderNowStepCard === "function") renderNowStepCard();
+        saveData();
+        toast("تم حفظ إحداثيات موقعك محليًا على الجهاز ✓");
+        ptLocate.disabled = false;
+      }, () => {
+        toast("تعذّر تحديد الموقع — يمكنك اختيار أقرب مدينة من القائمة");
+        ptLocate.disabled = false;
+      }, {timeout:8000});
+    });
+
+    /* ---------- wird ---------- */
+    /* صيغة الورد بتتعرض بشكل صفحة كتاب: كل سطر فقرة، والسطور القصيرة (الأذكار
+       المتكررة) في وسط الصفحة — من غير أي تغيير في نص الصيغة نفسها */
+    function formulaHTML(text){
+      const lines = String(text == null ? "" : text).split(/\r?\n/).map(x => x.trim()).filter(x => x.length);
+      if(!lines.length) return "";
+      /* السطور اللي فيها تطويل (ــــ) أو مسافات زيادة أو سطر قصير = سطر عرض،
+         بيتعرض في وسط الصفحة زي ما هو. باقي السطور بتتجمّع في فقرة منسّقة.
+         النص نفسه ما بيتغيرش ولا حرف. */
+      const out = [];
+      let buf = [];
+      const flush = () => { if(buf.length){ out.push('<p>' + esc(buf.join(" ")) + '</p>'); buf = []; } };
+      lines.forEach(l => {
+        const tatweel = /\u0640{2,}/.test(l), wideGap = /  +/.test(l), note = /^[\(\uff08]/.test(l);
+        const shortAlone = l.length <= 30 && !buf.length;
+        if(tatweel || wideGap || note || shortAlone){
+          flush();
+          const isHead = tatweel && l.length <= 34;
+          out.push('<p class="' + (note ? "fn" : isHead ? "fh" : "fq") + '">' + esc(l) + '</p>');
+        } else {
+          buf.push(l);
+        }
+      });
+      flush();
+      return out.join("");
+    }
+    const WARD_TITLES = {morning:"الورد الصباحي", evening:"الورد المسائي", quran:"ورد قراءة القرآن"};
+    const WARD_KEYS = ["morning", "evening", "quran"];
+
+    function wardDayStatus(day, kind){
+      const entry = state.wardHistory[day] || {};
+      if(!kind){
+        if(entry.morning === "done" && entry.evening === "done") return "done";
+        return entry.morning || entry.evening ? "partial" : "";
+      }
+      const values = [entry[kind]];
+      if(values.includes("done")) return "done";
+      if(values.includes("partial")) return "partial";
+      return "";
+    }
+
+    function syncWardHistory(day = todayKey()){
+      const old = state.wardHistory[day] || {};
+      const entry = {};
+      ["morning", "evening"].forEach(key => {
+        if(state.wird[key]) entry[key] = "done";
+        else if(old[key] === "partial") entry[key] = "partial";
+      });
+      const quranStatus = quranDailyStatus();
+      if(quranStatus) entry.quran = quranStatus;
+      if(Object.keys(entry).length) state.wardHistory[day] = entry;
+      else delete state.wardHistory[day];
+    }
+
+    function wardWindow(kind, offset = 0, end = todayKey()){
+      let done = 0, partial = 0;
+      for(let i = 0; i < 7; i++){
+        const status = wardDayStatus(dkAddDays(end, -(i + offset * 7)), kind);
+        if(status === "done") done++;
+        if(status === "partial") partial++;
+      }
+      return {done, partial};
+    }
+
+    function wardEnabled(key){
+      return key === "quran" ? secOn("quran") && actOn("q_read") : actOn("w_" + key);
+    }
+
+    function renderWardFocus(){
+      if(!state.user) return;
+      const day = todayKey();
+      const keys = ["morning","evening"].filter(wardEnabled);
+      const completed = keys.filter(key => wardDayStatus(day, key) === "done");
+      let message = "";
+      if(keys.length === 2 && completed.length === 2) message = "اكتمل ورد اليوم ✓";
+      else if(completed.length){
+        message = completed[0] === "morning" ? "الصباحي اتسجّل ✓" : "المسائي اتسجّل ✓";
+        if(keys.length === 2) message += completed[0] === "morning" ? " · باقي المسائي" : " · باقي الصباحي";
+      }
+      const focus = state.wardPrefs.focus;
+      if(completed.includes(focus)){
+        const remaining = message.includes(" · ") ? message.slice(message.indexOf(" · ")) : "";
+        message = (focus === "morning" ? "الصباحي" : "المسائي") + " اتسجّل ✓ · " +
+          fmt(wardWindow(focus).done) + " من " + fmt(wardObservedDays()) + " أيام متابعة" + remaining;
+      }
+      $("#dailyWirdState").textContent = message;
+      $("#wirdCard").classList.toggle("hidden", !keys.length);
+    }
+    function showDayReview(day){
+      const dialog = $("#dayReview");
+      const today = todayKey();
+      const date = $("#reviewDate");
+      if(!dataDate(day) || day > today) day = today;
+      date.max = today;
+      date.value = day;
+      const current = day === today;
+      const stored = state.finishedDays.find(entry => entry.key === day);
+      const items = [];
+      const stats = current ? progressParts(items) : null;
+      const pct = current ? stats.pct : stored?.pct;
+      const stInfo = typeof dayStatusInfo === "function" ? dayStatusInfo(day, pct) : null;
+      const stSuffix = stInfo && stInfo.badgeLabel ? " · " + stInfo.badgeLabel : "";
+      $("#dayReviewTitle").textContent = dkParse(day).toLocaleDateString("ar-EG",{weekday:"long",month:"long",day:"numeric"});
+      $("#reviewSummary").textContent = (pct == null ? "مفيش نسبة إنجاز محفوظة لليوم ده." : "نسبة الإنجاز: " + fmt(pct) + "٪") + stSuffix;
+      if(current){
+        $("#reviewSummary").textContent += " · " + fmt(Math.round(stats.done*100)/100) + " من " + fmt(stats.total) + " عناصر";
+        if(!items.length) items.push("لسه مفيش أعمال مسجّلة.");
+      }else if(stored?.entries){
+        stored.entries.filter(e => e.value > 0).forEach(e => items.push(e.label +
+          (e.counted ? " · " + fmt(e.value) + " من " + fmt(e.target) + (quranEntryUnit(e) ? " " + quranEntryUnit(e) : "") : "")));
+        if(!items.length) items.push("مفيش أعمال مسجّلة.");
+      }else{
+        if(stored) $("#reviewSummary").textContent += " · نسبة محفوظة قبل بدء سجل التفاصيل";
+        const record = state.wardHistory[day] || {};
+        WARD_KEYS.forEach(key => {
+          if(record[key]) items.push(WARD_TITLES[key] + (record[key] === "done" ? " · مكتمل" : " · قراءة جزئية"));
+        });
+        if(!items.length) items.push("مفيش تفاصيل ورد محفوظة.");
+      }
+      $("#reviewItems").replaceChildren(...items.map(item => {
+        const li=document.createElement("li"); li.textContent=item; return li;
+      }));
+      $("#editYesterday").hidden = day !== dkAddDays(today,-1);
+      if(!dialog.open) dialog.showModal();
+    }
+    function renderPointsReview(){
+      const today = todayKey(), total = rewardPointsToday();
+      const gam = state.gam, sums = new Map();
+      function add(entry){
+        if(!entry || !Number.isFinite(entry.p)) return;
+        const label = String(entry.l || "مكافأة");
+        sums.set(label, (sums.get(label) || 0) + entry.p);
+      }
+      for(const entry of gam.rewardLog || []) if(rewardLogDay(entry) === today) add(entry);
+      if(gam.rewardOverflow?.day === today && Array.isArray(gam.rewardOverflow.rows)) gam.rewardOverflow.rows.forEach(add);
+      const known = Array.from(sums.values()).reduce((sum, points) => sum + points, 0);
+      if(total !== known) sums.set("حركات سابقة لم تُحفظ تفاصيلها", total - known);
+      $("#pointsSummary").textContent = "صافي نقاط اليوم: " + fmt(total);
+      const list = $("#pointsItems");
+      list.replaceChildren();
+      for(const [label, points] of sums){
+        const item = document.createElement("li");
+        item.textContent = label + " · " + (points > 0 ? "+" : "") + fmt(points);
+        list.appendChild(item);
+      }
+      if(!sums.size) $("#pointsSummary").textContent += " · لسه مفيش مكافآت مسجّلة النهارده.";
+    }
+    $("#dayPoints").onclick = () => {
+      renderPointsReview();
+      $("#pointsReview").showModal();
+    };
+    $("#activeDayLabel").onclick = $("#gtbPct").onclick = () => showDayReview(todayKey());
+    $("#openYesterday").onclick = () => showDayReview(dkAddDays(todayKey(),-1));
+    $("#reviewDate").onchange = e => showDayReview(e.target.value);
+    $("#backToday").onclick = () => $("#dayReview").close();
+    $("#editYesterday").onclick = () => {
+      $("#dayReview").close();
+      $('[data-tab="reports"]').click();
+      $(".ward-yesterday").open = true;
+      renderWardYesterday();
+      $("#yesterday-morning").focus();
+    };
+    function archivedQuranReading(entry){ return entry.key === "quran" || entry.key === "q_read"; }
+    function renderWardYesterday(){
+      const form = $("#wardYesterdayForm");
+      const day = dkAddDays(todayKey(), -1);
+      form.dataset.day = day;
+      $("#wardYesterdayDate").textContent = dkParse(day).toLocaleDateString("ar-EG", {
+        weekday:"long", day:"numeric", month:"long", year:"numeric"
+      });
+      const entry = state.wardHistory[day] || {};
+      $("#wardYesterdayFields").innerHTML = WARD_KEYS.map(key => `
+        <div class="field"><label for="yesterday-${key}">${WARD_TITLES[key]}</label>
+          <select id="yesterday-${key}" name="${key}">
+            <option value="" ${!entry[key] ? "selected" : ""}>بلا تسجيل</option>
+            <option value="partial" ${entry[key] === "partial" ? "selected" : ""}>جزء من الورد</option>
+            <option value="done" ${entry[key] === "done" ? "selected" : ""}>ورد مكتمل</option>
+          </select>
+        </div>`).join("");
+      const q = state.finishedDays.find(d => d.key === day)?.entries?.find(archivedQuranReading);
+      if(q){
+        const field = document.createElement("label");
+        field.textContent = "عدد " + (quranEntryUnit(q) === "آية" ? "الآيات" : "الصفحات") + " المقروءة من " + fmt(q.target);
+        const input = document.createElement("input");
+        input.id = "yesterdayPages"; input.type = "number"; input.min = "1"; input.value = String(q.value || "");
+        field.appendChild(input); $("#wardYesterdayFields").appendChild(field);
+        const select = $("#yesterday-quran");
+        const toggle = () => { field.hidden = select.value !== "partial"; };
+        select.addEventListener("change",toggle); toggle();
+        if(q.target <= 1) select.querySelector('[value="partial"]').disabled = true;
+      }
+    }
+    $("#wardYesterdayForm").addEventListener("submit", event => {
+      event.preventDefault();
+      if(!state.user) return;
+      const day = dkAddDays(todayKey(), -1);
+      const form = event.currentTarget;
+      if(form.dataset.day !== day){
+        renderWardYesterday();
+        toast("يوم التسجيل اتغيّر. راجع تاريخ امبارح وحاول تاني.");
+        return;
+      }
+      const previous = state.wardHistory[day];
+      const previousStart = state.wardTrackingStart;
+      const archived = state.finishedDays.find(d => d.key === day);
+      const oldEntries = archived?.entries;
+      const oldPct = archived?.pct;
+      const oldPoints = state.points;
+      const oldLog = [...(state.gam.rewardLog || [])];
+      const credits = state.gam.wardCredits || (state.gam.wardCredits = {});
+      const oldCredits = {...credits};
+      const oldTotals = {...rewardDayTotals()};
+      const oldOverflow = state.gam.rewardOverflow;
+      const record = {};
+      WARD_KEYS.forEach(key => {
+        const value = form.elements.namedItem(key).value;
+        if(value === "partial" || value === "done") record[key] = value;
+      });
+      if(oldEntries){
+        const q = oldEntries.find(archivedQuranReading);
+        let pages = q?.value || 0;
+        if(q && record.quran === "partial"){
+          const input = $("#yesterdayPages");
+          pages = Number(input.value);
+          if(!Number.isInteger(pages) || pages < 1 || pages >= q.target){
+            toast("اكتب عدد " + (quranEntryUnit(q) === "آية" ? "الآيات" : "الصفحات") + " المقروءة أقل من الهدف.");
+            input.focus();
+            return;
+          }
+        }
+        archived.entries = oldEntries.map(e => {
+          const key = archivedQuranReading(e) ? "quran" : e.key;
+          if(!WARD_KEYS.includes(key)) return e;
+          if(previous?.[key] === record[key] && (key !== "quran" || record.quran !== "partial" || e.value === pages)) return e;
+          const value = record[key] === "done" ? (key === "quran" ? Math.max(e.value,e.target) : 1)
+            : key === "quran" && record.quran === "partial" ? pages : 0;
+          return e.value === value ? e : {...e,value};
+        });
+        const done = archived.entries.reduce((sum,e) => sum + Math.min(1,e.value/e.target),0);
+        if(archived.entries.some((entry,index) => entry !== oldEntries[index])) archived.pct = resultPercent(done,archived.entries.length);
+      }
+      for(const key of ["morning","evening"]){
+        if(previous?.[key] === record[key]) continue;
+        const id = "w:" + key, stamp = day + "/" + key;
+        const logged = oldLog.filter(e => e.k === id && rewardLogDay(e) === day);
+        const grant = state.gam.rewardAmounts?.[id];
+        const paid = (grant?.period === day && grant.points > 0) ||
+          logged.reduce((n,e) => n + Number(e.p || 0),0) > 0;
+        const wasPaid = credits[stamp] ?? (paid ? true :
+          rewardLedger()[id] === day || previous?.[key] === "done" ? "legacy" : false);
+        if(wasPaid === "legacy"){ credits[stamp] = "legacy"; continue; }
+        const shouldPay = record[key] === "done";
+        credits[stamp] = shouldPay;
+        if(shouldPay === wasPaid) continue;
+        const delta = shouldPay ? 5 : -Math.min(5,state.points);
+        state.points += delta;
+        rewardLogPush(id,delta,"تصحيح " + WARD_TITLES[key],day,day);
+      }
+      if(Object.keys(record).length){
+        state.wardHistory[day] = record;
+        if(!previousStart || day < previousStart) state.wardTrackingStart = day;
+      }else{
+        delete state.wardHistory[day];
+      }
+      if(!saveData()){
+        if(previous) state.wardHistory[day] = previous;
+        else delete state.wardHistory[day];
+        state.wardTrackingStart = previousStart;
+        if(oldEntries) Object.assign(archived,{entries:oldEntries,pct:oldPct});
+        state.points = oldPoints;
+        state.gam.rewardLog = oldLog;
+        state.gam.rewardDayTotals = oldTotals;
+        state.gam.rewardOverflow = oldOverflow;
+        state.gam.wardCredits = oldCredits;
+        toast("ما قدرناش نحفظ التصحيح. راجع حالة الحفظ وحاول تاني.");
+        return;
+      }
+      $("#uiPoints").textContent = fmt(state.points);
+      renderWardFocus();
+      renderGamification();
+      toast("اتحفظ تصحيح ورد امبارح");
+    });
+
+    let wardOpenKey = null;
+    let wardReturnFocus = null;
+    let wardRestoring = false;
+    function rememberWardPosition(force){
+      if(!wardOpenKey || (wardRestoring && force !== true)) return;
+      const view = $("#wardReaderText");
+      const max = view.scrollHeight - view.clientHeight;
+      if(max > 0){
+        state.wardReader[wardOpenKey] = Math.min(1, Math.max(0, view.scrollTop / max));
+        saveDataSoon();
+      }
+    }
+
+    function positionWardReader(progress){
+      const view = $("#wardReaderText");
+      wardRestoring = true;
+      view.scrollTop = progress * Math.max(0, view.scrollHeight - view.clientHeight);
+      requestAnimationFrame(() => { wardRestoring = false; });
+    }
+
+    function renderWardReaderSize(){
+      const large = state.wardPrefs.readerSize === "large";
+      $("#wardReaderText").classList.toggle("ward-large", large);
+      $("#wardReaderSize").setAttribute("aria-pressed", String(large));
+      $("#wardReaderSize").textContent = large ? "خط عادي" : "خط أكبر";
+    }
+
+    async function openWardReader(key, trigger){
+      if(!WARD_KEYS.includes(key) || !wardEnabled(key)) return;
+      if(key === "quran"){
+        const heading = $("#quranCard h2");
+        heading.tabIndex = -1;
+        heading.focus({preventScroll:true});
+        $("#quranCard").scrollIntoView({block:"start"});
+        return;
+      }
+      const dialog = $("#wardReader");
+      if(dialog.open) return;
+      if(!wirdTextsLoaded) await loadWirdTexts();
+      if(dialog.open) return;
+      wardOpenKey = key;
+      wardReturnFocus = trigger;
+      const undo = $("#wardUndo");
+      undo.textContent = "إلغاء تسجيل " + WARD_TITLES[key] + " اليوم";
+      undo.classList.toggle("hidden", !wardDayStatus(todayKey(), key));
+      $("#wardReaderTitle").textContent = WARD_TITLES[key];
+      const view = $("#wardReaderText");
+      const verbatim = key === "morning" || key === "evening";
+      const wardText = (key === "morning" ? DEFAULT_WIRD_MORNING : key === "evening" ? DEFAULT_WIRD_EVENING : "") || state.formulas[key] || "";
+      view.style.whiteSpace = "";
+      if(verbatim){
+        const paragraphs = String(wardText).trim().split(/\r?\n[ \t]*\r?\n+/);
+        view.innerHTML = paragraphs.map(paragraph => `<p>${esc(paragraph.trim()).replace(/\r?\n/g, "<br>")}</p>`).join("");
+      }
+      else view.innerHTML = formulaHTML(wardText);
+      renderWardReaderSize();
+      dialog.showModal();
+      view.focus({preventScroll:true});
+      positionWardReader(Number(state.wardReader[key]) || 0);
+    }
+
+    function setWardStatus(key, status){
+      if(!state.user || (key !== "morning" && key !== "evening") || !wardEnabled(key)) return;
+      const day = todayKey();
+      const recorded = { ...state.wardHistory[day] };
+      if(status) recorded[key] = status;
+      else delete recorded[key];
+      state.wardHistory[day] = recorded;
+      recordQuestProgress("w_" + key, () => {
+        state.wird[key] = status === "done";
+        syncWardHistory(day);
+      });
+      const reward = "w:" + key;
+      syncCompletionReward(status === "done", reward, "day", 5, WARD_TITLES[key]);
+      const credits = state.gam.wardCredits || (state.gam.wardCredits = {});
+      const id = day + "/" + key;
+      const grant = state.gam.rewardAmounts?.[reward];
+      const last = (state.gam.rewardLog || []).find(entry => entry.k === reward && entry.d === day);
+      credits[id] = (grant?.period === day && grant.points > 0) || last?.p > 0 ? true :
+        hasReward(reward, "day") ? "legacy" : false;
+      renderWird();
+      updateProgress();
+    }
+
+
+    $("#wardUndo").addEventListener("click", () => {
+      if(!wardOpenKey || !wardDayStatus(todayKey(), wardOpenKey)) return;
+      setWardStatus(wardOpenKey, "");
+      $("#wardReader").close();
+      toast("اتلغى تسجيل الورد النهارده");
+    });
+    $("#wardReaderText").addEventListener("scroll", rememberWardPosition, {passive:true});
+    const wardDialog = $("#wardReader");
+    wardDialog.addEventListener("cancel", rememberWardPosition);
+    wardDialog.addEventListener("close", () => {
+      wardOpenKey = null;
+      renderWardFocus();
+      const target = wardReturnFocus?.isConnected ? wardReturnFocus : document.querySelector("#wirdCard [data-ward-read]");
+      target?.focus({preventScroll:true});
+      wardReturnFocus = null;
+    });
+    $("#wardReaderClose").addEventListener("click", () => {
+      rememberWardPosition(true);
+      wardDialog.close();
+    });
+    $("#wardReaderSize").addEventListener("click", () => {
+      rememberWardPosition(true);
+      state.wardPrefs.readerSize = state.wardPrefs.readerSize === "large" ? "normal" : "large";
+      renderWardReaderSize();
+      positionWardReader(Number(state.wardReader[wardOpenKey]) || 0);
+      saveDataSoon();
+    });
+    function submitReaderStatus(status){
+      if(!wardOpenKey) return;
+      rememberWardPosition(true);
+      if(status === "done") state.wardReader[wardOpenKey] = 0;
+      setWardStatus(wardOpenKey, status);
+      wardDialog.close();
+      toast(status === "done" ? "اتسجّل الورد كاملًا. تقبّل الله." : "اتسجّل اللي قرأته. تقدر تكمل بعدين.");
+    }
+    $("#wardReaderPartial").addEventListener("click", () => submitReaderStatus("partial"));
+    $("#wardReaderDone").addEventListener("click", () => submitReaderStatus("done"));
+
+    function renderWird(){
+      const mk = (key, title, windowTxt, fwKey) => `
+        <div class="deed-line">
+          <button class="sunnah-chip ${state.wird[fwKey] ? "done" : ""}" data-fawatih="${fwKey}" title="الفواتح — اضغط لما تخلصها">فواتح${state.wird[fwKey] ? " ✓" : ""}</button>
+          <div style="flex:1 1 auto;min-width:0"><span class="dname">${title}</span><span class="dmeta">${windowTxt}${wardDayStatus(todayKey(), key) === "partial" ? " · قراءة جزئية" : ""}</span></div>
+          <button class="donebtn ${state.wird[key] ? "done" : ""}" data-wird="${key}" aria-pressed="${!!state.wird[key]}">${state.wird[key] ? "تم ✓" : "تم"}</button>
+          <button class="btn ghost small" data-ward-read="${key}" aria-label="قراءة ${title}">${wardDayStatus(todayKey(),key) === "partial" ? "كمّل" : "اقرأ"}</button>
+        </div>`;
+      $("#wirdMorning").innerHTML = mk("morning", "الورد الصباحي", "من الفجر إلى المغرب", "fawatihMorning");
+      $("#wirdEvening").innerHTML = mk("evening", "الورد المسائي", "من المغرب إلى الفجر", "fawatihEvening");
+      const wm = $("#wirdMorning"), we = $("#wirdEvening");
+      if(wm) wm.classList.toggle("hidden", actOff("w_morning"));
+      if(we) we.classList.toggle("hidden", actOff("w_evening"));
+    }
+    document.addEventListener("click", e => {
+      const w = e.target.closest("[data-wird]");
+      if(w){ const k = w.dataset.wird; setWardStatus(k, state.wird[k] ? "" : "done"); }
+      const wardRead = e.target.closest("[data-ward-read]");
+      if(wardRead) openWardReader(wardRead.dataset.wardRead, wardRead);
+      const fw = e.target.closest("[data-fawatih]");
+      if(fw){ const k2 = fw.dataset.fawatih; state.wird[k2] = !state.wird[k2]; syncCompletionReward(state.wird[k2], "f:" + k2, "day", 1, k2 === "fawatihMorning" ? "فواتح الورد الصباحي" : "فواتح الورد المسائي", true); renderWird(); updateProgress(); }
+      const f = e.target.closest("[data-formula]");
+      if(f){ const box = $("#formula-" + f.dataset.formula); box.classList.toggle("hidden"); f.textContent = box.classList.contains("hidden") ? "الصيغة" : "إخفاء"; }
+    });
+
+    /* ---------- counters & tasbih ---------- */
+    let tasbihCtx = null;
+    function renderCounters(){
+      const openF = new Set([...document.querySelectorAll("#counterDeeds .formula:not(.hidden)")].map(x => x.id));
+      const displayOrder = {salat:0, istighfar:1};
+      const counters = state.counters.filter(c => actOn("c_" + c.id)).sort((a,b) =>
+        (displayOrder[a.id] ?? 2) - (displayOrder[b.id] ?? 2));
+      $("#counterDeeds").innerHTML = counters.map(c => `
+        <div class="deed">
+          <div class="deed-main">
+            <div class="who"><span class="dname">${c.name}</span><span class="dmeta">${c.window} · حد أدنى ${fmt(c.min)}</span></div>
+            <span class="countnum">${fmt(c.count)}/${fmt(c.target)}</span>
+          </div>
+          ${overTargetBadge(c.id, c.count, c.target, c.min)}
+          <div class="deed-ctrls">
+            <span class="ctrllab">هدفك:</span>
+            <input type="number" class="mini-input" min="${c.min}" value="${c.target}" data-target-for="${c.id}" aria-label="المستهدف الشخصي لـ${c.name} — لا يقل عن ${fmt(c.min)}" title="هدفك الشخصي (لا يقل عن ${fmt(c.min)})" />
+            <button class="btn ghost small" data-add="${c.id}:10">+١٠</button>
+            <button class="btn ghost small" data-add="${c.id}:100">+١٠٠</button>
+            <button class="btn ghost small" data-reset-counter="${c.id}" title="تصفير" aria-label="تصفير ${c.name}">↺</button>
+            <button class="btn ghost small" data-formula="${c.id}">${openF.has("formula-" + c.id) ? "إخفاء" : "الصيغة"}</button>
+            <button class="tasbih-btn" data-tasbih-counter="${c.id}" title="فتح المسبحة" aria-label="مسبحة ${c.name}">📿</button>
+          </div>
+          <div class="progress"><i style="width:${Math.min(100, c.count / c.target * 100)}%"></i></div>
+          ${chalHintHTML(c)}
+          <div class="formula ${openF.has("formula-" + c.id) ? "" : "hidden"}" id="formula-${c.id}"></div>
+        </div>`).join("");
+      state.counters.forEach(c => { const b = $("#formula-" + c.id); if(b) b.innerHTML = formulaHTML(state.formulas[c.id] || ""); });
+      renderNight();
+    }
+    const NIGHT_STAGES = [[1,"البداية"],[3,"العزم"],[5,"المداومة"],[7,"المسير"],[9,"القرب"],[12,"التمام"],[13,"الختم"]];
+    function nightStageInfo(n = state.night){
+      const counts = n?.nameCounts || {};
+      const completed = NIGHT_NAMES.filter(nm => (Number(counts[nm]) || 0) >= NAME_TARGET).length;
+      let stageName = "";
+      NIGHT_STAGES.forEach(([min, name]) => { if(completed >= min) stageName = name; });
+      const label = completed > 0 ? fmt(completed) + " من ١٣" + (stageName ? " · " + stageName : "") : "٠ من ١٣";
+      return {completed, stageName, label};
+    }
+    function renderNight(){
+      const n = state.night, cur = NIGHT_NAMES[n.nameIdx];
+      const totalCycle = Object.values(n.nameCounts).reduce((a, b) => a + b, 0);
+      const stage = nightStageInfo(n);
+      if(actOff("night")){ $("#nightDhikrCard").innerHTML = ""; $("#nightDhikrCard").classList.add("hidden"); return; }
+      $("#nightDhikrCard").classList.remove("hidden");
+      $("#nightDhikrCard").innerHTML = `
+        <div class="deed-main">
+          <div class="who"><span class="dname">🌙 الذكر الليلي</span><span class="dmeta">مغرب→فجر · ${stage.label} · دورة ${fmt(totalCycle)}/${fmt(NAME_TARGET * 13)}</span></div>
+          <span style="display:flex;flex-direction:column;align-items:flex-start"><span class="amiri" style="font-weight:700;color:var(--green);font-size:1.05rem">${cur}</span><span class="nmeaning">${NIGHT_MEANINGS[cur] || ""}</span></span>
+          <span class="countnum">${fmt(n.today)}/${fmt(n.target)}</span>
+        </div>
+        ${overTargetBadge("night", n.today, n.target, n.min)}
+        <div class="deed-ctrls">
+          <span class="ctrllab">هدف اليوم:</span>
+          <input type="number" id="nightTarget" class="mini-input" min="${n.min}" value="${n.target}" aria-label="مستهدفك الشخصي لليوم — لا يقل عن ${fmt(n.min)}" title="هدف اليوم (لا يقل عن ${fmt(n.min)})" />
+          <button class="btn ghost small" data-night-add="10">+١٠</button>
+          <button class="btn ghost small" data-night-add="100">+١٠٠</button>
+          <button class="btn ghost small" id="logLastNightBtn" title="تسجيل ذكر ليلة أمس">سجّل ليلة أمس</button>
+          <button class="btn ghost small" id="toggleNamesBtn" title="عرض كل الأسماء الـ١٣">الأسماء ▾</button>
+          <button class="tasbih-btn" data-tasbih-night="1" title="فتح المسبحة" aria-label="مسبحة الذكر الليلي">📿</button>
+        </div>
+        <div class="hidden" id="lastNightBox" style="margin-top:.45rem;padding:.45rem .55rem;border:1px dashed var(--line);border-radius:10px;background:var(--surface)">
+          <div class="rowflex">
+            <label for="lastNightInput" class="hint" style="margin:0">ذكر ليلة أمس (${esc(dkAddDays(nightKey(), -1))}):</label>
+            <input type="number" id="lastNightInput" class="mini-input" min="1" placeholder="العدد" style="width:90px" />
+            <button type="button" class="btn small" id="saveLastNightBtn">حفظ لليلة أمس</button>
+          </div>
+        </div>
+        <div class="progress"><i style="width:${Math.min(100, n.today / n.target * 100)}%"></i></div>
+        ${nightMilesHTML()}
+        <div class="hint" style="margin-top:.25rem;font-size:.72rem">الاسم ${fmt(n.nameIdx + 1)} من ١٣ — «${cur}»: ${fmt(n.nameCounts[cur])} من ${fmt(NAME_TARGET)}، ثم ينتقل لما بعده.</div>
+        <div class="names-list hidden" id="namesList">
+          ${NIGHT_NAMES.map((nm, i) => `<button class="name-item ${i === n.nameIdx ? "current" : ""}" data-goto-name="${i}"><span class="n">${nm}</span><span class="nm-item">${NIGHT_MEANINGS[nm] || ""}</span>${fmt(n.nameCounts[nm])} / ${fmt(NAME_TARGET)}</button>`).join("")}
+        </div>`;
+      const tb = $("#toggleNamesBtn");
+      tb.addEventListener("click", () => { const l = $("#namesList"); l.classList.toggle("hidden"); tb.textContent = l.classList.contains("hidden") ? "الأسماء ▾" : "الأسماء ▴"; });
+      const lnb = $("#logLastNightBtn");
+      if(lnb) lnb.addEventListener("click", () => { $("#lastNightBox")?.classList.toggle("hidden"); $("#lastNightInput")?.focus(); });
+      const sln = $("#saveLastNightBtn");
+      if(sln) sln.addEventListener("click", () => {
+        const val = Math.floor(Number($("#lastNightInput")?.value) || 0);
+        if(val <= 0){ toast("اكتب عددًا صحيحًا"); return; }
+        const prevNight = dkAddDays(nightKey(), -1);
+        addNightCount(val, prevNight);
+        renderNight(); updateProgress(); saveData();
+        toast("تم تسجيل " + fmt(val) + " لليلة أمس ✓");
+      });
+      $("#nightTarget").addEventListener("change", e => { n.target = Math.max(n.min, Number(e.target.value) || n.min); e.target.value = n.target; updateProgress(); });
+      $$("#namesList [data-goto-name]").forEach(b => b.addEventListener("click", () => { n.nameIdx = Number(b.dataset.gotoName); renderNight(); updateTasbihLabels(); saveData(); }));
+    }
+    /* add an actual counted amount to the night dhikr at once — same effect as
+       that many tasbih taps: today's count and the current name's total both
+       rise, and a name that reaches 100,000 hands over to the next name */
+    function addNightCount(amount, targetNight){
+      const curNight = typeof nightKey === "function" ? nightKey() : "";
+      if(!targetNight) targetNight = curNight;
+      const n = state.night;
+      const isCurNight = targetNight === curNight;
+      const wasBelow = isCurNight && n.today < n.target;
+      const amt = Math.max(0, Math.floor(Number(amount) || 0));
+      const applyAdd = () => {
+        let remaining = amt, guard = 0;
+        while(remaining > 0 && guard++ < 40){
+          const cur = NIGHT_NAMES[n.nameIdx];
+          const room = NAME_TARGET - (n.nameCounts[cur] || 0);
+          if(room <= 0){
+            if(NIGHT_NAMES.every(nm => (n.nameCounts[nm] || 0) >= NAME_TARGET)){
+              n.cycles = (Number(n.cycles) || 0) + 1;
+              NIGHT_NAMES.forEach(nm => { n.nameCounts[nm] = 0; });
+              n.nameIdx = 0;
+              toast(`اكتملت الدورة ${fmt(n.cycles)} من أسماء الله — بدأت دورة جديدة ✨`);
+              continue;
+            }
+            n.nameIdx = (n.nameIdx + 1) % NIGHT_NAMES.length;
+            continue;
+          }
+          const add = Math.min(room, remaining);
+          n.nameCounts[cur] += add;
+          if(isCurNight) n.today += add;
+          remaining -= add;
+          if(n.nameCounts[cur] >= NAME_TARGET){
+            if(NIGHT_NAMES.every(nm => (n.nameCounts[nm] || 0) >= NAME_TARGET)){
+              n.cycles = (Number(n.cycles) || 0) + 1;
+              NIGHT_NAMES.forEach(nm => { n.nameCounts[nm] = 0; });
+              n.nameIdx = 0;
+              toast(`اكتملت الدورة ${fmt(n.cycles)} من أسماء الله — بدأت دورة جديدة ✨`);
+            } else {
+              n.nameIdx = (n.nameIdx + 1) % NIGHT_NAMES.length;
+              toast(`اكتمل اسم «${cur}» — انتقلت إلى «${NIGHT_NAMES[n.nameIdx]}»`);
+            }
+          }
+        }
+        n.nightLog = n.nightLog || {};
+        n.nightLog[targetNight] = (Number(n.nightLog[targetNight]) || 0) + amt;
+        if(!isCurNight && typeof state.dhikrLog === "object" && state.dhikrLog){
+          const dl = state.dhikrLog[targetNight] || (state.dhikrLog[targetNight] = {});
+          dl.night = (Number(dl.night) || 0) + amt;
+        }
+      };
+      if(isCurNight) recordQuestProgress("night", applyAdd);
+      else applyAdd();
+      if(wasBelow) nightCheck();
+      if(isCurNight) checkOverTargetBonus("night", "الذكر الليلي", n.today, n.target, n.min);
+      try{ if(typeof evalBadges === "function") evalBadges(false); }catch(e){}
+    }
+    function addCounterCount(c, amount){
+      if(!c) return;
+      const wasBelow = c.count < c.target;
+      recordQuestProgress("c_" + c.id, () => { c.count += amount; });
+      if(wasBelow) counterCheck(c);
+      checkOverTargetBonus(c.id, c.name, c.count, c.target, c.min);
+    }
+    document.addEventListener("click", e => {
+      const add = e.target.closest("[data-add]");
+      if(add){ const [id, v] = add.dataset.add.split(":"); addCounterCount(state.counters.find(x => x.id === id), Number(v)); renderCounters(); updateProgress(); }
+      const na = e.target.closest("[data-night-add]");
+      if(na){ addNightCount(Number(na.dataset.nightAdd)); renderNight(); updateProgress(); }
+      const rs = e.target.closest("[data-reset-counter]");
+      if(rs){ const c = state.counters.find(x => x.id === rs.dataset.resetCounter); c.count = 0; renderCounters(); updateProgress(); }
+      const tc = e.target.closest("[data-tasbih-counter]");
+      if(tc){ openTasbih({kind:"counter", id:tc.dataset.tasbihCounter}); }
+      const tn = e.target.closest("[data-tasbih-night]");
+      if(tn){ openTasbih({kind:"night"}); }
+    });
+    document.addEventListener("change", e => {
+      const inp = e.target.closest("[data-target-for]");
+      if(inp){
+        const c = state.counters.find(x => x.id === inp.dataset.targetFor);
+        c.target = Math.max(c.min, Number(inp.value) || c.min);
+        inp.value = c.target;
+        const g = state.gam || (state.gam = gamDefaults());
+        (g.chal ||= {})[c.id] = counterStepFromTarget(c);
+        (g.lastTarget ||= {})[c.id] = c.target;
+        (g.lastEvent ||= {})[c.id] = "";
+        if(g.nextTarget) delete g.nextTarget[c.id];
+        updateProgress();
+      }
+    });
+
+    function openTasbih(ctx){
+      tasbihCtx = ctx;
+      $("#tasbihOverlay").classList.add("open");
+      document.body.style.overflow = "hidden";
+      updateTasbihLabels();
+    }
+    function closeTasbih(){
+      $("#tasbihOverlay").classList.remove("open");
+      document.body.style.overflow = "";
+      tasbihCtx = null; renderCounters(); renderCustom(); updateProgress(); saveData();
+    }
+    function updateTasbihLabels(){
+      if(!tasbihCtx) return;
+      if(tasbihCtx.kind === "counter"){
+        const c = state.counters.find(x => x.id === tasbihCtx.id);
+        $("#tasbihDeed").textContent = c.name;
+        $("#tasbihName").textContent = state.formulas[c.id] || c.formula;
+        $("#tasbihMeaning").textContent = "";
+        $("#tasbihCount").textContent = fmt(c.count);
+        $("#tasbihTarget").textContent = `الهدف: ${fmt(c.target)} — أنجزت ${fmt(c.count)}`;
+      } else if(tasbihCtx.kind === "custom"){
+        const d = state.custom.find(x => x.id === tasbihCtx.id); if(!d) return;
+        $("#tasbihDeed").textContent = d.name;
+        $("#tasbihName").textContent = d.name;
+        $("#tasbihMeaning").textContent = "";
+        $("#tasbihCount").textContent = fmt(d.count);
+        $("#tasbihTarget").textContent = `الهدف: ${fmt(d.target)} — أنجزت ${fmt(d.count)}`;
+      } else {
+        const n = state.night, cur = NIGHT_NAMES[n.nameIdx];
+        $("#tasbihDeed").textContent = `الذكر الليلي — الاسم ${fmt(n.nameIdx + 1)} من ١٣`;
+        $("#tasbihName").textContent = cur;
+        $("#tasbihMeaning").textContent = NIGHT_MEANINGS[cur] || "";
+        $("#tasbihCount").textContent = fmt(n.nameCounts[cur]);
+        $("#tasbihTarget").textContent = `هدف الاسم: ${fmt(NAME_TARGET)} — عدد اليوم: ${fmt(n.today)} من ${fmt(n.target)}`;
+      }
+    }
+    $("#tasbihCircle").addEventListener("click", () => {
+      if(!tasbihCtx) return;
+      if(tasbihCtx.kind === "counter"){
+        const c = state.counters.find(x => x.id === tasbihCtx.id);
+        addCounterCount(c, 1);
+      } else if(tasbihCtx.kind === "custom"){
+        const d = state.custom.find(x => x.id === tasbihCtx.id);
+        if(d){ d.count++; syncCompletionReward(d.count >= d.target, "d:" + d.id, rewardPeriodForDeed(d), 2, d.name, true); }
+      } else {
+        addNightCount(1);
+      }
+      if(navigator.vibrate && state.gam?.haptics !== false) navigator.vibrate(8);
+      updateTasbihLabels();
+      saveDataSoon();
+    });
+    $("#tasbihMinus").addEventListener("click", () => {
+      if(!tasbihCtx) return;
+      if(tasbihCtx.kind === "counter"){
+        const c = state.counters.find(x => x.id === tasbihCtx.id);
+        if(c && c.count > 0){
+          c.count--;
+          if(c.count < c.target) syncCompletionReward(false, "c:" + c.id, "day", 5, "هدف " + c.name + " لليوم", true);
+        }
+      } else if(tasbihCtx.kind === "custom"){
+        const d = state.custom.find(x => x.id === tasbihCtx.id);
+        if(d && d.count > 0){
+          d.count--;
+          if(d.count < d.target) syncCompletionReward(false, "d:" + d.id, rewardPeriodForDeed(d), 2, d.name, true);
+        }
+      } else {
+        const n = state.night, cur = NIGHT_NAMES[n.nameIdx];
+        if(n.today > 0){
+          n.today--;
+          if((n.nameCounts[cur] || 0) > 0) n.nameCounts[cur]--;
+          if(n.today < n.target) syncCompletionReward(false, "night", "day", 5, "هدف الذكر الليلي", true);
+        }
+      }
+      updateTasbihLabels();
+      saveDataSoon();
+    });
+    $("#tasbihClose").addEventListener("click", closeTasbih);
+
+    /* ---------- Quran (no tasbih) ---------- */
+    const SURAH_NAMES = ("الفاتحة|البقرة|آل عمران|النساء|المائدة|الأنعام|الأعراف|الأنفال|التوبة|يونس|هود|يوسف|الرعد|إبراهيم|الحجر|النحل|الإسراء|الكهف|مريم|طه|الأنبياء|الحج|المؤمنون|النور|الفرقان|الشعراء|النمل|القصص|العنكبوت|الروم|لقمان|السجدة|الأحزاب|سبأ|فاطر|يس|الصافات|ص|الزمر|غافر|فصلت|الشورى|الزخرف|الدخان|الجاثية|الأحقاف|محمد|الفتح|الحجرات|ق|الذاريات|الطور|النجم|القمر|الرحمن|الواقعة|الحديد|المجادلة|الحشر|الممتحنة|الصف|الجمعة|المنافقون|التغابن|الطلاق|التحريم|الملك|القلم|الحاقة|المعارج|نوح|الجن|المزمل|المدثر|القيامة|الإنسان|المرسلات|النبأ|النازعات|عبس|التكوير|الانفطار|المطففين|الانشقاق|البروج|الطارق|الأعلى|الغاشية|الفجر|البلد|الشمس|الليل|الضحى|الشرح|التين|العلق|القدر|البينة|الزلزلة|العاديات|القارعة|التكاثر|العصر|الهمزة|الفيل|قريش|الماعون|الكوثر|الكافرون|النصر|المسد|الإخلاص|الفلق|الناس").split("|");
+    let quranData, quranReaderMode, openSurah = 0, quranReaderRequest = 0, quranReaderProfile;
+    const quranDialog = $("#quranReader");
+    const quranText = $("#quranText");
+
+    function parseQuran(text){
+      const surahs = SURAH_NAMES.map(() => []);
+      let count = 0, current = 0;
+      for(const line of text.split(/\r?\n/)){
+        if(!line.trim() || line.startsWith("#")) continue;
+        const match = /^(\d+)\|(\d+)\|(.+)$/.exec(line);
+        if(!match) throw new Error("Invalid Quran record");
+        const number = Number(match[1]);
+        const verses = surahs[number - 1];
+        if(!verses || number < current || number > current + 1 || Number(match[2]) !== verses.length + 1) throw new Error("Invalid Quran order");
+        current = number;
+        verses.push(match[3]);
+        count++;
+      }
+      if(count !== 6236 || surahs.some(verses => !verses.length)) throw new Error("Incomplete Quran text");
+      return surahs;
+    }
+    function loadQuran(){
+      quranData ||= fetch("./quran-simple.txt").then(response => {
+        if(!response.ok) throw new Error("Quran unavailable");
+        return response.text();
+      }).then(parseQuran).catch(error => { quranData = null; throw error; });
+      return quranData;
+    }
+    function surahOptions(query = ""){
+      const normalize = name => name.replace(/[أإآ]/g,"ا").replace(/\p{M}/gu,"");
+      return SURAH_NAMES.map((name,index) => normalize(name).includes(normalize(query.trim())) ?
+        '<option value="' + (index + 1) + '">' + fmt(index + 1) + " · " + name + "</option>" : "").join("");
+    }
+    function dailySurah(){
+      const value = Number(state.quran.dailySurah);
+      return Number.isInteger(value) && value >= 1 && value <= 114 ? value : 0;
+    }
+    function quranWholeNumber(value, fallback = 0){
+      const n = Math.trunc(Number(value));
+      return Number.isSafeInteger(n) && n > 0 ? n : fallback;
+    }
+    function migrateQuranUnit(q, day, rolled){
+      if(q.unit !== "page") return;
+      if(!rolled && (q.read || q.rev || q.surahStatus)){
+        q.previousPages = {day, read:quranWholeNumber(q.read), readTarget:quranWholeNumber(q.readTarget,5),
+          rev:quranWholeNumber(q.rev), revTarget:quranWholeNumber(q.revTarget,5), surahStatus:q.surahStatus};
+      }
+      // No exact conversion exists without knowing the verses actually read.
+      q.read = 0; q.rev = 0; q.surahStatus = ""; q.surahVerses = 0; q.unit = "ayah";
+      for(const key of ["read","mem","rev"]) q[key + "Target"] = quranWholeNumber(q[key + "Target"], 5);
+    }
+    function quranReadAmount(q){
+      if(q.unit !== "ayah") return q.surahStatus === "done" ? Math.max(q.read, q.readTarget) : Number(q.read) || 0;
+      return (Number(q.read) || 0) + (q.surahStatus === "done" ? quranWholeNumber(q.surahVerses) : 0);
+    }
+    function quranEntryUnit(entry){
+      if(!entry?.counted) return "";
+      if(entry.unit === "ayah" || entry.key === "q_mem" || entry.label === "الحفظ") return "آية";
+      return ["q_read","q_rev","quran"].includes(entry.key) || ["قراءة القرآن","المراجعة"].includes(entry.label) ? "صفحة" : "";
+    }
+    function quranDailyStatus(){
+      const q = state.quran;
+      const amount = quranReadAmount(q);
+      if(amount >= (Number(q.readTarget) || 1)) return "done";
+      return q.surahStatus || amount > 0 ? "partial" : "";
+    }
+    function rememberQuranPosition(){
+      if(!openSurah || state !== quranReaderProfile) return;
+      const top = quranText.getBoundingClientRect().top;
+      let low = 0, high = quranText.children.length;
+      while(low < high){
+        const middle = (low + high) >> 1;
+        if(quranText.children[middle].getBoundingClientRect().bottom <= top + 6) low = middle + 1;
+        else high = middle;
+      }
+      const verse = quranText.children[low];
+      if(!verse) return;
+      (state.quran.positions ||= {})[openSurah] = Number(verse.dataset.ayah);
+      saveDataSoon();
+    }
+    async function showSurah(number){
+      rememberQuranPosition();
+      openSurah = 0;
+      const request = ++quranReaderRequest;
+      quranText.textContent = number ? "جارٍ فتح السورة…" : "مفيش سورة مطابقة للبحث.";
+      $("#quranActions").classList.add("hidden");
+      if(!number) return;
+      try{
+        const surahs = await loadQuran();
+        if(request !== quranReaderRequest || !quranDialog.open || state !== quranReaderProfile) return;
+        const fragment = document.createDocumentFragment();
+        surahs[number - 1].forEach((text, index) => {
+          const verse = document.createElement("div");
+          verse.dataset.ayah = index + 1;
+          verse.append(text + " ");
+          const label = document.createElement("span");
+          label.className = "hint";
+          label.textContent = "﴿" + fmt(index + 1) + "﴾";
+          verse.append(label);
+          fragment.append(verse);
+        });
+        quranText.replaceChildren(fragment);
+        openSurah = number;
+        const position = Number(state.quran.positions?.[number]) || 1;
+        const verse = quranText.children[position - 1];
+        quranText.scrollTop = 0;
+        if(verse) quranText.scrollTop = verse.getBoundingClientRect().top - quranText.getBoundingClientRect().top;
+        const daily = quranReaderMode && number === dailySurah() && wardEnabled("quran");
+        $("#quranActions").classList.toggle("hidden", !daily);
+        $("#quranUndo").classList.toggle("hidden", !state.quran.surahStatus);
+      }catch(error){
+        if(request === quranReaderRequest) quranText.textContent = "تعذّر فتح النص. اتصل بالإنترنت وأعد فتح السورة.";
+      }
+    }
+    function renderQuranReaderSize(){
+      const large = state.wardPrefs.readerSize === "large";
+      quranText.classList.toggle("ward-large", large);
+      const btn = $("#quranReaderSize");
+      if(btn){
+        btn.setAttribute("aria-pressed", String(large));
+        btn.textContent = large ? "خط عادي" : "خط أكبر";
+      }
+    }
+    $("#quranReaderSize").addEventListener("click", () => {
+      rememberQuranPosition();
+      state.wardPrefs.readerSize = state.wardPrefs.readerSize === "large" ? "normal" : "large";
+      renderQuranReaderSize();
+      saveDataSoon();
+    });
+    function openQuranReader(daily){
+      if(!state.user || quranDialog.open) return;
+      quranReaderProfile = state;
+      quranReaderMode = daily && !!dailySurah();
+      $("#surahSearch").value = "";
+      $("#surahSelect").innerHTML = surahOptions();
+      $("#surahSelect").value = dailySurah() || 1;
+      $("#quranReaderTitle").textContent = quranReaderMode ? "ورد القرآن اليومي" : "قراءة القرآن";
+      $("#surahSearch").closest(".field").hidden = quranReaderMode;
+      $("#surahSelect").closest(".field").hidden = quranReaderMode;
+      renderQuranReaderSize();
+      quranDialog.showModal();
+      void showSurah(Number($("#surahSelect").value));
+    }
+    function recordSurah(status){
+      if(!quranReaderMode || !openSurah || openSurah !== dailySurah() || state !== quranReaderProfile) return;
+      if(refreshProfilePeriods()) return;
+      rememberQuranPosition();
+      recordQuestProgress("q_read", () => {
+        state.quran.surahStatus = status;
+        state.quran.surahVerses = status === "done" ? quranText.children.length : 0;
+      });
+      quranDialog.close();
+      renderQuran();
+      updateProgress();
+      toast(status === "done" ? "اتسجّلت السورة: " + fmt(state.quran.surahVerses) + " آية" : status === "partial" ? "اتسجّلت قراءة جزئية. سجّل عدد الآيات من العدّاد." : "اتلغى تسجيل قراءة السورة");
+    }
+    $("#dailySurah").innerHTML = '<option value="0">اختار سورة</option>' + surahOptions();
+    $("#dailySurah").addEventListener("change", event => {
+      const selected = Number(event.target.value);
+      if(selected !== dailySurah()) { state.quran.surahStatus = ""; state.quran.surahVerses = 0; }
+      state.quran.dailySurah = selected;
+      renderQuran();
+      updateProgress();
+    });
+    $("#quranDailyOpen").addEventListener("click", () => {
+      if(!dailySurah()){ gotoTab("settings"); $("#dailySurah").focus(); return; }
+      openQuranReader(true);
+    });
+    $("#quranBrowse").addEventListener("click", () => openQuranReader(false));
+    $("#surahSearch").addEventListener("input", event => {
+      $("#surahSelect").innerHTML = surahOptions(event.target.value);
+      void showSurah(Number($("#surahSelect").value));
+    });
+    $("#surahSelect").addEventListener("change", event => void showSurah(Number(event.target.value)));
+    $("#quranClose").addEventListener("click", () => { rememberQuranPosition(); quranDialog.close(); });
+    quranDialog.addEventListener("cancel", rememberQuranPosition);
+    quranText.addEventListener("scroll", () => { if(quranDialog.open) rememberQuranPosition(); }, {passive:true});
+    $("#quranPartial").addEventListener("click", () => recordSurah("partial"));
+    $("#quranDone").addEventListener("click", () => recordSurah("done"));
+    $("#quranUndo").addEventListener("click", () => recordSurah(""));
+    quranDialog.addEventListener("close", () => {
+      openSurah = 0;
+      quranReaderRequest++;
+    });
+    function renderQuran(){
+      const ozr = typeof isOzrActive === "function" && isOzrActive();
+      const ozrNote = $("#quranOzrNote"), wrap = $("#quranBodyWrap");
+      if(ozrNote) ozrNote.classList.toggle("hidden", !ozr);
+      if(wrap) wrap.classList.toggle("hidden", ozr);
+      if(ozr) return;
+      const q = state.quran;
+      const surah = dailySurah();
+      const status = quranDailyStatus();
+      const previous = q.previousPages;
+      $("#quranPreviousPages").hidden = !previous;
+      $("#quranPreviousPages").textContent = previous
+        ? "قبل التحويل (" + previous.day + "): القراءة " + fmt(previous.read) + "/" + fmt(previous.readTarget) +
+          " صفحة، المراجعة " + fmt(previous.rev) + "/" + fmt(previous.revTarget) + " صفحة" +
+          (previous.surahStatus === "done" ? " · السورة كانت مكتملة" : previous.surahStatus === "partial" ? " · قراءة جزئية من السورة" : "") +
+          ". التسجيل ده محفوظ، ومش بيتحسب كآيات."
+        : "";
+      const button = $("#quranDailyOpen");
+      button.classList.toggle("hidden", !actOn("q_read"));
+      button.textContent = !surah ? "حدد سورة للورد اليومي" : (status === "partial" || Number(q.positions?.[surah]) > 1) ? "كمّل ورد القرآن" : "اقرأ ورد القرآن";
+      $("#quranDailyStatus").textContent = actOn("q_read") && surah ?
+        SURAH_NAMES[surah - 1] + (status === "done" ? " · تم ✓" : status === "partial" ? " · قراءة جزئية" : "") : "";
+      const row = (key, label, unit, val, target) => `
+        <div class="deed">
+          <div class="deed-main">
+            <div class="who"><span class="dname">${label}</span><span class="dmeta">الهدف بـ${unit}</span></div>
+            <span class="countnum">${fmt(val)}/${fmt(target)}</span>
+          </div>
+          <div class="deed-ctrls">
+            <span class="ctrllab">الهدف:</span>
+            <input type="number" class="mini-input" min="1" step="1" value="${target}" data-qtarget="${key}" aria-label="هدف ${label} بـ${unit}" title="الهدف بـ${unit}" />
+            <button class="btn ghost small" data-qadd="${key}:1">+١</button>
+            <button class="btn ghost small" data-qadd="${key}:5">+٥</button>
+            <button class="btn ghost small" data-qreset="${key}" title="تصفير" aria-label="تصفير ${label}">↺</button>
+          </div>
+          <div class="progress"><i style="width:${Math.min(100, val / target * 100)}%"></i></div>
+        </div>`;
+      $("#quranBox").innerHTML =
+        (actOn("q_read") ? row("read", "📖 ورد القراءة اليومي", "آية", quranReadAmount(q), q.readTarget) : "") +
+        (actOn("q_mem") ? row("mem", "🧠 الحفظ الجديد", "آية", q.mem, q.memTarget) : "") +
+        (actOn("q_rev") ? row("rev", "🔁 المراجعة", "آية", q.rev, q.revTarget) : "");
+    }
+    document.addEventListener("click", e => {
+      const a = e.target.closest("[data-qadd]");
+      if(a){
+        const [k, v] = a.dataset.qadd.split(":");
+        recordQuestProgress("q_" + k, () => { state.quran[k] += Number(v); });
+        renderQuran(); updateProgress();
+      }
+      const r = e.target.closest("[data-qreset]");
+      if(r){
+        const key = r.dataset.qreset;
+        state.quran[key] = 0;
+        if(key === "read"){ state.quran.surahStatus = ""; state.quran.surahVerses = 0; }
+        renderQuran(); updateProgress();
+      }
+    });
+    document.addEventListener("change", e => {
+      const t = e.target.closest("[data-qtarget]");
+      if(t){ state.quran[t.dataset.qtarget + "Target"] = quranWholeNumber(t.value, 1); renderQuran(); updateProgress(); }
+    });
+
+    /* ---------- custom deeds ---------- */
+    function deedCard(d){
+      const body = d.type === "check"
+        ? `<button class="donebtn ${d.done ? "done" : ""}" data-custom-done="${d.id}">${d.done ? "تم ✓" : "تم"}</button>`
+        : `<span class="countnum">${fmt(d.count)}/${fmt(d.target)}</span>
+           <button class="btn ghost small" data-custom-add="${d.id}:-1" aria-label="تراجع بمقدار واحد">−١</button>
+           <button class="btn ghost small" data-custom-add="${d.id}:1">+١</button>
+           <button class="btn ghost small" data-custom-add="${d.id}:10">+١٠</button>
+           <button class="tasbih-btn" data-tasbih-custom="${d.id}" title="فتح المسبحة" aria-label="مسبحة ${esc(d.name)}">📿</button>`;
+      return `<div class="deed"><div class="deed-line">
+        <div style="flex:1 1 auto;min-width:0"><span class="dname">${esc(d.name)}</span><span class="dmeta">${d.kind === "habit" ? "عادة" : d.kind === "task" ? "مهمة" : "عمل"}${d.time ? " · ⏰ " + esc(d.time) : ""}</span></div>
+        ${body}
+        <button class="iconbtn" data-custom-del="${d.id}" aria-label="حذف العمل">🗑</button>
+      </div><div class="progress"><i style="width:${d.type === "check" ? (d.done ? 100 : 0) : Math.min(100, d.count / d.target * 100)}%"></i></div></div>`;
+    }
+    function renderCustom(){
+      const daily = state.custom.filter(d => d.period === "daily");
+      $("#dailyCustom").innerHTML = daily.map(deedCard).join("");
+      /* the added-deeds section shows only when daily deeds actually exist;
+         with none, the card collapses to just the slim "add a deed" toggle */
+      $("#dailyCustomBody").style.display = daily.length ? "" : "none";
+      $("#dailyCustomCard").classList.toggle("slim", !daily.length);
+      renderWeekly(); renderMonthly();
+    }
+    document.addEventListener("click", e => {
+      const dn = e.target.closest("[data-custom-done]");
+      if(dn){ const d = state.custom.find(x => x.id === dn.dataset.customDone); d.done = !d.done; syncCompletionReward(d.done, "d:" + d.id, rewardPeriodForDeed(d), 2, d.name, true); renderCustom(); updateProgress(); }
+      const ad = e.target.closest("[data-custom-add]");
+      if(ad){ const [id, v] = ad.dataset.customAdd.split(":"); const d = state.custom.find(x => x.id === id); if(d){ d.count = Math.max(0, (Number(d.count) || 0) + Number(v)); syncCompletionReward(d.count >= d.target, "d:" + d.id, rewardPeriodForDeed(d), 2, d.name, true); } renderCustom(); updateProgress(); }
+      const del = e.target.closest("[data-custom-del]");
+      if(del){ state.custom = state.custom.filter(x => x.id !== del.dataset.customDel); renderCustom(); updateProgress(); }
+      const tc = e.target.closest("[data-tasbih-custom]");
+      if(tc){ openTasbih({kind:"custom", id:tc.dataset.tasbihCustom}); }
+    });
+    $("#addDeedForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const d = {id:"c" + Date.now(), name:$("#ndName").value.trim(), time:$("#ndTime").value,
+        period:$("#ndPeriod").value, type:$("#ndType").value, target:Math.max(1, Number($("#ndTarget").value) || 1),
+        kind:$("#ndKind").value, count:0, done:false};
+      if(!d.name) return;
+      state.custom.push(d); e.target.reset(); $("#ndTarget").value = 100;
+      renderCustom(); updateProgress(); toast("تمت إضافة العمل «" + d.name + "»");
+      if(d.period === "weekly") gotoTab("weekly"); if(d.period === "monthly") gotoTab("monthly");
+    });
+
+    /* ---------- weekly / monthly ---------- */
+    function renderWeekly(){
+      const items = WEEKLY_DEFAULTS.filter(d => actOn(d.id)).map(d => ({...d, type:"check", done:state.weeklyDone[d.id]}))
+        .concat(state.custom.filter(d => d.period === "weekly"));
+      $("#weeklyList").innerHTML = items.map(d => WEEKLY_DEFAULTS.some(x => x.id === d.id)
+        ? `<div class="deed"><div class="deed-line"><div style="flex:1 1 auto;min-width:0"><span class="dname">${esc(d.name)}</span><span class="dmeta">${d.note || ""}</span></div>
+           <button class="donebtn ${state.weeklyDone[d.id] ? "done" : ""}" data-week-done="${d.id}">${state.weeklyDone[d.id] ? "تم ✓" : "تم"}</button></div></div>`
+        : deedCard(d)).join("");
+      const doneCount = items.filter(d => d.type === "check" ? (d.done || state.weeklyDone[d.id]) : d.count >= d.target).length;
+      const pct = items.length ? Math.round(doneCount / items.length * 100) : 0;
+      $("#weekPct").textContent = pct + "%"; $("#weekBar").style.width = pct + "%";
+    }
+    function renderMonthly(){
+      const m = state.monthlyDone;
+      let html = MONTHLY_DEFAULTS.filter(d => actOn(d.id)).map(d => {
+        if(d.type === "count") return `<div class="deed"><div class="deed-line"><div style="flex:1 1 auto;min-width:0"><span class="dname">${esc(d.name)}</span><span class="dmeta">${d.note}${d.id === "khatma" ? " · إجمالي الختمات: " + fmt(Number(state.quran?.totalKhatmas) || 0) : ""}</span></div>
+          <span class="countnum">${fmt(m[d.id])}/${fmt(d.target)} ${d.unit}</span>
+          <button class="btn ghost small" data-month-add="${d.id}:-1" aria-label="تراجع جزء">−١</button><button class="btn ghost small" data-month-add="${d.id}:1">+١</button><button class="btn ghost small" data-month-add="${d.id}:5">+٥</button>${d.id === "khatma" ? '<button class="btn gold small" data-khatma-add="1" title="إضافة ختمة مكتملة يدوياً">+١ ختمة</button>' : ""}</div>
+          <div class="progress"><i style="width:${Math.min(100, m[d.id] / d.target * 100)}%"></i></div></div>`;
+        return `<div class="deed"><div class="deed-line"><div style="flex:1 1 auto;min-width:0"><span class="dname">${esc(d.name)}</span><span class="dmeta">${d.note}</span></div>
+          <button class="donebtn ${m[d.id] ? "done" : ""}" data-month-done="${d.id}">${m[d.id] ? "تم ✓" : "تم"}</button></div></div>`;
+      }).join("");
+      html += state.custom.filter(d => d.period === "monthly").map(deedCard).join("");
+      $("#monthlyList").innerHTML = html;
+      const visMonthly = MONTHLY_DEFAULTS.filter(d => actOn(d.id));
+      const checks = visMonthly.map(d => d.type === "count" ? (Number(m[d.id]) || 0) >= d.target : !!m[d.id]).filter(Boolean).length;
+      const customs = state.custom.filter(d => d.period === "monthly");
+      const cDone = customs.filter(d => d.type === "check" ? d.done : d.count >= d.target).length;
+      const total = visMonthly.length + customs.length, done = checks + cDone;
+      const pct = total ? Math.round(done / total * 100) : 0;
+      $("#monthPct").textContent = pct + "%"; $("#monthBar").style.width = pct + "%";
+    }
+    document.addEventListener("click", e => {
+      const w = e.target.closest("[data-week-done]");
+      if(w){
+        const wid = w.dataset.weekDone;
+        recordQuestProgress(wid, () => {
+          state.weeklyDone[wid] = !state.weeklyDone[wid];
+          if(state.weeklyDone[wid] && !hasReward("wk:" + wid, "week")){
+            const g = state.gam;
+            (g.weeklyAt ||= {})[wid] = todayKey();
+          }
+        });
+        {
+          const wd = WEEKLY_DEFAULTS.find(x => x.id === wid);
+          syncCompletionReward(state.weeklyDone[wid], "wk:" + wid, "week", 5, "عمل أسبوعي: " + (wd ? wd.name : wid));
+        }
+        renderWeekly(); renderGamification(); saveData();
+      }
+      const md = e.target.closest("[data-month-done]");
+      if(md){ const mid = md.dataset.monthDone; state.monthlyDone[mid] = !state.monthlyDone[mid]; { const mdd = MONTHLY_DEFAULTS.find(x => x.id === mid); syncCompletionReward(state.monthlyDone[mid], "mo:" + mid, "month", 5, "عمل شهري: " + (mdd ? mdd.name : mid)); } renderMonthly(); saveData(); }
+      const ma = e.target.closest("[data-month-add]");
+      if(ma){
+        const [id, v] = ma.dataset.monthAdd.split(":");
+        const mdd = MONTHLY_DEFAULTS.find(x => x.id === id);
+        const cap = mdd?.target || 30;
+        state.monthlyDone[id] = Math.max(0, Math.min(cap, (Number(state.monthlyDone[id]) || 0) + Number(v)));
+        if(id === "khatma" && state.monthlyDone[id] >= cap && state.gam?.khatmaMonthCounted !== monthKey()){
+          state.gam.khatmaMonthCounted = monthKey();
+          state.quran.totalKhatmas = (Number(state.quran.totalKhatmas) || 0) + 1;
+        }
+        syncCompletionReward(state.monthlyDone[id] >= cap, "mo:" + id, "month", 5, "عمل شهري: " + (mdd ? mdd.name : id));
+        renderMonthly(); renderGamification(); saveData();
+      }
+      const ka = e.target.closest("[data-khatma-add]");
+      if(ka){
+        state.quran.totalKhatmas = (Number(state.quran.totalKhatmas) || 0) + 1;
+        renderMonthly(); renderGamification(); saveData();
+        toast("تقبّل الله! إجمالي الختمات: " + fmt(state.quran.totalKhatmas));
+      }
+    });
+
+
+    /* Local guidance only: no rewards, network calls or inferred prayer times. */
+    function motivationModel(now = new Date()){
+      const day = todayKey(now), hour = now.getHours();
+      const ozr = !!(state.gam && state.gam.ozr && state.gam.ozr.active);
+      const stats = progressParts();
+      const candidates = [];
+      const evening = hour >= 16 || hour < 4;
+      const add = (id, label, action, partial = false) => candidates.push({id,label,action,partial});
+      for(const key of ["morning","evening"]){
+        if(!wardEnabled(key) || state.wird[key]) continue;
+        if((key === "evening") !== evening) continue;
+        add(key, WARD_TITLES[key], "ward", wardDayStatus(day,key) === "partial");
+      }
+      if(!ozr && wardEnabled("quran") && quranDailyStatus() !== "done"){
+        add("quran","ورد القرآن","quran",quranDailyStatus() === "partial");
+      }
+      state.counters.forEach(c => {
+        if(actOn("c_"+c.id) && Number(c.count) < Math.max(1,Number(c.target)||1)){
+          add("counter:"+c.id,c.name,"counter",Number(c.count)>0);
+        }
+      });
+      if(actOn("night") && (hour >= 20 || hour < 4) &&
+          Number(state.night.today) < Math.max(1,Number(state.night.target)||1)){
+        add("night","الذكر الليلي","night",Number(state.night.today)>0);
+      }
+      state.custom.filter(d => d.period === "daily").forEach(d => {
+        const complete = d.type === "check" ? d.done : Number(d.count) >= Math.max(1,Number(d.target)||1);
+        if(!complete) add("custom:"+d.id,d.name,"custom",d.type !== "check" && Number(d.count)>0);
+      });
+      const focus = state.wardPrefs?.focus;
+      candidates.sort((a,b) => Number(b.partial)-Number(a.partial) ||
+        Number(b.id === focus)-Number(a.id === focus));
+      const yesterday = dkAddDays(day,-1);
+      const history = (state.finishedDays || []).filter(d => d.key < day && Number(d.pct)>0).map(d=>d.key);
+      Object.keys(state.wardHistory || {}).forEach(key => {
+        if(key < day && Object.values(state.wardHistory[key] || {}).some(v => v === "done" || v === "partial")) history.push(key);
+      });
+      const last = history.sort().at(-1);
+      const returning = last && last < yesterday;
+      const complete = stats.total > 0 && stats.done >= stats.total;
+      let message = complete ? "أتممت أعمالك المفعّلة والمسجّلة اليوم، تقبّل الله منك." :
+        state.gam?.paused ? "خد وقتك، واختار خطوة تناسب طاقتك لو حابب." :
+        stats.done === 0 ? (returning ? "أهلًا برجوعك، ابدأ النهارده باللي تقدر عليه." : "ابدأ بخطوة بسيطة، على قد وقتك.") :
+        "بدأت بالفعل، كمّل بخطوة على قد وقتك.";
+      if(!stats.total) message = "اختار الأعمال اللي تناسب يومك، وابدأ بخطوة بسيطة.";
+      return {day, candidates:complete ? [] : candidates, message, complete, empty:!stats.total};
+    }
+
+    let motivationContext = "", motivationChoice = "";
+    function renderMotivationCard(next = false){
+      if(!state.user) return;
+      const model = motivationModel();
+      const context = state.userId + "/" + model.day;
+      if(context !== motivationContext){ motivationContext = context; motivationChoice = ""; }
+      const options = model.candidates;
+      let index = options.findIndex(item => item.id === motivationChoice);
+      if(index < 0) index = 0;
+      else if(next) index = (index + 1) % options.length;
+      const item = options[index];
+      motivationChoice = item?.id || "";
+      const text = item?.partial ? "تقدر تكمّل من آخر تسجيل ليك، خطوة خطوة." : model.message;
+      $("#motivationMessage").textContent = text;
+      $("#motivationStep").textContent = item ? (item.partial ? "استكمل: " : "خطوة مقترحة: ") + item.label :
+        model.empty ? "فعّل أعمالك من الإعدادات." :
+        model.complete ? "خد لحظة تراجع يومك بهدوء." : "راجع تسجيلاتك، واختار العمل المناسب لوقتك.";
+      $("#motivationAction").textContent = item ? (item.partial ? "أكمل" : "ابدأ") + " · " + item.label :
+        model.empty ? "اختيار أعمالي" : "مراجعة اليوم";
+      $("#motivationNext").hidden = options.length < 2;
+    }
+    $("#motivationNext").addEventListener("click", () => renderMotivationCard(true));
+    $("#motivationAction").addEventListener("click", () => {
+      const model = motivationModel();
+      const item = model.candidates.find(candidate => candidate.id === motivationChoice);
+      gamiCloseSheet();
+      if(!item){
+        renderMotivationCard();
+        if(model.empty) gotoTab("settings");
+        else showDayReview(model.day);
+        return;
+      }
+      if(item.action === "ward"){ openWardReader(item.id,$("#btnMsg")); return; }
+      if(item.action === "quran"){ openQuranReader(true); return; }
+      gotoTab("daily");
+      let target;
+      if(item.action === "counter"){
+        target = Array.from(document.querySelectorAll("[data-tasbih-counter]"))
+          .find(el => el.dataset.tasbihCounter === item.id.slice(8));
+      }else if(item.action === "night"){
+        target = $("[data-tasbih-night]");
+      }else if(item.action === "custom"){
+        target = Array.from(document.querySelectorAll("[data-custom-done], [data-custom-add]"))
+          .find(el => el.dataset.customDone === item.id.slice(7) ||
+            el.dataset.customAdd === item.id.slice(7)+":1");
+      }
+      if(target){
+        target.scrollIntoView({block:"center",behavior:"instant"});
+        target.focus({preventScroll:true});
+      }else showDayReview(model.day);
+    });
+
+    function nowStepModel(now = new Date()){
+      const wall = typeof cityWallParts === "function" ? cityWallParts(now, state.prayerPrefs) : {hour:now.getHours(), minute:now.getMinutes()};
+      const curMin = wall.hour * 60 + wall.minute;
+      const times = typeof getTodayPrayerTimes === "function" ? getTodayPrayerTimes(now) : {};
+      const fajr = Number.isFinite(times.fajr) ? times.fajr : 240;
+      const dhuhr = Number.isFinite(times.dhuhr) ? times.dhuhr : 720;
+      const asr = Number.isFinite(times.asr) ? times.asr : 930;
+      const maghrib = Number.isFinite(times.maghrib) ? times.maghrib : 1080;
+      const ozr = typeof isOzrActive === "function" && isOzrActive();
+      const stats = progressParts();
+      const leftTxt = mins => {
+        const m = Math.max(0, Math.round(mins));
+        const h = Math.floor(m / 60), r = m % 60;
+        return (h ? fmt(h) + " س " : "") + fmt(r) + " د";
+      };
+      const pctToSave = Math.max(0, 50 - stats.pct);
+      const streakLine = stats.total === 0 ? "فعّل أعمالك من الإعدادات." :
+        stats.pct >= 100 ? "أتممت يومك (١٠٠٪) — تقبّل الله منك." :
+        stats.pct >= 50 ? "سلسلتك محفوظة اليوم (" + fmt(stats.pct) + "٪) — أكمل لـ ١٠٠٪." :
+        "بقي " + fmt(pctToSave) + "٪ للوصول لـ ٥٠٪ وحفظ سلسلتك اليوم.";
+      const actions = [];
+      let windowLabel = "", headline = "", sub = streakLine;
+      const inNight = curMin >= maghrib || curMin < fajr;
+      const inAfternoon = !inNight && curMin >= asr;
+      if(inNight){
+        windowLabel = "المغرب ← الفجر";
+        const n = state.night || {nameIdx:0, nameCounts:{}, today:0, target:2000};
+        const curName = NIGHT_NAMES[n.nameIdx] || NIGHT_NAMES[0];
+        const nc = Number((n.nameCounts || {})[curName]) || 0;
+        const stage = nc >= 100000 ? "رجل كامل" : nc >= 50000 ? "نصف رجل" : nc >= 25000 ? "ربع رجل" : "في الطريق إلى ربع رجل";
+        const untilFajr = curMin >= maghrib ? (1440 - curMin) + fajr : fajr - curMin;
+        if(actOn("w_evening") && !state.wird.evening){
+          headline = "الورد المسائي والذكر الليلي";
+          actions.push({label:"اقرأ الورد المسائي", kind:"ward", id:"evening"});
+        } else if(actOn("night")){
+          headline = "الذكر الليلي · اسم «" + curName + "»";
+        } else {
+          headline = "أذكار الليل والختام";
+        }
+        if(actOn("night")){
+          sub = "الاسم الحالي: «" + curName + "» (" + stage + ") · الليلة " + fmt(n.today) + " من " + fmt(n.target) + " · بقي " + leftTxt(untilFajr) + " على الفجر.";
+          actions.push({label:"افتح مسبحة الليل", kind:"night"});
+        } else {
+          sub = streakLine + " · بقي " + leftTxt(untilFajr) + " على الفجر.";
+        }
+      } else if(inAfternoon){
+        windowLabel = "العصر ← المغرب";
+        const untilMaghrib = maghrib - curMin;
+        const needMorning = actOn("w_morning") && !state.wird.morning;
+        const needQuran = !ozr && secOn("quran") && actOn("q_read") && quranDailyStatus() !== "done";
+        const pendingCounter = state.counters.find(c => actOn("c_" + c.id) && Number(c.count) < Number(c.target));
+        if(needMorning){
+          headline = "ورد الصباح ما زال متاحًا قبل الغروب";
+          actions.push({label:"اقرأ الورد الصباحي", kind:"ward", id:"morning"});
+        } else if(needQuran){
+          headline = "ورد القرآن قبل المغرب";
+          actions.push({label:"افتح ورد القرآن", kind:"quran"});
+        } else if(pendingCounter){
+          headline = "استكمل " + pendingCounter.name + " قبل الغروب";
+          actions.push({label:"افتح مسبحة " + pendingCounter.name, kind:"counter", id:pendingCounter.id});
+        } else {
+          headline = stats.pct >= 100 ? "أتممت ورد النهار بحمد الله" : "المتبقي من ورد النهار";
+        }
+        sub = "بقي " + leftTxt(untilMaghrib) + " على المغرب — " + streakLine;
+      } else {
+        windowLabel = curMin < dhuhr ? "الفجر ← الظهر" : "الظهر ← العصر";
+        const untilDhuhr = curMin < dhuhr ? dhuhr - curMin : 0;
+        const untilMaghrib = maghrib - curMin;
+        const fajrDone = !!(state.prayers?.fajr?.done);
+        if(!ozr && actOn("p_fajr") && !fajrDone && curMin < dhuhr){
+          headline = "ابدأ بصلاة الفجر والورد الصباحي";
+          actions.push({label:"سجّل صلاة الفجر", kind:"prayer", id:"fajr"});
+        } else if(actOn("w_morning") && !state.wird.morning){
+          headline = "ورد الصباح متاح الآن";
+        } else if(!ozr && secOn("quran") && actOn("q_read") && quranDailyStatus() !== "done"){
+          headline = "ورد القرآن اليومي";
+          actions.push({label:"اقرأ ورد القرآن", kind:"quran"});
+        } else {
+          headline = stats.pct >= 50 ? "بداية طيبة — واصل يومك" : "ابدأ خطوتك لحفظ السلسلة";
+        }
+        if(actOn("w_morning") && !state.wird.morning) actions.push({label:"اقرأ الورد الصباحي", kind:"ward", id:"morning"});
+        const timeHint = untilDhuhr > 0 ? "بقي " + leftTxt(untilDhuhr) + " على الظهر" : "بقي " + leftTxt(untilMaghrib) + " على المغرب";
+        sub = timeHint + (actOn("w_morning") && !state.wird.morning ? " — ورد الصباح متاح" : "") + " · " + streakLine;
+      }
+      if(!actions.length && stats.pct < 100){
+        const pendingCounter = state.counters.find(c => actOn("c_" + c.id) && Number(c.count) < Number(c.target));
+        if(pendingCounter) actions.push({label:"مسبحة " + pendingCounter.name, kind:"counter", id:pendingCounter.id});
+      }
+      return {period:inNight ? "night" : inAfternoon ? "afternoon" : "morning", windowLabel, headline, sub, actions:actions.slice(0, 2)};
+    }
+    function renderNowStepCard(now = new Date()){
+      const card = $("#nowStepCard");
+      if(!card || !state.user) return;
+      const m = nowStepModel(now);
+      $("#nowStepWindow").textContent = m.windowLabel;
+      $("#nowStepHeadline").textContent = m.headline;
+      $("#nowStepSub").textContent = m.sub;
+      const box = $("#nowStepActions");
+      box.innerHTML = m.actions.map((a, i) =>
+        `<button type="button" class="btn ${i === 0 ? "small" : "ghost small"}" data-now-kind="${esc(a.kind)}" data-now-id="${esc(a.id || "")}">${esc(a.label)}</button>`
+      ).join("");
+    }
+    document.addEventListener("click", e => {
+      const b = e.target.closest("[data-now-kind]");
+      if(!b) return;
+      const kind = b.dataset.nowKind, id = b.dataset.nowId;
+      if(kind === "ward"){ openWardReader(id, b); return; }
+      if(kind === "quran"){
+        if(!dailySurah()){ gotoTab("settings"); $("#dailySurah")?.focus(); }
+        else openQuranReader(true);
+        return;
+      }
+      if(kind === "night"){ openTasbih({kind:"night"}); return; }
+      if(kind === "counter"){ openTasbih({kind:"counter", id}); return; }
+      if(kind === "prayer"){
+        const btn = document.querySelector('[data-pdone="' + id + '"]');
+        if(btn){ btn.scrollIntoView({block:"center", behavior:"instant"}); btn.focus({preventScroll:true}); }
+      }
+    });
+
+
+
+    /* ---------- progress & personal reports ---------- */
+    function resultPercent(done,total){
+      return !total ? 0 : done >= total ? 100 : Math.min(99,Math.round(done/total*100));
+    }
+    function progressParts(items, entries){
+      let total = 0, done = 0, fardTotal = 0, fardDone = 0, otherTotal = 0, otherDone = 0;
+      const ozrActive = !!(state.gam && state.gam.ozr && state.gam.ozr.active);
+      function add(label, value, target, key, isFard, unit, metadata){
+        const fraction = target === undefined ? Number(!!value) : Math.min(1,Math.max(0,Number(value)||0)/Math.max(1,Number(target)||1));
+        if(entries) entries.push({label,value:Number(value)||0,target:Number(target)||1,counted:target !== undefined,key:key || "",...(unit ? {unit} : {}),...(metadata || {})});
+        total++;
+        done += fraction;
+        if(isFard){ fardTotal++; fardDone += fraction; }
+        else { otherTotal++; otherDone += fraction; }
+        if(items && fraction) items.push(label + (target === undefined ? "" : " · " + fmt(value) + " من " + fmt(target) + (unit ? " " + (unit === "ayah" ? "آية" : "صفحة") : "")));
+      }
+      if(!ozrActive){
+        PRAYERS.forEach(p => {
+          if(actOff("p_" + p.id)) return;
+          const st = state.prayers[p.id];
+          add("فرض " + p.name,st.done,undefined,"p_" + p.id + "_fard",true,undefined,{mode:st.mode,modeRecorded:!!(st.done || st.modeSet)});
+          p.sunnah.forEach(([label],i) => add("سنة " + p.name + " " + label,st.sunnahDone[i],undefined,"p_" + p.id + "_sunnah_" + i));
+          add("ختام " + p.name,st.khatam,undefined,"p_" + p.id + "_khatam");
+        });
+        NAWAFIL.forEach(([id,name]) => { if(actOn("n_"+id)) add(name,state.nawafil[id],undefined,"n_"+id); });
+      }
+      ["morning","evening"].forEach(key => { if(actOn("w_"+key)) add(WARD_TITLES[key],state.wird[key],undefined,"w_"+key); });
+      state.counters.forEach(c => { if(actOn("c_"+c.id)) add(c.name,c.count,c.target,"c_"+c.id); });
+      if(actOn("night")) add("الذكر الليلي",state.night.today,state.night.target,"night");
+      if(!ozrActive && secOn("quran")){
+        const q = state.quran;
+        for(const [key,label] of [["read","قراءة القرآن"],["mem","الحفظ"],["rev","المراجعة"]]){
+          if(actOn("q_"+key)) add(label,key === "read" ? quranReadAmount(q) : q[key],q[key+"Target"],"q_"+key,false,key === "mem" || q.unit === "ayah" ? "ayah" : "page");
+        }
+      }
+      state.custom.filter(d => d.period === "daily").forEach(d => {
+        if(d.type === "check") add(d.name,d.done,undefined,"custom_"+d.id);
+        else add(d.name,d.count,d.target,"custom_"+d.id);
+      });
+      const useFard50 = state.gam?.weightMode === "fard50" && fardTotal > 0 && otherTotal > 0;
+      const pct = useFard50 ? resultPercent(0.5 * (fardDone / fardTotal) + 0.5 * (otherDone / otherTotal), 1) : resultPercent(done, total);
+      return {total,done,pct};
+    }
+    function matrixPctCalc(){
+      if(state.gam && state.gam.ozr && state.gam.ozr.active) return 0;
+      let total = 0, done = 0;
+      PRAYERS.forEach(p => { if(actOff("p_" + p.id)) return; const st = state.prayers[p.id]; total += 1 + p.sunnah.length + 1; if(st.done) done++; p.sunnah.forEach((_, i) => { if(st.sunnahDone[i]) done++; }); if(st.khatam) done++; });
+      NAWAFIL.forEach(([id]) => { if(actOff("n_" + id)) return; total++; if(state.nawafil[id]) done++; });
+      return total ? Math.round(done / total * 100) : 0;
+    }
+    function autoRecordDay(pct, entries){
+      const key = todayKey();
+      state.finishedDays = state.finishedDays || [];
+      const ex = state.finishedDays.find(d => d && d.key === key);
+      if(ex){ ex.pct = pct; if(Array.isArray(entries)) ex.entries = entries; }
+      else if(pct > 0 || wardDayStatus(key)) state.finishedDays.push({date:key, key, pct, entries:Array.isArray(entries) ? entries : undefined});
+    }
+    function updateProgress(){
+      if(!state.user) return;
+      syncWardHistory();
+      const entryDetails = [];
+      const {pct, done, total} = progressParts(null, entryDetails);
+      try{ autoRecordDay(pct, entryDetails); }catch(e){}
+      $("#matrixPct").textContent = isOzrActive() ? "راحة" : fmt(matrixPctCalc()) + "٪";
+      $("#dayPct").textContent = pct + "%"; $("#dayBar").style.width = pct + "%";
+      applySections(); gamiUpdateBar();
+      renderWardFocus();
+      try{ renderNowStepCard(); }catch(e){}
+      $("#daySummary").textContent = `أنجزت ${fmt(Math.round(done * 10) / 10)} من ${fmt(total)} عنصرًا اليوم — نقاطك الحالية: ${fmt(state.points)} نقطة.`;
+      const rp = $("#page-reports");
+      if(rp && rp.classList.contains("active")){ renderReports(); }
+      try{ renderGamification(); }catch(e){}
+      saveDataSoon();
+    }
+    $("#finishDayBtn").addEventListener("click", () => {
+      const entries = [];
+      const {pct} = progressParts(null, entries);
+      state.gam = state.gam || gamDefaults();
+      const key = todayKey();
+      const today = dkParse(key).toLocaleDateString("ar-EG");
+      const alreadyConfirmed = !!(state.gam.confirmedDays || {})[key];
+      state.gam.explicitDays[key] = true;
+      state.gam.confirmedDays = state.gam.confirmedDays || {};
+      state.gam.confirmedDays[key] = true;
+      dedupeFinishedDays();
+      const ex = (state.finishedDays || []).find(d => d && d.key === key);
+      if(ex){ ex.pct = pct; ex.date = today; ex.entries = entries; }
+      else state.finishedDays.push({date: today, key, pct, entries});
+      if(alreadyConfirmed){
+        toast("تم تحديث نتيجة اليوم: " + pct + "%");
+      } else {
+        addNotif("تم تسجيل نتيجة اليوم", `إنجازك اليوم: ${pct}% — تقبّل الله منك.`, "deeds");
+        toast("تم تسجيل نتيجة اليوم: " + pct + "%");
+      }
+      renderReports(); saveData();
+    });
+    function reportWorkChoices(){
+      const choices = [];
+      PRAYERS.forEach(p => {
+        if(actOff("p_"+p.id)) return;
+        const children=[{key:"p_"+p.id+"_fard",label:"فرض "+p.name},...p.sunnah.map(([label],i)=>({key:"p_"+p.id+"_sunnah_"+i,label:"سنة "+p.name+" "+label})),{key:"p_"+p.id+"_khatam",label:"ختام "+p.name}];
+        choices.push({key:"prayer_"+p.id,label:"صلاة "+p.name,children});
+        choices.push({key:"p_"+p.id+"_fard",label:"فرض "+p.name});
+        p.sunnah.forEach(([label],i) => choices.push({key:"p_"+p.id+"_sunnah_"+i,label:"سنة "+p.name+" "+label}));
+        choices.push({key:"p_"+p.id+"_khatam",label:"ختام "+p.name});
+      });
+      NAWAFIL.forEach(([id,label]) => { if(actOn("n_"+id)) choices.push({key:"n_"+id,label}); });
+      ["morning","evening"].forEach(key => { if(actOn("w_"+key) && wardEnabled(key)) choices.push({key:"w_"+key,label:WARD_TITLES[key],wardKey:key}); });
+      state.counters.forEach(c => { if(actOn("c_"+c.id)) choices.push({key:"c_"+c.id,label:c.name}); });
+      if(actOn("night")) choices.push({key:"night",label:"الذكر الليلي"});
+      if(secOn("quran") || wardEnabled("quran")) ["read","mem","rev"].forEach(key => {
+        if(actOn("q_"+key) || (key === "read" && wardEnabled("quran"))) choices.push({key:"q_"+key,label:{read:"ورد قراءة القرآن",mem:"الحفظ",rev:"المراجعة"}[key],wardKey:key === "read" ? "quran" : undefined});
+      });
+      state.custom.filter(d => d.period === "daily").forEach(d => choices.push({key:"custom_"+d.id,label:d.name}));
+      return choices;
+    }
+    function fillReportWorkSelects(){
+      const choices = reportWorkChoices();
+      ["singleWorkSelect","compareWorkSelect"].forEach(id => {
+        const select = $("#"+id), previous = select.value;
+        select.innerHTML = choices.length ? choices.map(work => `<option value="${esc(work.key)}">${esc(work.label)}</option>`).join("") : '<option value="">مفيش أعمال مفعّلة</option>';
+        if(choices.some(work => work.key === previous)) select.value = previous;
+      });
+      return choices;
+    }
+    function reportWorkForKey(key){ return reportWorkChoices().find(work => work.key === key) || null; }
+    function reportWorkDay(day, work){
+      if(!work || day > todayKey()) return null;
+      const archived = day === todayKey() ? null : (state.finishedDays || []).find(entry => entry && entry.key === day);
+      let entries = archived && Array.isArray(archived.entries) ? archived.entries : null;
+      if(day === todayKey()){
+        const currentRecord = (state.finishedDays || []).find(entry => entry && entry.key === day);
+        if(!currentRecord && !(work.wardKey && wardDayStatus(day,work.wardKey))) return null;
+        entries = [];
+        progressParts(null, entries);
+      }
+      if(work.children){
+        const components=work.children.map(child=>{
+          const entry=entries && entries.find(item=>item && (item.key===child.key || item.label===child.label));
+          if(!entry) return null;
+          const fraction=entry.counted?Math.max(0,Math.min(1,(Number(entry.value)||0)/Math.max(1,Number(entry.target)||1))):(entry.value?1:0);
+          return {label:child.label,status:fraction>=1?"done":fraction>0?"partial":"missed",fraction};
+        });
+        if(components.some(component=>!component)) return null;
+        const fraction=components.reduce((sum,component)=>sum+component.fraction,0)/components.length;
+        return {status:components.every(component=>component.status==="done")?"done":components.every(component=>component.status==="missed")?"missed":"partial",fraction,value:components.filter(component=>component.status==="done").length,target:components.length,counted:true,components};
+      }
+      const saved = entries && entries.find(entry => entry && (entry.key === work.key || entry.label === work.label || (work.wardKey === "quran" && (entry.key === "quran" || entry.label === "قراءة القرآن"))));
+      const historyStatus = work.wardKey ? wardDayStatus(day, work.wardKey) : "";
+      const unit = saved?.unit || (saved?.key === "q_mem" ? "ayah" : ["q_read","q_rev","quran"].includes(saved?.key) ? "page" : "");
+      if(historyStatus === "done") return saved && saved.counted ? {status:"done",fraction:1,value:Number(saved.value)||0,target:Number(saved.target)||1,counted:true,unit} : {status:"done",fraction:1,value:1,target:1};
+      if(historyStatus === "partial") return {status:"partial",fraction:saved && saved.counted ? Math.max(.01,Math.min(.99,(Number(saved.value)||0)/(Number(saved.target)||1))) : null,value:saved?.value,target:saved?.target,counted:!!saved?.counted,unit};
+      if(!saved) return null;
+      const fraction = saved.counted ? Math.max(0,Math.min(1,(Number(saved.value)||0)/Math.max(1,Number(saved.target)||1))) : (saved.value ? 1 : 0);
+      return {status:fraction >= 1 ? "done" : fraction > 0 ? "partial" : "missed",fraction,value:Number(saved.value)||0,target:Number(saved.target)||1,counted:!!saved.counted,unit};
+    }
+    const REPORT_STATUS_LABELS = {done:"مكتمل",partial:"جزئي",missed:"لم يُسجَّل",unknown:"لا توجد بيانات"};
+    function reportRangeDays(from,to){
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to || to > todayKey()) return null;
+      const length = dkDaysBetween(from,to)+1;
+      if(length > 366) return {error:"اختار فترة أقصاها ٣٦٦ يوم عشان نعرض كل تفاصيل الأيام."};
+      return Array.from({length},(_,i)=>dkAddDays(from,i));
+    }
+    function reportStateRow(day,work){
+      const result = reportWorkDay(day,work), status = result ? result.status : "unknown";
+      const date = dkParse(day).toLocaleDateString("ar-EG",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+      let value = "—", bar = "";
+      if(result){
+        value = result.counted ? `${fmt(result.value)} من ${fmt(result.target)}${result.unit ? " " + (result.unit === "ayah" ? "آية" : "صفحة") : ""}` : (status === "done" ? "تم تسجيله" : status === "missed" ? "ما اتسجلش" : "قراءة جزئية");
+        if(result.fraction != null) bar = `<div class="progress" aria-label="${fmt(Math.round(result.fraction*100))}٪"><i style="width:${Math.round(result.fraction*100)}%"></i></div>`;
+      }
+      const components=result?.components ? `<details><summary>تفاصيل الصلاة</summary><ul>${result.components.map(item=>`<li>${esc(item.label)} · ${REPORT_STATUS_LABELS[item.status]}</li>`).join("")}</ul></details>` : "";
+      return `<div class="report-daily-row"><span>${date}</span><span>${value}${bar ? "<br>"+bar : ""}${components}</span><b class="report-status" data-status="${status}">${REPORT_STATUS_LABELS[status]}</b><button type="button" class="btn ghost small" data-report-day="${day}" aria-label="تفاصيل يوم ${date}">تفاصيل</button></div>`;
+    }
+    function reportSummaryCounts(days,work){
+      const counts={done:0,partial:0,missed:0,unknown:0};
+      days.forEach(day=>{const result=reportWorkDay(day,work);const status=result?result.status:"unknown";counts[status]++;});
+      const known=days.length-counts.unknown;
+      return {...counts,known,rate:known?Math.round(counts.done*100/known):null};
+    }
+    function renderSingleWorkReport(){
+      const today=todayKey(),fromInput=$("#singleReportFrom"),toInput=$("#singleReportTo");
+      if(!toInput.value) toInput.value=today;
+      if(!fromInput.value) fromInput.value=dkAddDays(toInput.value,-6);
+      fromInput.max=today;toInput.max=today;
+      const work=reportWorkForKey($("#singleWorkSelect").value),days=reportRangeDays(fromInput.value,toInput.value),summary=$("#singleReportSummary"),rows=$("#singleReportDays");
+      if(!work){summary.innerHTML="";rows.innerHTML='<p class="hint">فعّل عملًا من الإعدادات عشان يظهر تقريره.</p>';return;}
+      if(!days){summary.innerHTML="";rows.innerHTML='<p class="hint">راجع تاريخ البداية والنهاية.</p>';return;}
+      if(days.error){summary.innerHTML="";rows.innerHTML=`<p class="hint">${days.error}</p>`;return;}
+      const counts=reportSummaryCounts(days,work);
+      summary.innerHTML=[["أيام مكتملة",counts.done],["أيام جزئية",counts.partial],["أيام لم يُسجَّل فيها",counts.missed],["بلا بيانات",counts.unknown]].map(([label,value])=>`<div class="wk"><span class="wkl">${label}</span><span class="wkv">${fmt(value)}</span></div>`).join("");
+      rows.innerHTML=`<h3>تفاصيل ${esc(work.label)} · ${fmt(days.length)} يوم</h3>`+days.map(day=>reportStateRow(day,work)).join("");
+    }
+    function renderCompareWorkReport(){
+      const today=todayKey(),ids=["compareFromA","compareToA","compareFromB","compareToB"],inputs=ids.map(id=>$("#"+id));
+      const defaults=[[dkAddDays(today,-13),dkAddDays(today,-7)],[dkAddDays(today,-6),today]];
+      inputs.forEach((input,index)=>{if(!input.value)input.value=defaults[Math.floor(index/2)][index%2];input.max=today;});
+      const work=reportWorkForKey($("#compareWorkSelect").value),container=$("#compareReportResult");
+      if(!work){container.innerHTML='<p class="hint">فعّل عملًا من الإعدادات عشان يظهر تقريره.</p>';return;}
+      const ranges=[[inputs[0].value,inputs[1].value],[inputs[2].value,inputs[3].value]],days=ranges.map(([from,to])=>reportRangeDays(from,to));
+      if(days.some(range=>!range)){container.innerHTML='<p class="hint">راجع تواريخ الفترتين، واختار أيامًا لحد النهارده.</p>';return;}
+      if(days.some(range=>range.error)){container.innerHTML='<p class="hint">كل فترة لازم تكون ٣٦٦ يوم أو أقل.</p>';return;}
+      const lengths=days.map(range=>range.length);
+      if(lengths[0]!==lengths[1]){container.innerHTML=`<p class="hint">لازم الفترتين يبقوا نفس الطول. الأولى ${fmt(lengths[0])} يوم، والتانية ${fmt(lengths[1])} يوم.</p>`;return;}
+      const counts=days.map(range=>reportSummaryCounts(range,work));
+      if(counts.some(item=>item.known/lengths[0]<.5)){container.innerHTML='<p class="hint">المقارنة محتاجة سجل واضح لنص أيام كل فترة على الأقل. الأيام اللي مفيش عنها بيانات بتفضل منفصلة عن عدم التسجيل.</p>';return;}
+      const labels=ranges.map(([from,to])=>`${dkParse(from).toLocaleDateString("ar-EG",{day:"numeric",month:"short",year:"numeric"})} – ${dkParse(to).toLocaleDateString("ar-EG",{day:"numeric",month:"short",year:"numeric"})}`);
+      const periodCards=counts.map((item,index)=>`<div class="report-compare-period"><h4>${index===0?"الفترة الأولى":"الفترة الثانية"}</h4><p class="hint">${labels[index]}</p><div>اكتمال بين الأيام اللي لها سجل: <b>${item.rate==null?"—":fmt(item.rate)+"٪"}</b></div><div class="progress" style="margin:.35rem 0"><i style="width:${item.rate||0}%"></i></div><div class="hint">مكتمل ${fmt(item.done)} · جزئي ${fmt(item.partial)} · لم يُسجَّل ${fmt(item.missed)} · بلا بيانات ${fmt(item.unknown)}</div></div>`).join("");
+      const delta=counts[1].rate-counts[0].rate,deltaText=delta===0?"النسبة متساوية":`${delta>0?"زيادة":"انخفاض"} ${fmt(Math.abs(delta))} نقطة مئوية`;
+      container.innerHTML=`<div class="report-compare-grid">${periodCards}</div><p class="hint">${esc(work.label)}: ${deltaText}. النسبة مبنية على الأيام اللي لها سجل واضح فقط، وعدد نقاط المكافأة مش داخل في الحساب.</p><details><summary>تفاصيل الأيام لكل فترة</summary><h4>الفترة الأولى</h4>${days[0].map(day=>reportStateRow(day,work)).join("")}<h4>الفترة الثانية</h4>${days[1].map(day=>reportStateRow(day,work)).join("")}</details>`;
+    }
+    function renderPrayerCommitmentReport(startKey, today, span){
+      const totals = {group:{done:0,total:0}, sunnah:{done:0,total:0}, khatam:{done:0,total:0}, nawafil:{done:0,total:0}};
+      let savedDays = 0;
+      for(let offset=0; offset<span; offset++){
+        const day = dkAddDays(startKey, offset);
+        if(day > today) break;
+        let entries = null;
+        if(day === today){ entries=[]; progressParts(null, entries); }
+        else {
+          const record = (state.finishedDays || []).find(item => item && item.key === day);
+          if(record && Array.isArray(record.entries)) entries = record.entries;
+        }
+        if(!Array.isArray(entries)) continue;
+        savedDays++;
+        entries.forEach(entry => {
+          const key = String(entry.key || "");
+          const done = Number(entry.value) > 0;
+          if(/_fard$/.test(key) && done && entry.modeRecorded && typeof entry.mode === "string"){
+            totals.group.total++;
+            if(entry.mode === "جماعة") totals.group.done++;
+          }else if(/_sunnah_\d+$/.test(key)){
+            totals.sunnah.total++; if(done) totals.sunnah.done++;
+          }else if(/_khatam$/.test(key)){
+            totals.khatam.total++; if(done) totals.khatam.done++;
+          }else if(/^n_/.test(key)){
+            totals.nawafil.total++; if(done) totals.nawafil.done++;
+          }
+        });
+      }
+      function formatCommitment({done,total}){
+        if(!total) return '<span class="wkv">لا توجد بيانات مسجّلة</span>';
+        const rate = fmt(Math.round(done * 100 / total)) + "٪";
+        return '<span class="wkv">المسجّل ' + fmt(done) + " من " + fmt(total) + '</span>' +
+          '<span class="wkl">نسبة البند ' + rate + '</span>';
+      }
+      const cards = [
+        ["الصلاة في جماعة", totals.group],
+        ["السنن", totals.sunnah],
+        ["ختام الصلاة", totals.khatam],
+        ["النوافل", totals.nawafil]
+      ];
+      $("#prayerCommitmentReport").innerHTML =
+        '<p class="hint">كل نسبة هنا تخص البند نفسه في الفترة المختارة. نسب التقرير منفصلة عن نسبة الإنجاز اليومية والنقاط. نسبة الجماعة تُحسب من الفروض المكتملة اللي اتسجّلت لها طريقة أداء.</p>' +
+        '<div class="week-grid">' + cards.map(([label,value]) => '<div class="wk"><span class="wkl">' + label + '</span>' + formatCommitment(value) + '</div>').join("") + '</div>' +
+        '<p class="hint" style="margin:.5rem 0 0">أيام بها تفاصيل محفوظة: ' + fmt(savedDays) + '.</p>';
+    }
+    function renderReports(){
+      if(!state.user) return;
+      try{ logDhikr(); renderDhikrStats(); }catch(e){}
+      const period = $("#reportPeriod").value || "daily";
+      fillReportWorkSelects();
+      renderSingleWorkReport();
+      renderCompareWorkReport();
+      const PERIODS = {daily:{name:"اليوم", span:1}, weekly:{name:"الأسبوع", span:7}, monthly:{name:"الشهر", span:30}, yearly:{name:"السنة", span:365}};
+      const per = PERIODS[period] || PERIODS.daily;
+      const today = todayKey(), startKey = dkAddDays(today, -(per.span - 1));
+      renderPrayerCommitmentReport(startKey, today, per.span);
+      /* متوسط الأيام المسجّلة فقط. اليوم الفاضي ليس تسجيلًا تلقائيًا. */
+      const rec = {};
+      (state.finishedDays || []).forEach(d => { if(d && d.key && d.key >= startKey && d.key <= today) rec[d.key] = Math.max(Number(rec[d.key]) || 0, Number(d.pct) || 0); });
+      const recKeys = Object.keys(rec);
+      const recAvg = Math.round(recKeys.reduce((a, k) => a + rec[k], 0) / Math.max(1, recKeys.length));
+      const recBest = recKeys.reduce((a, k) => Math.max(a, rec[k]), 0);
+      /* إجمالي الذكر في نفس الفترة */
+      const L = state.dhikrLog || {};
+      const dh = {istighfar:0, salat:0, night:0};
+      Object.keys(L).forEach(k => { if(k >= startKey && k <= today){ const e = L[k] || {}; dh.istighfar += Number(e.istighfar) || 0; dh.salat += Number(e.salat) || 0; dh.night += Number(e.night) || 0; } });
+      const fromTxt = new Date(dkParse(startKey)).toLocaleDateString("ar-EG", {day:"numeric", month:"long", year:"numeric"});
+      const chips = [
+        ["أيام مسجّلة", fmt(recKeys.length)],
+        ["متوسط الأيام المسجّلة", recKeys.length ? fmt(recAvg) + "٪" : "—"],
+        ["أعلى يوم", recKeys.length ? fmt(recBest) + "٪" : "—"],
+        ["إجمالي الاستغفار", fmt(dh.istighfar)],
+        ["الصلاة على النبي", fmt(dh.salat)],
+        ["الذكر الليلي", fmt(dh.night)]
+      ];
+      const average = values => values.length ? Math.round(values.reduce((sum, v) => sum + Math.min(1, Math.max(0, v || 0)), 0) * 100 / values.length) : null;
+      const activePrayers = PRAYERS.some(p => actOn("p_" + p.id)) || NAWAFIL.some(([id]) => actOn("n_" + id));
+      const activeQuran = secOn("quran") ? ["read", "mem", "rev"].filter(k => actOn("q_" + k)) : [];
+      const q = state.quran;
+      const visibleCats = [
+        ["الصلوات والسنن والختم", activePrayers ? matrixPctCalc() : null],
+        ["الورد الصباحي والمسائي", average(["morning","evening"].filter(wardEnabled).map(k => state.wird[k] ? 1 : 0))],
+        ["الأذكار العددية", average(state.counters.filter(c => actOn("c_" + c.id)).map(c => c.count / c.target))],
+        ["الذكر الليلي", actOn("night") ? average([state.night.today / state.night.target]) : null],
+        ["القرآن", average(activeQuran.map(k => (k === "read" ? quranReadAmount(q) : q[k]) / Math.max(1, Number(q[k + "Target"]) || 1)))]
+      ].filter(([,value]) => value !== null);
+      $("#reportBars").innerHTML =
+        `<p class="hint">فترة العرض: ${per.name}${per.span > 1 ? " — آخر " + fmt(per.span) + " يوم (من " + fromTxt + ")" : ""}. هذه نسب إنجازك الشخصي فقط، المسجلة في التطبيق.</p>` +
+        '<div class="week-grid">' + chips.map(([l, v]) => '<div class="wk"><span class="wkl">' + l + '</span><span class="wkv">' + v + '</span></div>').join("") + '</div>' +
+        (function(){
+          const g = state.gam || {};
+          const hideOzr = !!g.ozr?.hideCalendar;
+          const jabrSet = new Set(Object.keys(g.jabrDays || {}).filter(k => k >= startKey && k <= today));
+          const ozrSet = hideOzr ? new Set() : new Set(Object.keys(g.ozrDays || {}).filter(k => k >= startKey && k <= today));
+          if(!hideOzr && isOzrActive() && today >= startKey) ozrSet.add(today);
+          const all = Array.from(new Set([...Object.keys(rec), ...jabrSet, ...ozrSet])).sort().reverse();
+          const shown = all.slice(0, 30);
+          if(!shown.length) return "";
+          const rows = shown.map(k => {
+            const dt = new Date(dkParse(k)).toLocaleDateString("ar-EG", {weekday:"long", day:"numeric", month:"long"});
+            const v = rec[k] || 0;
+            const info = dayStatusInfo(k, rec[k] != null ? v : 0);
+            const badge = info.badgeLabel ? `<span class="day-badge" data-state="${info.status}">${info.badgeLabel}</span>` : "";
+            const pctTxt = rec[k] != null ? fmt(v) + "٪" : (info.status === "jabr" ? "جبر" : info.status === "ozr" ? "عذر" : "—");
+            return '<div class="daylog"><span class="dl-d">' + dt + '</span>' + badge + '<span class="dl-b"><i style="width:' + v + '%"></i></span><span class="dl-p">' + pctTxt + '</span></div>';
+          }).join("");
+          const note = all.length > shown.length ? '<p class="hint" style="margin:.5rem 0 0">بيظهر آخر ٣٠ يوم مسجّل — وفيه ' + fmt(all.length - shown.length) + ' يوم أقدم في الفترة دي.</p>' : "";
+          return '<h3 style="margin:1.1rem 0 .5rem">📅 سجل الأيام المسجّلة</h3>' + rows + note;
+        })() +
+        '<h3 style="margin:1rem 0 .5rem">نسب اليوم الحالي</h3>' +
+        visibleCats.map(([label, v]) => `<div style="margin-bottom:.7rem"><div class="rowflex" style="justify-content:space-between"><span>${label}</span><b>${v}%</b></div><div class="progress"><i style="width:${v}%"></i></div></div>`).join("");
+      const byDay = {};
+      (state.finishedDays || []).forEach(d => { if(d && d.key) byDay[d.key] = Math.max(Number(byDay[d.key]) || 0, Number(d.pct) || 0); });
+      const hideOzr = !!(state.gam && state.gam.ozr && state.gam.ozr.hideCalendar);
+      const days = Array.from({length:7}, (_, i) => {
+        const key = dkAddDays(today, i - 6);
+        const jabr = isJabrDay(key);
+        const ozr = !hideOzr && isOzrDay(key);
+        return {
+          date:key === today ? "اليوم" : dkParse(key).toLocaleDateString("ar-EG", {day:"numeric", month:"numeric"}),
+          pct:byDay[key] === undefined ? null : byDay[key],
+          special: byDay[key] === undefined ? (jabr ? "jabr" : ozr ? "ozr" : "") : ""
+        };
+      });
+      const trendLabel = days.map(d => d.date + " " + (d.special === "jabr" ? "جبر" : d.special === "ozr" ? "عذر" : d.pct === null ? "بلا تسجيل" : fmt(d.pct) + "٪")).join("، ");
+      $("#trendChart").innerHTML = `<svg viewBox="0 0 320 130" width="100%" role="img" aria-label="${esc(trendLabel)}" style="direction:ltr">
+        <line x1="30" y1="10" x2="30" y2="105" stroke="var(--line)"/><line x1="30" y1="105" x2="310" y2="105" stroke="var(--line)"/>
+        ${days.map((d, i) => {
+          const x = 45 + i * 42;
+          const h = d.pct !== null ? Math.max(1, d.pct / 100 * 85) : d.special ? 42 : 0;
+          const y = 105 - h;
+          const fill = d.special === "jabr" ? "var(--green2)" : d.special === "ozr" ? "var(--gold)" : "var(--green)";
+          const bar = (d.pct === null && !d.special) ? "" : `<rect x="${x - 12}" y="${y}" width="24" height="${h}" rx="4" fill="${fill}"${d.special ? ' opacity="0.55"' : ''}/>`;
+          const label = d.special === "jabr" ? "جبر" : d.special === "ozr" ? "عذر" : d.pct === null ? "—" : fmt(d.pct) + "٪";
+          return bar + `<text x="${x}" y="${y - 5}" text-anchor="middle" font-size="11" fill="var(--ink)">${label}</text><text x="${x}" y="122" text-anchor="middle" font-size="9" fill="var(--muted)">${d.date}</text>`;
+        }).join("")}
+      </svg><p class="hint" style="margin:0">الشرطة تعني إن اليوم بلا تسجيل.</p>`;
+    }
+    $("#reportPeriod").addEventListener("change", renderReports);
+    ["singleWorkSelect","singleReportFrom","singleReportTo","compareWorkSelect","compareFromA","compareToA","compareFromB","compareToB"].forEach(id => $("#"+id).addEventListener("change", renderReports));
+    document.addEventListener("click", event => {
+      const button=event.target.closest("[data-report-day]");
+      if(button) showDayReview(button.dataset.reportDay);
+    });
+    $("#openCalculationGuide").addEventListener("click", () => $("#calculationGuideModal").showModal());
+    $("#calculationGuideClose").addEventListener("click", () => $("#calculationGuideModal").close());
+    $("#openAboutPage").addEventListener("click", () => {
+      document.querySelectorAll("section.page").forEach(page=>page.classList.toggle("active",page.id==="page-about"));
+      document.documentElement.scrollTop=0;document.body.scrollTop=0;window.scrollTo(0,0);
+    });
+    $("#aboutBack").addEventListener("click", () => gotoTab("settings"));
+
+    /* ---------- إحصائيات الذكر العددي: يومي / شهري / سنوي ----------
+       بيتسجل لكل يوم عدد الاستغفار والصلاة على النبي والذكر الليلي في state.dhikrLog
+       (مفتاح اليوم → الأعداد). التسجيل بيبدأ من أول يوم اتفتح فيه التطبيق بهذا الإصدار. */
+    const DHIKR_SERIES = [["istighfar", "الاستغفار"], ["salat", "الصلاة على النبي ﷺ"], ["night", "الذكر الليلي (أسماء الله)"]];
+    function logDhikr(day){
+      if(!state.dhikrLog || typeof state.dhikrLog !== "object") state.dhikrLog = {};
+      day = day || state._loadedDay || todayKey();
+      const e = {night: Number(state.night.today) || 0};
+      state.counters.forEach(c => { e[c.id] = Number(c.count) || 0; });
+      state.dhikrLog[day] = e;
+    }
+    function dkParse(k){ const p = k.split("-"); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+    function dkDaysBetween(a, b){ return Math.round((dkParse(b) - dkParse(a)) / 86400000); }
+    function dkSum(prefix, id){
+      let t = 0; const L = state.dhikrLog || {};
+      Object.keys(L).forEach(k => { if(k.indexOf(prefix) === 0) t += Number(L[k][id]) || 0; });
+      return t;
+    }
+    function dkDay(k, id){ const e = (state.dhikrLog || {})[k]; return e ? (Number(e[id]) || 0) : 0; }
+    function dkAddDays(k, n){ const d = dkParse(k); d.setDate(d.getDate() + n); return dayKey(d); }
+    function dkMonthKey(y, m){ const d = new Date(y, m, 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+    function dkDelta(cur, prev){
+      if(!prev) return "";
+      const p = Math.round((cur - prev) / prev * 100);
+      if(p === 0) return ' <span class="hint">(نفس المستوى)</span>';
+      return ` <span style="color:${p > 0 ? "var(--green2)" : "var(--danger)"};font-size:.85rem" dir="ltr">${p > 0 ? "▲" : "▼"} ${fmt(Math.abs(p))}%</span>`;
+    }
+    function dkRows(rows){
+      return rows.map(r => `<div class="rowflex" style="justify-content:space-between;padding:.28rem 0;border-bottom:1px dashed var(--line)"><span>${r[0]}</span><b>${r[1]}${r[2] || ""}</b></div>`).join("");
+    }
+    function dkBars(items){
+      const mx = Math.max(1, ...items.map(i => i[1]));
+      return `<div style="margin-top:.55rem">` + items.map(i => `<div style="margin-bottom:.4rem"><div class="rowflex" style="justify-content:space-between;font-size:.85rem"><span>${i[0]}</span><b>${fmt(i[1])}</b></div><div class="progress" style="height:8px"><i style="width:${Math.round(i[1] / mx * 100)}%"></i></div></div>`).join("") + `</div>`;
+    }
+    function renderDhikrStats(){
+      const box = $("#dhikrStats");
+      if(!box || !state.user) return;
+      const L = state.dhikrLog || {};
+      const keys = Object.keys(L).sort();
+      if(!keys.length){ box.innerHTML = '<p class="hint">لسه مفيش تسجيلات — هتظهر هنا أول ما تعد أي ذكر.</p>'; return; }
+      const start = keys[0], today = todayKey(), period = $("#dhikrPeriod").value;
+      const todayRef = dkParse(today);
+      const y = todayRef.getFullYear(), mo = todayRef.getMonth();
+      const curM = dkMonthKey(y, mo), prevM = dkMonthKey(y, mo - 1), curY = String(y), prevY = String(y - 1);
+      const monthStart = curM + "-01";
+      const daysM = dkDaysBetween(start > monthStart ? start : monthStart, today) + 1;
+      const yearStart = curY + "-01-01";
+      const daysY = dkDaysBetween(start > yearStart ? start : yearStart, today) + 1;
+      const startMonth = start.slice(0, 7);
+      const monthsY = (mo - (startMonth.slice(0, 4) === curY ? Number(startMonth.slice(5)) - 1 : 0)) + 1;
+      const prevMEnd = dkAddDays(monthStart, -1);
+      const hasPrevM = start <= prevMEnd, hasPrevY = start.slice(0, 4) <= prevY;
+      const mName = i => new Date(y, i, 1).toLocaleDateString("ar-EG", {month:"long"});
+      const avg = (t, n) => Math.round(t / Math.max(1, n));
+      const dash = "—";
+      const sinceTxt = new Date(dkParse(start)).toLocaleDateString("ar-EG", {day:"numeric", month:"long", year:"numeric"});
+      box.innerHTML = `<p class="hint">التسجيل شغال من ${sinceTxt}. الأيام قبلها مكانتش بتتسجل، فالمتوسطات بتتحسب من أول يوم تسجيل.</p>` + DHIKR_SERIES.map(([id, label]) => {
+        let body = "";
+        if(period === "daily"){
+          const t = dkDay(today, id), yd = dkDay(dkAddDays(today, -1), id), hasY = start <= dkAddDays(today, -1);
+          const mTot = dkSum(curM, id);
+          const bars = [];
+          for(let i = 6; i >= 0; i--){ const k = dkAddDays(today, -i); if(k < start) continue; bars.push([i === 0 ? "اليوم" : dkParse(k).toLocaleDateString("ar-EG", {weekday:"long"}), dkDay(k, id)]); }
+          body = dkRows([["النهارده", fmt(t), hasY ? dkDelta(t, yd) : ""], ["امبارح", hasY ? fmt(yd) : dash], ["متوسطك اليومي هذا الشهر", fmt(avg(mTot, daysM))]]) + dkBars(bars);
+        } else if(period === "monthly"){
+          const mTot = dkSum(curM, id), pTot = dkSum(prevM, id);
+          const avgNow = avg(mTot, daysM), pDays = Number(prevMEnd.slice(8));
+          const pStartDays = start > prevM + "-01" ? dkDaysBetween(start, prevMEnd) + 1 : pDays;
+          const avgPrev = avg(pTot, pStartDays);
+          const yTot = dkSum(curY, id);
+          const bars = [];
+          for(let i = 5; i >= 0; i--){ const mk = dkMonthKey(y, mo - i); if(mk < startMonth) continue; bars.push([new Date(y, mo - i, 1).toLocaleDateString("ar-EG", {month:"long"}), dkSum(mk, id)]); }
+          body = dkRows([["هذا الشهر (لحد دلوقتي)", fmt(mTot)], ["الشهر الماضي", hasPrevM ? fmt(pTot) : dash], ["متوسطك اليومي هذا الشهر", fmt(avgNow), hasPrevM ? dkDelta(avgNow, avgPrev) : ""], ["متوسطك الشهري", fmt(avg(yTot, monthsY))]]) + dkBars(bars) + (hasPrevM ? '<p class="hint" style="font-size:.78rem">النسبة بتقارن متوسطك اليومي بمتوسط الشهر الماضي.</p>' : "");
+        } else {
+          const yTot = dkSum(curY, id), pTot = dkSum(prevY, id);
+          const bars = [];
+          for(let i = 0; i <= mo; i++){ const mk = dkMonthKey(y, i); if(mk < startMonth) continue; bars.push([mName(i), dkSum(mk, id)]); }
+          body = dkRows([["هذه السنة (لحد دلوقتي)", fmt(yTot)], ["السنة الماضية", hasPrevY ? fmt(pTot) : dash], ["متوسطك الشهري", fmt(avg(yTot, monthsY))], ["متوسطك اليومي", fmt(avg(yTot, daysY))]]) + dkBars(bars);
+        }
+        return `<div style="margin-bottom:1rem"><div style="font-weight:700;margin-bottom:.2rem">${label}</div>${body}</div>`;
+      }).join("");
+    }
+    $("#dhikrPeriod").addEventListener("change", renderDhikrStats);
+
+    /* ---------- personal agenda ---------- */
+    function agendaId(){ return "a" + Date.now().toString(36) + Math.random().toString(36).slice(2); }
+    function renderAgenda(){
+      $("#agendaList").innerHTML = state.agenda.length ? state.agenda.map((a, i) =>
+        `<div class="list-item"><span style="font-size:1rem;flex:none">📌</span><div style="flex:1 1 auto;min-width:0"><span class="dname">${esc(a.title)}</span><span class="dmeta">${esc(a.date || "بدون تاريخ")} ${esc(a.time || "")}${a.note ? " — " + esc(a.note) : ""}</span></div>
+        <button class="iconbtn" data-agenda-del="${i}" aria-label="حذف">🗑</button></div>`).join("")
+        : '<p class="hint">لا توجد عناصر في أجندتك بعد.</p>';
+    }
+    $("#agendaForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const title = $("#agTitle").value.trim();
+      if(!title){ $("#agTitle").focus(); return; }
+      state.agenda.push({id:agendaId(), title, date:$("#agDate").value, time:$("#agTime").value, note:$("#agNote").value.trim()});
+      e.target.reset(); renderAgenda(); addNotif("عنصر جديد في أجندتك", "تمت إضافة عنصر إلى أجندتك الشخصية.", "agenda"); saveData();
+    });
+    document.addEventListener("click", e => {
+      const d = e.target.closest("[data-agenda-del]");
+      if(d){ state.agenda.splice(Number(d.dataset.agendaDel), 1); renderAgenda(); saveData(); }
+    });
+
+    /* ---------- الحسابات على هذا الهاتف (الإعدادات) ---------- */
+    function renderAccounts(){
+      const box = $("#accountsList");
+      if(!box) return;
+      box.innerHTML = usersIndex.users.map(u => {
+        const cur = u.id === state.userId;
+        return `<div class="acct-row">
+          <span class="avatar">${esc(u.name.charAt(0))}</span>
+          <span class="aname">${esc(u.name)}${cur ? ' <span class="cur">— حسابك الحالي</span>' : ""}</span>
+          ${cur ? "" : `<button class="btn ghost small" type="button" data-acct-switch="${u.id}">تبديل لهذا الحساب</button>`}
+          <button class="btn ghost small" type="button" data-acct-del="${u.id}" style="color:var(--danger);border-color:var(--danger)">حذف</button>
+        </div>`;
+      }).join("") || '<p class="hint">لا توجد حسابات بعد.</p>';
+    }
+    document.addEventListener("click", e => {
+      const sw = e.target.closest("[data-acct-switch]");
+      if(sw){
+        const rec = usersIndex.users.find(u => u.id === sw.dataset.acctSwitch);
+        if(rec) logoutToLogin(rec.name);
+        return;
+      }
+      const del = e.target.closest("[data-acct-del]");
+      if(del){
+        if(del.dataset.armed !== "1"){
+          del.dataset.armed = "1";
+          del.textContent = "متأكد؟ دوس تاني لحذف الحساب وبياناته";
+          setTimeout(() => { if(del.isConnected){ del.dataset.armed = ""; del.textContent = "حذف"; } }, 5000);
+          return;
+        }
+        const rec = usersIndex.users.find(u => u.id === del.dataset.acctDel);
+        if(!rec) return;
+        const wasCurrent = rec.id === state.userId;
+        if(wasCurrent && !profileHasCurrentStorage()) return;
+        const before = {...usersIndex};
+        usersIndex.users = usersIndex.users.filter(u => u.id !== rec.id);
+        if(usersIndex.lastUserId === rec.id) usersIndex.lastUserId = usersIndex.users.length ? usersIndex.users[0].id : null;
+        if(wasCurrent){ usersIndex.sessionUserId = null; }
+        if(!saveUsersIndex()){
+          usersIndex = before;
+          toast("ما قدرناش نحذف الحساب. حدّث الصفحة لو مفتوحة في نافذة تانية.");
+          return;
+        }
+        try{ localStorage.removeItem(userStorageKey(rec.id)); }
+        catch(err){
+          usersIndex = before;
+          saveUsersIndex();
+          toast("ما قدرناش نحذف البيانات من مساحة التخزين.");
+          return;
+        }
+        toast("تم حذف حساب «" + rec.name + "» وبياناته من هذا الهاتف");
+        if(wasCurrent){ state.user = null; state.userId = null; logoutToLogin(""); }
+        else { renderAccounts(); renderSavedUsers(); }
+      }
+    });
+    $("#changePassForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const rec = currentUserRec();
+      const err = $("#cpErr");
+      if(!rec){ err.textContent = "لا يوجد حساب حالي."; return; }
+      try{
+        if(!(await matchesLock(rec, $("#cpCurrent").value))){ err.textContent = "رمز القفل الحالي غير صحيح."; return; }
+      }catch(e){ err.textContent = "تعذّر التحقق من رمز القفل."; return; }
+      const np = $("#cpNew").value, cf = $("#cpConfirm").value;
+      if(np && np.length < 4){ err.textContent = "رمز القفل الجديد لازم تكون ٤ أحرف أو أرقام على الأقل."; return; }
+      if(np !== cf){ err.textContent = "تأكيد رمز القفل الجديد مش مطابق لها."; return; }
+      const previous = rec.lock;
+      try{ rec.lock = await makeLock(np); }
+      catch(e){ err.textContent = "تعذّر إعداد الرمز. افتح التطبيق من رابط HTTPS."; return; }
+      if(!saveUsersIndex()){
+        rec.lock = previous;
+        err.textContent = "ما قدرناش نحفظ رمز القفل. حدّث الصفحة لو مفتوحة في نافذة تانية.";
+        return;
+      }
+      e.target.reset();
+      err.textContent = "";
+      toast("تم تغيير رمز قفلك ✓ — من دلوقتي ادخل برمز القفل الجديد");
+    });
+    $("#addAccountForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const r = await createUserRec($("#aaName").value, $("#aaPass").value);
+      if(r.error){ $("#aaErr").textContent = r.error; return; }
+      $("#aaErr").textContent = "";
+      e.target.reset();
+      enterUser(r.rec);
+      toast("تم إنشاء الحساب الجديد «" + r.rec.name + "» والتبديل إليه ✓");
+    });
+
+    /* ---------- notification settings ---------- */
+    function renderNotifSettings(){
+      const cats = [["dhikr","الأذكار والأوراد"],["deeds","الأعمال المضافة والعادات"],["agenda","أجندتي الشخصية"]];
+      $("#notifCats").innerHTML = cats.map(([k, label]) =>
+        `<div class="switch-row"><label><input type="checkbox" data-notif-cat="${k}" ${state.notifSettings.cats[k] ? "checked" : ""} /> ${label}</label></div>`).join("");
+      $$('input[name="notifChannel"]').forEach(r => r.checked = r.value === state.notifSettings.channel);
+      const nr = $("#notifReminders");
+      if(nr) nr.checked = !!state.notifSettings.reminders;
+      const ward = state.notifSettings.wardReminder;
+      $("#wardReminderEnabled").checked = ward?.enabled === true;
+      $("#wardReminderKind").value = WARD_KEYS.includes(ward?.kind) ? ward.kind : "morning";
+      $("#wardReminderTime").value = validReminderTime(ward?.time) ? ward.time : "08:00";
+    }
+    document.addEventListener("change", e => {
+      if(e.target.id === "dayStartMode"){ setDayStartMode(e.target.value); return; }
+      if(e.target.id === "dayStartHour"){ setDayStart(Number(e.target.value)); return; }
+      if(e.target.id === "notifReminders"){
+        state.notifSettings.reminders = !!e.target.checked;
+        toast(e.target.checked ? "التذكيرات شغالة طول ما التطبيق مفتوح" : "التذكيرات المجدولة مقفولة");
+        saveData();
+        return;
+      }
+      if(e.target.name === "notifChannel"){
+        state.notifSettings.channel = e.target.value;
+        if(e.target.value === "browser" && "Notification" in window && Notification.permission === "default"){
+          Notification.requestPermission()?.catch(() => {});
+        }
+        toast("تم حفظ طريقة التنبيه"); saveData();
+      }
+      const c = e.target.closest("[data-notif-cat]");
+      if(c){ state.notifSettings.cats[c.dataset.notifCat] = c.checked; saveData(); }
+    });
+    $("#testNotifBtn").addEventListener("click", () => addNotif("تنبيه تجريبي", "ده تنبيه تجريبي حسب طريقة التنبيه اللي اخترتها.", "test"));
+
+    function validReminderTime(time){
+      return /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(time);
+    }
+    $("#wardReminderForm").addEventListener("submit", event => {
+      event.preventDefault();
+      if(!state.user) return;
+      const time = $("#wardReminderTime").value;
+      const kind = $("#wardReminderKind").value;
+      if(!validReminderTime(time) || !WARD_KEYS.includes(kind)) return;
+      const previous = state.notifSettings.wardReminder;
+      state.notifSettings.wardReminder = {enabled:$("#wardReminderEnabled").checked, kind, time, sentDay:previous?.sentDay || ""};
+      if(!saveData()){
+        state.notifSettings.wardReminder = previous;
+        toast("ما قدرناش نحفظ التذكير.");
+        return;
+      }
+      toast("اتحفظ تذكير الورد");
+      checkWardReminder();
+    });
+    function checkWardReminder(now = new Date()){
+      if(!state.user || document.visibilityState !== "visible") return;
+      const day = todayKey(now);
+      const r = state.notifSettings.wardReminder;
+      if(state._loadedDay !== day || r?.enabled !== true || r.sentDay === day || !validReminderTime(r.time)
+        || !WARD_KEYS.includes(r.kind) || !wardEnabled(r.kind) || wardDayStatus(day, r.kind) === "done") return;
+      if(r.kind === "quran" && isOzrActive(day)) return;
+      const [hour, minute] = r.time.split(":").map(Number);
+      const due = dkParse(day);
+      if(hour * 60 + minute < dayStartMinutes(due)) due.setDate(due.getDate() + 1);
+      due.setHours(hour, minute, 0, 0);
+      if(now < due) return;
+      const title = "تذكير " + WARD_TITLES[r.kind];
+      const previousDay = r.sentDay;
+      r.sentDay = day;
+      queueNotif(title, "افتح تبويب يومي عشان تبدأ وردك.", now);
+      if(!saveData()){
+        r.sentDay = previousDay;
+        state.notifs.shift();
+        return;
+      }
+      renderNotifs();
+      toast(title);
+    }
+    const REMINDER_WINDOW_MS = 5 * 60 * 1000;
+    function checkReminders(now = new Date(), catchUp = false){
+      const settings = state.notifSettings;
+      if(!state.user || !settings?.reminders || state._loadedDay !== todayKey()) return;
+      if(document.visibilityState !== "visible") return;
+      const current = now.getTime();
+      const day = todayKey(now);
+      const pending = [];
+      const sent = settings.reminderSent || (settings.reminderSent = {});
+      Object.keys(sent).forEach(key => {
+        if(!Number.isFinite(sent[key]) || sent[key] < current - 7 * 86400000) delete sent[key];
+      });
+      let delivered = false;
+      const check = (id, time, title, body, cat, agendaDate) => {
+        if(settings.cats?.[cat] === false || !/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(time)) return;
+        const baseDay = cat === "agenda" ? agendaDate :
+          (Number(time.slice(0,2)) * 60 + Number(time.slice(3,5)) < dayStartMinutes(dkParse(day)) ? dkAddDays(day,1) : day);
+        const dueDate = new Date(baseDay + "T" + time + ":00");
+        const due = dueDate.getTime();
+        if(todayKey(new Date(due)) !== day || due > current || sent[id] === due) return;
+        if(catchUp){
+          pending.push({id, due, title});
+          return;
+        }
+        if(current - due >= REMINDER_WINDOW_MS) return;
+        sent[id] = due;
+        delivered = true;
+        addNotif(title, body, cat);
+      };
+      state.counters.filter(c => actOn("c_" + c.id) && c.count < c.target).forEach(c =>
+        check("counter:" + c.id, c.time, "تذكير: " + c.name, `حان وقت ${c.name} — هدفك اليوم ${fmt(c.target)}.`, "dhikr"));
+      state.custom.filter(d => d.time && (d.type === "count" ? d.count < d.target : !d.done)
+        && (d.period !== "weekly" || secOn("weekly")) && (d.period !== "monthly" || secOn("monthly"))).forEach(d =>
+        check("deed:" + d.id, d.time, "تذكير: " + d.name, "حان وقت العمل المسجل في جدولك.", "deeds"));
+      state.agenda.filter(a => a && a.time && todayKey(new Date(a.date + "T" + a.time + ":00")) === day).forEach(a => {
+        if(!a.id) a.id = agendaId();
+        check("agenda:" + a.id, a.time, "موعد في أجندتك: " + a.title, a.note || "حان وقت الموعد المسجل في أجندتك.", "agenda", a.date);
+      });
+      if(pending.length){
+        for(const entry of pending) sent[entry.id] = entry.due;
+        const title = "أعمال مستحقة لسه ما اتسجّلتش";
+        const body = pending.map(entry => entry.title.replace(/^تذكير: /,"")).join(" · ");
+        addNotif(title, body, "summary");
+        toast(title + " · " + body);
+      }
+      if(delivered || pending.length) saveData();
+    }
+    setInterval(() => { checkWardReminder(); checkReminders(); }, 30000);
+    window.addEventListener("focus", () => { refreshProfilePeriods(); checkWardReminder(); checkReminders(new Date(), true); });
+    document.addEventListener("visibilitychange", () => {
+      if(document.visibilityState === "visible"){
+        refreshProfilePeriods();
+        checkWardReminder();
+        checkReminders(new Date(), true);
+        checkBackupReminder();
+      }
+    });
+
+    /* ---------- settings: images (bundled library + device upload only) ---------- */
+    const IMG_SLOTS = [["banner","صورة البانر"],["login","خلفية شاشة الدخول"],["khatam","صورة ختام الصلاة"],["fawatih","صورة الفواتح"]];
+    function validProfileImage(value){
+      if(typeof value !== "string") return false;
+      if(LIBRARY.some(image => image.src === value)) return true;
+      const match = /^data:image\/(png|jpe?g|gif|webp|bmp|avif|x-icon|vnd\.microsoft\.icon);base64,([a-z0-9+/]+={0,2})$/i.exec(value);
+      if(!match || match[2].length % 4) return false;
+      const head = atob(match[2].slice(0, 24));
+      switch(match[1].toLowerCase()){
+        case "png": return head.startsWith("\x89PNG\r\n\x1a\n");
+        case "jpg":
+        case "jpeg": return head.startsWith("\xff\xd8\xff");
+        case "gif": return /^GIF8[79]a/.test(head);
+        case "webp": return head.startsWith("RIFF") && head.slice(8,12) === "WEBP";
+        case "bmp": return head.startsWith("BM");
+        case "avif": return head.slice(4,8) === "ftyp" && /^(avif|avis)$/.test(head.slice(8,12));
+        default: return head.startsWith("\0\0\x01\0");
+      }
+    }
+    function applyImages(){
+      const b = $("#bannerImg"); if(b){ b.decoding = "async"; b.src = state.images.banner; }
+      const kv = $("#khatamImgView"); if(kv){ kv.decoding = "async"; kv.src = state.images.khatam; }
+      const fv = $("#fawatihImgView"); if(fv){ fv.decoding = "async"; fv.src = state.images.fawatih || "images/sheikh-dua.jpg"; }
+      applyLoginBg();
+    }
+    /* صورة يرفعها المستخدم من جهازه بتتصغّر قبل الحفظ: أقصى عرض ١٢٠٠ بكسل —
+       كده الحفظ على الموبايل يفضل سريع والبيانات ما تتخنش */
+    function shrinkImageFile(file, cb){
+      const fr = new FileReader();
+      fr.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          try{
+            const maxW = 1200;
+            const scale = Math.min(1, maxW / img.naturalWidth);
+            const c = document.createElement("canvas");
+            c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            const cx = c.getContext("2d");
+            cx.drawImage(img, 0, 0, c.width, c.height);
+            const out = c.toDataURL("image/webp", 0.78);
+            cb(out && out.length < String(fr.result).length ? out : fr.result);
+          }catch(e){ cb(fr.result); }
+        };
+        img.onerror = () => cb(fr.result);
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    }
+    function renderImageSettings(){
+      $("#imageSettings").innerHTML = IMG_SLOTS.map(([key, label]) => `
+        <div class="imgset">
+          <h3 style="margin-top:0">${label}</h3>
+          <img class="preview" src="${esc(state.images[key])}" alt="${label}" loading="lazy" decoding="async" />
+          <div class="rowflex" style="margin-top:.6rem">
+            <span class="upload-wrap btn"><span>📷 رفع صورة من جهازي</span><input type="file" accept="image/*" data-upload="${key}" aria-label="رفع ${label}" /></span>
+          </div>
+          <div class="hint" style="margin-top:.5rem">أو اختر من المكتبة الجاهزة داخل التطبيق:</div>
+          <div class="lib-grid">
+            ${LIBRARY.map(l => `<button type="button" class="${state.images[key] === l.src ? "sel" : ""}" data-lib="${key}:${l.src}" title="${l.label}"><img src="${l.thumb || l.src}" loading="lazy" decoding="async" alt="${l.label}" /></button>`).join("")}
+          </div>
+        </div>`).join("");
+    }
+    document.addEventListener("change", e => {
+      const up = e.target.closest("[data-upload]");
+      if(up && up.files && up.files[0]){
+        const profile = state;
+        shrinkImageFile(up.files[0], dataUrl => {
+          if(profile !== state) return;
+          if(!validProfileImage(dataUrl)){ toast("الصورة دي غير مدعومة"); return; }
+          state.images[up.dataset.upload] = dataUrl; applyImages(); renderImageSettings(); toast("تم تعيين الصورة"); saveData(); });
+      }
+    });
+    document.addEventListener("click", e => {
+      const lib = e.target.closest("[data-lib]");
+      if(lib){ const [key, src] = lib.dataset.lib.split(/:(.+)/).filter(Boolean); state.images[key] = src; applyImages(); renderImageSettings(); toast("تم تعيين الصورة من المكتبة"); saveData(); }
+    });
+
+    $("#wardFocusChoice").addEventListener("change", event => {
+      state.wardPrefs.focus = event.target.value;
+      renderWardFocus();
+      renderWeeklySummary();
+      saveData();
+    });
+    function renderSettings(){
+      renderBackupStatus();
+      try{ renderPrayerTimeSettings(); }catch(e){}
+      $("#wardFocusChoice").value = state.wardPrefs.focus;
+      $("#dailySurah").value = dailySurah();
+      renderImageSettings();
+      try{ renderItemSwitches(); }catch(e){}
+    }
+
+    /* ---------- تثبيت التطبيق على الشاشة الرئيسية ---------- */
+    function isStandalone(){ return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true; }
+    /* Chrome/Android only fires beforeinstallprompt in a real browser tab —
+       we keep the event so the button can trigger the genuine install dialog
+       instead of doing nothing. In-app browsers (WhatsApp, Muse, Facebook…)
+       and iOS Safari never fire it, so there the button opens manual steps. */
+    let deferredInstallPrompt = null;
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      refreshInstallUI();
+    });
+    function refreshInstallUI(){
+      const installed = isStandalone();
+      $$("[data-installed-msg]").forEach(el => el.classList.toggle("hidden", !installed));
+      $$("[data-install-btn]").forEach(el => el.classList.toggle("hidden", installed));
+    }
+    window.addEventListener("appinstalled", () => { deferredInstallPrompt = null; refreshInstallUI(); toast("تم تثبيت التطبيق على موبايلك ✓"); });
+    function installContext(){
+      const ua = navigator.userAgent || "";
+      const inApp = /WhatsApp|FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok/i.test(ua) || (/Android/i.test(ua) && /;\s?wv\)/.test(ua));
+      const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      return { inApp, isIOS };
+    }
+    function installStepsHTML(){
+      const ctx = installContext();
+      let html = "";
+      if(ctx.inApp){
+        html += "<p style=\"margin:0 0 .4rem\"><b>⚠ انت فاتح التطبيق من متصفح داخلي (واتساب أو غيره)، والتثبيت مش بيشتغل من هنا.</b></p>"
+          + "<ol><li>دوس قائمة <b>⋮</b> اللي فوق واختر <b>«الفتح في المتصفح»</b>، عشان اللينك يفتح في متصفح جهازك نفسه (كروم على أندرويد، أو سفاري على آيفون).</li>"
+          + "<li>بعد ما يفتح في المتصفح، دوس زرار <b>«تثبيت التطبيق على الشاشة الرئيسية»</b> تاني، أو كمّل بخطوات التثبيت اللي تحت.</li></ol>";
+      }
+      if(ctx.isIOS){
+        html += "<b>التثبيت من سفاري (آيفون):</b><ol>"
+          + "<li>دوس زرار <b>المشاركة</b> (المربع اللي طالع منه سهم لفوق) تحت في سفاري.</li>"
+          + "<li>انزل في القائمة واختر <b>«إضافة إلى الشاشة الرئيسية»</b>.</li>"
+          + "<li>دوس <b>«إضافة»</b> — هتلاقي أيقونة «الورد الخليلى» على شاشتك الرئيسية وتفتح منها على طول.</li></ol>";
+      } else {
+        html += "<b>التثبيت من كروم (أندرويد):</b><ol>"
+          + "<li>دوس قائمة <b>⋮</b> اللي فوق في كروم.</li>"
+          + "<li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</li>"
+          + "<li>دوس <b>«تثبيت»</b> — هتلاقي أيقونة «الورد الخليلى» على شاشتك الرئيسية وتفتح منها على طول.</li></ol>";
+      }
+      return html;
+    }
+    document.addEventListener("click", async e => {
+      const b = e.target.closest("[data-install-btn]");
+      if(!b) return;
+      const holder = b.closest(".card, .login-install") || document;
+      const box = holder.querySelector("[data-install-steps]");
+      const showSteps = () => {
+        if(!box) return;
+        box.innerHTML = installStepsHTML();
+        box.classList.remove("hidden");
+        try{ box.scrollIntoView({behavior:"smooth", block:"nearest"}); }catch(err){}
+      };
+      if(isStandalone()){ refreshInstallUI(); return; }
+      if(deferredInstallPrompt){
+        try{
+          /* the beforeinstallprompt event's own install-dialog method,
+             invoked through a bound reference (not the window dialog API) */
+          const showInstallDialog = deferredInstallPrompt.prompt.bind(deferredInstallPrompt);
+          showInstallDialog();
+          const choice = await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          if(choice && choice.outcome === "accepted"){ toast("جارٍ تثبيت التطبيق على موبايلك ✓"); return; }
+        }catch(err){ deferredInstallPrompt = null; }
+        showSteps();
+        return;
+      }
+      showSteps();
+    });
+
+    /* ---------- نسخة احتياطية: مشاركة وتنزيل واسترجاع ومسح ---------- */
+    function backupIntervalSetting(){
+      const g = state.gam || {};
+      if(typeof g.backupIntervalDays === "number" && [0, 7, 14, 30].includes(g.backupIntervalDays)) return g.backupIntervalDays;
+      if(g.backupMonthly === true) return 30;
+      if(g.backupMonthly === false) return 0;
+      return 7;
+    }
+    function recordedDaysSinceBackup(){
+      const last = state.gam?.lastBackup;
+      const days = new Set();
+      (state.finishedDays || []).forEach(d => { if(d?.key && Number(d.pct) > 0 && (!dataDate(last) || d.key > last)) days.add(d.key); });
+      Object.keys(state.wardHistory || {}).forEach(k => { if(dataDate(k) && (!dataDate(last) || k > last)) days.add(k); });
+      return days.size;
+    }
+    function renderPersistStatus(){
+      const el = $("#storagePersistStatus");
+      if(!el) return;
+      if(!navigator.storage || !navigator.storage.persisted){ el.textContent = ""; return; }
+      navigator.storage.persisted().then(ok => {
+        el.innerHTML = ok
+          ? "🔒 حماية التخزين الدائم على المتصفح: <b>مفعّلة</b>"
+          : '🔓 حماية التخزين الدائم: غير مؤكدة — <button type="button" class="btn ghost small" id="reqPersistBtn" style="min-height:1.9rem;padding:.1rem .5rem">اطلب الحماية</button>';
+        const btn = $("#reqPersistBtn");
+        if(btn) btn.addEventListener("click", () => {
+          navigator.storage.persist?.().then(granted => {
+            toast(granted ? "تم تفعيل حماية التخزين الدائم ✓" : "المتصفح لم يمنح التثبيت الدائم — احرص على النسخ الاحتياطي");
+            renderPersistStatus();
+          }).catch(() => {});
+        });
+      }).catch(() => {});
+    }
+    function renderBackupStatus(){
+      const g = state.gam || {};
+      const lastBackup = g.lastBackup;
+      const status = $("#backupStatus");
+      const sel = $("#backupIntervalDays");
+      const interval = backupIntervalSetting();
+      if(sel) sel.value = String(interval);
+      const newDays = recordedDaysSinceBackup();
+      if(dataDate(lastBackup)){
+        const age = Math.max(0, dkDaysBetween(lastBackup, todayKey()));
+        const ageTxt = age === 0 ? "اليوم" : age === 1 ? "منذ يوم" : "منذ " + fmt(age) + " أيام";
+        status.textContent = "آخر نسخة: " + dkParse(lastBackup).toLocaleDateString("ar-EG") + " (" + ageTxt + ")" +
+          (newDays ? " · " + fmt(newDays) + " أيام مسجّلة بعدها" : "") + ".";
+      } else {
+        status.textContent = newDays ? "لسه ما عملتش نسخة احتياطية · عندك " + fmt(newDays) + " أيام مسجّلة." : "لسه مفيش تاريخ نسخة محفوظ.";
+      }
+      if(interval > 0 && backupDue()) status.textContent += " ⚠ حان وقت حفظ نسخة احتياطية.";
+      renderPersistStatus();
+    }
+    function backupDue(day = todayKey()){
+      const interval = backupIntervalSetting();
+      if(interval <= 0) return false;
+      if(recordedDaysSinceBackup() >= 5) return true;
+      const start = state.gam.lastBackup || state.gam.backupStarted;
+      return dataDate(start) && dkAddDays(start, interval) <= day;
+    }
+    function checkBackupReminder(){
+      const g = state.gam;
+      const interval = backupIntervalSetting();
+      if(!state.user || interval <= 0) return;
+      g.backupStarted ||= todayKey();
+      if(!backupDue()) return;
+      const day = todayKey();
+      const cool = Math.min(interval, 7);
+      if(dataDate(g.backupReminded) && dkAddDays(g.backupReminded, cool) > day) return;
+      g.backupReminded = day;
+      addNotif("تذكير بالنسخة الاحتياطية", "شارك أو نزّل نسخة احتياطية من الإعدادات عشان تحفظ تسجيلاتك.", "backup");
+      toast("💾 حان وقت حفظ نسخة احتياطية من بياناتك");
+      saveDataSoon();
+    }
+    $("#backupIntervalDays").addEventListener("change", event => {
+      const val = Number(event.target.value);
+      state.gam.backupIntervalDays = [0, 7, 14, 30].includes(val) ? val : 7;
+      state.gam.backupMonthly = state.gam.backupIntervalDays === 30;
+      state.gam.backupStarted ||= todayKey();
+      renderBackupStatus();
+      saveData();
+    });
+    function downloadSnapshot(data, filename){
+      const blob = new Blob([data], {type:"application/json"});
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }
+    function prepareBackupPayload(){
+      if(storageCorrupt && lastStoredRaw !== null){
+        return {data:lastStoredRaw, filename:"alwird-unreadable-" + todayKey() + ".json", corrupt:true};
+      }
+      refreshProfilePeriods();
+      state.gam = state.gam || gamDefaults();
+      state.gam.backedUp = true;
+      state.gam.lastBackup = todayKey();
+      renderBackupStatus();
+      try{ evalBadges(false); }catch(e){}
+      const data = JSON.stringify(snapshot());
+      saveData();
+      return {data, filename:"alwird-khalili-backup-" + todayKey() + ".json", corrupt:false};
+    }
+    $("#exportBtn").addEventListener("click", () => {
+      const {data, filename, corrupt} = prepareBackupPayload();
+      downloadSnapshot(data, filename);
+      toast(corrupt ? "تم تنزيل ملف الحفظ القديم زي ما هو" : "تم تنزيل النسخة الاحتياطية من بياناتك ✓");
+    });
+    $("#shareBackupBtn").addEventListener("click", async () => {
+      const {data, filename, corrupt} = prepareBackupPayload();
+      try{
+        const file = new File([data], filename, {type:"application/json"});
+        if(navigator.canShare && navigator.canShare({files:[file]}) && navigator.share){
+          await navigator.share({files:[file], title:"نسخة احتياطية — الورد الخليلي", text:"نسخة احتياطية من بيانات تطبيق الورد (" + todayKey() + ")"});
+          toast("تمت مشاركة النسخة الاحتياطية ✓");
+          return;
+        }
+      }catch(err){
+        if(err && err.name === "AbortError") return;
+      }
+      downloadSnapshot(data, filename);
+      toast(corrupt ? "تم تنزيل ملف الحفظ القديم زي ما هو" : "تم تنزيل النسخة الاحتياطية (المشاركة المباشرة غير مدعومة هنا)");
+    });
+    $("#importFile").addEventListener("change", e => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if(!f) return;
+      if(f.size > 12 * 1024 * 1024){ toast("حجم ملف النسخة الاحتياطية أكبر من ١٢ ميجابايت"); return; }
+      const profileId = state.userId;
+      const r = new FileReader();
+      r.onerror = () => toast("ما قدرناش نقرأ ملف النسخة الاحتياطية");
+      r.onload = () => {
+        if(!profileId || state.userId !== profileId) return;
+        let s;
+        try{
+          s = JSON.parse(String(r.result));
+        }catch(err){ toast("الملف ده مش نسخة احتياطية صالحة"); return; }
+        if(!validateSnapshot(s)){ toast("الملف ده مش نسخة احتياطية صالحة"); return; }
+        if(!profileHasCurrentStorage()) return;
+        if(!window.confirm("الاسترجاع هيستبدل بيانات حسابك الحالي، وهيتنزّل ملف بنسخة من بياناتك قبل الاسترجاع. تكمل؟")) return;
+        const before = state;
+        const recovery = storageCorrupt && lastStoredRaw !== null ? lastStoredRaw : JSON.stringify(snapshot());
+        if(!applySnapshot(s)){ toast("الملف ده مش نسخة احتياطية صالحة"); return; }
+        state.user = before.user;
+        state.userId = profileId;
+        if(!saveData({restore:true})){
+          state = before;
+          toast("ما قدرناش نحفظ النسخة المسترجعة. بياناتك الحالية لسه موجودة.");
+          return;
+        }
+        downloadSnapshot(recovery, "alwird-before-restore-" + todayKey() + ".json");
+        applyImages(); renderAll(); renderNotifs();
+        toast("تم استرجاع النسخة الاحتياطية ✓");
+      };
+      r.readAsText(f);
+    });
+    let wipeArmed = false, wipeTimer = null;
+    $("#wipeBtn").addEventListener("click", () => {
+      const b = $("#wipeBtn");
+      if(!wipeArmed){
+        wipeArmed = true; b.textContent = "متأكد؟ دوس تاني للمسح النهائي";
+        wipeTimer = setTimeout(() => { wipeArmed = false; b.textContent = "مسح كل بيانات حسابي الحالي"; }, 5000);
+        return;
+      }
+      clearTimeout(wipeTimer);
+      wipeArmed = false;
+      b.textContent = "مسح كل بيانات حسابي الحالي";
+      if(!profileHasCurrentStorage()) return;
+      cancelPendingSave();
+      try{ localStorage.removeItem(currentStorageKey()); }
+      catch(err){ toast("ما قدرناش نمسح البيانات من مساحة التخزين."); return; }
+      state.user = null;
+      state.userId = null;
+      usersIndex.sessionUserId = null;
+      saveUsersIndex();
+      window.location.reload();
+    });
+
+    /* ---------- حفظ تلقائي مستمر + بداية يوم جديد ---------- */
+    function refreshProfilePeriods(){
+      if(!state.user) return false;
+      if(!rollProfilePeriods()){ renderMotivationCard(); return false; }
+      ["#wardReader", "#khatamModal", "#quranReader", "#pointsReview"].forEach(id => {
+        const dialog = $(id);
+        if(dialog.open) dialog.close();
+      });
+      renderAll();
+      saveData();
+      return true;
+    }
+    document.addEventListener("visibilitychange", () => {
+      if(document.visibilityState === "hidden") flushSave();
+      else refreshProfilePeriods();
+    });
+    window.addEventListener("pageshow", refreshProfilePeriods);
+    ["click", "change", "submit"].forEach(type => document.addEventListener(type, e => {
+      if(!e.target.closest?.("#app, #tasbihOverlay, #gamiSheetWrap, #wardReader, #khatamModal") || !refreshProfilePeriods()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      toast("بدأ يوم جديد ولسه تسجيلاتك السابقة محفوظة. سجّل العمل مرة تانية في يومك الجديد.");
+    }, true));
+    setInterval(refreshProfilePeriods, 15000);
+
+
+    /* ================= التشجيع: مستويات وسلسلة وشارات ورسالة اليوم =================
+       كل حاجة هنا بتتخزن في state.gam جوه حساب المستخدم نفسه، فبتيجي مع النسخة
+       الاحتياطية وبتفضل مع الحساب على الموبايل. */
+    const LEVELS = [
+      {name:"بداية", min:0, e:"🌱"},
+      {name:"مواصلة", min:100, e:"🚶"},
+      {name:"ثبات", min:300, e:"⛰️"},
+      {name:"استقامة", min:700, e:"🌿"},
+      {name:"إتقان", min:1500, e:"✨"},
+      {name:"سكينة", min:3000, e:"🕊️"},
+      {name:"طمأنينة", min:6000, e:"🌸"},
+      {name:"ورد دائم", min:12000, e:"🌳"},
+      {name:"يقين", min:18000, e:"☀️"},
+      {name:"خشوع", min:25000, e:"🤲"},
+      {name:"إحسان", min:35000, e:"💎"},
+      {name:"سلام", min:50000, e:"🕊️"}
+    ];
+    const THEMES = [
+      {id:"emerald", name:"الزمردي (الافتراضي)", req:() => true},
+      {id:"andalus", name:"الرقّ الأندلسي (١٬٥٠٠ نقطة)", req:g => (Number(state.points) || 0) >= 1500},
+      {id:"haram", name:"أبيض الحرم (٤٠ يومًا)", req:g => Math.max(Number(g?.streakBest) || 0, computeStreak()) >= 40},
+      {id:"layl", name:"ليل السكينة الذهبي (ختم الأسماء)", req:g => !!(g?.badges?.["g2-names-1"] || (Number(state.night?.cycles) || 0) >= 1)},
+      {id:"rawdah", name:"روضة المدينة (٣٦٥ يومًا)", req:g => Math.max(Number(g?.streakBest) || 0, computeStreak()) >= 365}
+    ];
+    function applyTheme(){
+      const g = state.gam || {};
+      const id = g.theme || "emerald";
+      const ok = THEMES.some(t => t.id === id && t.req(g));
+      const active = ok ? id : "emerald";
+      if(active === "emerald") document.documentElement.removeAttribute("data-theme");
+      else document.documentElement.setAttribute("data-theme", active);
+    }
+    function renderThemeSelect(){
+      const sel = $("#themeSelect");
+      if(!sel) return;
+      const g = state.gam || {};
+      sel.innerHTML = THEMES.map(t => {
+        const open = t.req(g);
+        return `<option value="${t.id}" ${open ? "" : "disabled"}>${esc(t.name)}${open ? "" : " 🔒"}</option>`;
+      }).join("");
+      sel.value = THEMES.some(t => t.id === (g.theme || "emerald") && t.req(g)) ? (g.theme || "emerald") : "emerald";
+    }
+    const BADGES = [
+      {id:"first_step", emoji:"🌱", name:"أول خطوة", desc:"أول عمل تسجله في التطبيق"},
+      {id:"full_day", emoji:"🌙", name:"يوم كامل", desc:"أول يوم يوصل ١٠٠٪"},
+      {id:"streak3", emoji:"✨", name:"٣ أيام موصولة", desc:"٣ أيام متتابعة"},
+      {id:"streak7", emoji:"🔥", name:"أسبوع موصول", desc:"٧ أيام متتابعة"},
+      {id:"streak30", emoji:"🏅", name:"شهر موصول", desc:"٣٠ يوم متتابع"},
+      {id:"streak100", emoji:"💯", name:"مية يوم", desc:"١٠٠ يوم متتابع"},
+      {id:"khatma", emoji:"📖", name:"ختمة", desc:"إتمام ختمة قرآن كاملة (٣٠ جزء)"},
+      {id:"dhikr1000", emoji:"📿", name:"ألف ذكر في يوم", desc:"١٠٠٠ استغفار وصلاة على النبي في يوم واحد"},
+      {id:"kahf", emoji:"🕌", name:"الكهف", desc:"تسجيل سورة الكهف في الأسبوع"},
+      {id:"backup", emoji:"💾", name:"نسخة احتياطية", desc:"نزّلت نسخة من بياناتك"},
+      {id:"g2-night-quarter", emoji:"🌙", name:"ربع رجل", desc:"٢٥ ألف ذكر ليلي في ليلة واحدة"},
+      {id:"g2-night-half", emoji:"🌗", name:"نصف رجل", desc:"٥٠ ألف ذكر ليلي في ليلة واحدة"},
+      {id:"g2-night-full", emoji:"🌕", name:"رجل كامل", desc:"١٠٠ ألف ذكر ليلي في ليلة واحدة"},
+      {id:"g2-night-luzum", emoji:"🕯️", name:"لزوم", desc:"١٠ ليالٍ مؤهلة (٢٥ ألف فأكثر)"},
+      {id:"g2-night-dawam", emoji:"🌟", name:"دوام", desc:"٣٠ ليلة مؤهلة (٢٥ ألف فأكثر)"},
+      {id:"g2-names-1", emoji:"📿", name:"ختم الأسماء", desc:"إتمام دورة كاملة للأسماء الـ ١٣"},
+      {id:"g2-names-5", emoji:"👑", name:"خمس دورات", desc:"إتمام ٥ دورات للأسماء الـ ١٣"},
+      {id:"g2-khatmas-5", emoji:"📖", name:"خمس ختمات قرآن", desc:"إتمام ٥ ختمات قرآن"},
+      {id:"g2-himma-3", emoji:"⚡", name:"همّة", desc:"٣× هدف اليوم في الصلاة على النبي أو الاستغفار"},
+      {id:"g2-himma-10", emoji:"🔥", name:"عزيمة", desc:"١٠× هدف اليوم في الصلاة على النبي أو الاستغفار"},
+      {id:"g2-himma-30", emoji:"🏔️", name:"جَلَد", desc:"٣٠× هدف اليوم في الصلاة على النبي أو الاستغفار"}
+    ];
+    /* الرسائل: قرآن بنص مصحف موثّق، وأحاديث من الصحيحين والترمذي بمصدرها،
+       وحِكَم عامة من غير نسبة لحد. الرسالة بتتغير كل يوم وبتتغير مع نسبة إنجازك. */
+    const QUOTES = [
+      {b:"start", k:"quran", t:"فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ", s:"البقرة ١٥٢", c:"تذكره فيذكرك — الذكر معاوضة كريمة من الله."},
+      {b:"start", k:"quran", t:"وَأَنْ لَيْسَ لِلْإِنْسَانِ إِلَّا مَا سَعَىٰ", s:"النجم ٣٩", c:"ما سعيته لن يضيع؛ لكل إنسان ما عمل."},
+      {b:"start", k:"quran", t:"فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۞ إِنَّ مَعَ الْعُسْرِ يُسْرًا", s:"الشرح ٥–٦", c:"العُسر لا يبقى وحده؛ معه يُسر، ويُكرَّر مرتين توكيدًا."},
+      {b:"start", k:"quran", t:"وَاسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ ۚ وَإِنَّهَا لَكَبِيرَةٌ إِلَّا عَلَى الْخَاشِعِينَ", s:"البقرة ٤٥", c:"الصبر والصلاة عدّة المؤمن عند الضيق."},
+      {b:"start", k:"quran", t:"يَا أَيُّهَا الَّذِينَ آمَنُوا اذْكُرُوا اللَّهَ ذِكْرًا كَثِيرًا", s:"الأحزاب ٤١", c:"الذكر الكثير أمرٌ من الله، لا زيادة في الخير."},
+      {b:"start", k:"hadith", t:"سَدِّدُوا وَقَارِبُوا، وَاعْلَمُوا أَنْ لَنْ يُدْخِلَ أَحَدَكُمْ عَمَلُهُ الْجَنَّةَ، وَأَنَّ أَحَبَّ الْأَعْمَالِ أَدْوَمُهَا إِلَى اللَّهِ، وَإِنْ قَلَّ", s:"البخاري ٦٤٦٤", c:"القليل الدائم أحبُّ إلى الله من الكثير المنقطع — سدِّد وقارِب."},
+      {b:"start", k:"hadith", t:"مَنْ صَلَّى الْبَرْدَيْنِ دَخَلَ الْجَنَّةَ", s:"البخاري ٥٧٤", c:"البردان: الفجر والعصر؛ من حافظ عليهما كان على خير عظيم."},
+      {b:"start", k:"hadith", t:"الصَّلَاةُ عَلَى وَقْتِهَا", s:"البخاري ٥٢٧ — جوابُه ﷺ لمن سأله: أيُّ العمل أحبُّ إلى الله؟", c:"أحبُّ العمل إلى الله: الصلاة في وقتها — ابدأ بها يومك."},
+      {b:"start", k:"hikma", t:"مش مطلوب منك يوم كامل من أول مرة — مطلوب منك تبدأ.", s:"حكمة", c:"البداية أهم من الكمال."},
+      {b:"start", k:"hikma", t:"ابدأ بالصلاة اللي جاية، مش باللي فاتت.", s:"حكمة", c:"الماضي لا يُستدرك بالتأسف، بل بالصلاة القادمة."},
+      {b:"mid", k:"quran", t:"وَالَّذِينَ جَاهَدُوا فِينَا لَنَهْدِيَنَّهُمْ سُبُلَنَا ۚ وَإِنَّ اللَّهَ لَمَعَ الْمُحْسِنِينَ", s:"العنكبوت ٦٩", c:"المجاهدة طريق الهداية؛ والله مع المحسنين."},
+      {b:"mid", k:"quran", t:"حَافِظُوا عَلَى الصَّلَوَاتِ وَالصَّلَاةِ الْوُسْطَىٰ وَقُومُوا لِلَّهِ قَانِتِينَ", s:"البقرة ٢٣٨", c:"حافظ على الصلوات كلها، ولا تنسَ الوسطى."},
+      {b:"mid", k:"quran", t:"أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ", s:"الرعد ٢٨", c:"القلوب لا تسكن إلا بذكر الله."},
+      {b:"mid", k:"quran", t:"وَلَا تَهِنُوا وَلَا تَحْزَنُوا وَأَنْتُمُ الْأَعْلَوْنَ إِنْ كُنْتُمْ مُؤْمِنِينَ", s:"آل عمران ١٣٩", c:"لا تهن؛ فإن الإيمان يرفع صاحبه."},
+      {b:"mid", k:"hadith", t:"مَثَلُ الَّذِي يَذْكُرُ رَبَّهُ وَالَّذِي لَا يَذْكُرُ رَبَّهُ مَثَلُ الْحَيِّ وَالْمَيِّتِ", s:"البخاري ٦٤٠٧", c:"الذكر حياة القلب، وتركه موته."},
+      {b:"mid", k:"hadith", t:"أَقْرَبُ مَا يَكُونُ الْعَبْدُ مِنْ رَبِّهِ وَهُوَ سَاجِدٌ، فَأَكْثِرُوا الدُّعَاءَ", s:"مسلم ٤٨٢", c:"أقرب ما تكون إلى الله ساجدًا؛ فأكثر الدعاء."},
+      {b:"mid", k:"hadith", t:"وَمَا يَزَالُ عَبْدِي يَتَقَرَّبُ إِلَيَّ بِالنَّوَافِلِ حَتَّى أُحِبَّهُ", s:"البخاري ٦٥٠٢ — حديث قدسي", c:"النوافل طريق القرب؛ من أكثرها أحبه الله."},
+      {b:"mid", k:"hikma", t:"اللي فاضل أقل من اللي فات — كمّل النص التاني.", s:"حكمة", c:"الباقي أقل من الماضي؛ لا تتوقف عند النصف."},
+      {b:"mid", k:"hikma", t:"الورد مش امتحان؛ اللي يوصل ٧٠٪ أحسن من اللي يستنى بكرة.", s:"حكمة", c:"الورد ليس امتحانًا؛ القليل المنتظم خير من الكثير المؤجل."},
+      {b:"close", k:"quran", t:"قَدْ أَفْلَحَ مَنْ تَزَكَّىٰ ۞ وَذَكَرَ اسْمَ رَبِّهِ فَصَلَّىٰ", s:"الأعلى ١٤–١٥", c:"الفلاح لمن زكّى نفسه وذكر ربه فصلى."},
+      {b:"close", k:"quran", t:"يَا أَيُّهَا الَّذِينَ آمَنُوا اسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ ۚ إِنَّ اللَّهَ مَعَ الصَّابِرِينَ", s:"البقرة ١٥٣", c:"الاستعانة بالصبر والصلاة؛ والله مع الصابرين."},
+      {b:"close", k:"quran", t:"وَمَنْ يَتَّقِ اللَّهَ يَجْعَلْ لَهُ مَخْرَجًا", s:"الطلاق ٢", c:"من اتقى الله جعل له مخرجًا من كل ضيق."},
+      {b:"close", k:"quran", t:"لَئِنْ شَكَرْتُمْ لَأَزِيدَنَّكُمْ", s:"إبراهيم ٧", c:"الشكر يفتح باب الزيادة."},
+      {b:"close", k:"hadith", t:"كَلِمَتَانِ خَفِيفَتَانِ عَلَى اللِّسَانِ، ثَقِيلَتَانِ فِي الْمِيزَانِ، حَبِيبَتَانِ إِلَى الرَّحْمَنِ: سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ", s:"البخاري ٦٤٠٦", c:"كلمتان خفيفتان على اللسان، ثقيلتان في الميزان."},
+      {b:"close", k:"hadith", t:"مَنْ قَالَ سُبْحَانَ اللَّهِ وَبِحَمْدِهِ فِي يَوْمٍ مِائَةَ مَرَّةٍ حُطَّتْ خَطَايَاهُ، وَإِنْ كَانَتْ مِثْلَ زَبَدِ الْبَحْرِ", s:"البخاري ٦٤٠٥", c:"مائة تسبيحة في اليوم تمحو الذنوب ولو كزبد البحر."},
+      {b:"close", k:"hadith", t:"اقْرَءُوا الْقُرْآنَ فَإِنَّهُ يَأْتِي يَوْمَ الْقِيَامَةِ شَفِيعًا لِأَصْحَابِهِ", s:"مسلم ٨٠٤", c:"القرآن يشفع لأصحابه يوم القيامة."},
+      {b:"close", k:"hikma", t:"قربت تخلص — اللي فاضل مش هيتعبك زي اللي فات.", s:"حكمة", c:"قرب النهاية يستحق صبرًا مثل البداية."},
+      {b:"close", k:"hikma", t:"خلي آخر الورد أحلى من أوله.", s:"حكمة", c:"اختم وردك كما بدأته: بنية صادقة."},
+      {b:"done", k:"quran", t:"وَأَنَّ اللَّهَ لَا يُضِيعُ أَجْرَ الْمُؤْمِنِينَ", s:"آل عمران ١٧١", c:"الله لا يضيع أجر المؤمنين."},
+      {b:"done", k:"quran", t:"قَدْ أَفْلَحَ الْمُؤْمِنُونَ", s:"المؤمنون ١", c:"قد أفلح المؤمنون — أول صفاتهم الخشوع في الصلاة."},
+      {b:"done", k:"quran", t:"وَلَذِكْرُ اللَّهِ أَكْبَرُ", s:"العنكبوت ٤٥", c:"ذكر الله أكبر من كل شيء."},
+      {b:"done", k:"hadith", t:"خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ", s:"البخاري ٥٠٢٧", c:"خير الناس من تعلم القرآن وعلمه."},
+      {b:"done", k:"hadith", t:"مَنْ قَرَأَ حَرْفًا مِنْ كِتَابِ اللَّهِ فَلَهُ بِهِ حَسَنَةٌ، وَالْحَسَنَةُ بِعَشْرِ أَمْثَالِهَا", s:"الترمذي ٢٩١٠ — حسن", c:"حديث حسن — كل حرف حسنة، والحسنة بعشر أمثالها."},
+      {b:"done", k:"hadith", t:"مَنْ صَلَّى الصُّبْحَ فَهُوَ فِي ذِمَّةِ اللَّهِ", s:"مسلم ٦٥٧", c:"من صلى الصبح في ذمة الله — فاطمئن."},
+      {b:"done", k:"hadith", t:"لَا تَحْقِرَنَّ مِنَ الْمَعْرُوفِ شَيْئًا، وَلَوْ أَنْ تَلْقَى أَخَاكَ بِوَجْهٍ طَلْقٍ", s:"مسلم ٢٦٢٦", c:"لا تحقر معروفًا؛ حتى الوجه الطلق صدقة."},
+      {b:"done", k:"hikma", t:"يوم كامل — سجّله وارتاح. بكرة هدف أعلى شوية.", s:"حكمة", c:"سجّل يومك وارتح؛ الغد بداية جديدة."},
+      {b:"done", k:"hikma", t:"اللي عملته النهاردة مش هيضيع.", s:"حكمة", c:"عملك اليوم محفوظ لك."}
+    ];
+    const CHAL_MAX = 500;
+
+    /* ---------- مهمات اليوم: ٣ مهمات صغيرة من أعمالك المسجلة ---------- */
+    const QUESTS = [
+      {id:"istighfar100", e:"📿", t:"١٠٠ استغفار", xp:5, ok:s => { const c = s.counters.find(x => x.id === "istighfar"); return !!c && c.count >= 100; }},
+      {id:"salat100", e:"🤲", t:"١٠٠ صلاة على النبي ﷺ", xp:5, ok:s => { const c = s.counters.find(x => x.id === "salat"); return !!c && c.count >= 100; }},
+      {id:"quran1", e:"📖", t:"آية من القرآن", xp:5, ok:s => quranReadAmount(s.quran) >= 1},
+      {id:"witr", e:"🌙", t:"الوتر قبل النوم", xp:5, ok:s => !!s.nawafil.witr},
+      {id:"morning", e:"🌅", t:"أذكار الصباح", xp:5, ok:s => !!s.wird.morning},
+      {id:"evening", e:"🌇", t:"أذكار المساء", xp:5, ok:s => !!s.wird.evening},
+      {id:"duha", e:"☀️", t:"صلاة الضحى", xp:5, ok:s => !!s.nawafil.duha},
+      {id:"qiyam", e:"🌌", t:"قيام الليل", xp:5, ok:s => !!s.nawafil.qiyam},
+      {id:"nightTarget", e:"🌙", t:"هدف الذكر الليلي", xp:5, ok:s => (Number(s.night.today) || 0) >= (Number(s.night.target) || 1)},
+      {id:"kahf", e:"🕌", t:"سورة الكهف", xp:5, ok:s => !!s.weeklyDone.kahf},
+      {id:"sadaqa", e:"🤲", t:"صدقة الأسبوع", xp:5, ok:s => !!s.weeklyDone.sadaqaW}
+    ];
+    function ensureQuests(){
+      const g = state.gam;
+      if(!g) return;
+      const today = todayKey();
+      const old = g.quests;
+      const sameDay = old && old.day === today && Array.isArray(old.ids);
+      const done = sameDay ? old.done || {} : {};
+      const ids = sameDay ? old.ids.filter(id => {
+        const q = QUESTS.find(candidate => candidate.id === id);
+        return q && (done[id] || questAvailable(q, today));
+      }) : [];
+      if(sameDay && ids.length === 3 && old.ids.length === ids.length) return;
+      const pool = QUESTS.filter(q => {
+        if(ids.includes(q.id) || !questAvailable(q, today) || q.ok(state)) return false;
+        const weeklyId = questWeeklyId(q);
+        return !weeklyId || !hasReward("wk:" + weeklyId, "week");
+      });
+      const seed = Number(today.replace(/-/g, "")) || 1;
+      for(let i = 0; ids.length < 3 && i < pool.length; i++){
+        ids.push(pool[(seed + Math.floor(seed / 7) + i) % pool.length].id);
+      }
+      if(sameDay && old.ids.length === ids.length && old.ids.every((id, i) => id === ids[i])) return;
+      g.quests = {day:today, ids, done};
+      saveDataSoon();
+    }
+    function questAvailable(q, day = todayKey()){
+      if(!q || !questOk(q)) return false;
+      if(isOzrActive(day) && ["quran1", "witr", "duha", "qiyam"].includes(q.id)) return false;
+      const section = questSection(q);
+      return (!section || secOn(section)) && (q.id !== "kahf" || dkParse(day).getDay() === 5);
+    }
+    /* منح المهمة يحصل مع تسجيل جديد يحقق شرطها. فتح الصفحة أو تغيير الإعدادات
+       ممكن يغيّر اقتراحات النهارده لكنه مش تسجيل جديد. */
+    function recordQuestProgress(itemId, change){
+      ensureQuests();
+      const g = state.gam;
+      const quests = g && g.quests;
+      const done = quests && (quests.done || (quests.done = {}));
+      const q = quests && QUESTS.find(candidate =>
+        questItem(candidate) === itemId && quests.ids.includes(candidate.id) &&
+        !done[candidate.id] && questAvailable(candidate));
+      const wasComplete = q && q.ok(state);
+      change();
+      if(!q || wasComplete || !q.ok(state)) return;
+      const weeklyId = questWeeklyId(q);
+      if(weeklyId && (!g.weeklyAt || g.weeklyAt[weeklyId] !== todayKey())) return;
+      done[q.id] = todayKey();
+      if(awardOnce("q:" + q.id, weeklyId ? "week" : "day", q.xp, "مهمة اليوم: " + q.t, true)){
+        toast("مهمة اليوم ✓ " + q.t + " — +" + fmt(q.xp) + " نقطة");
+      }
+      saveDataSoon();
+    }
+    /* ---------- شريط اليوم + الشيتات: مهمات / رسالة / زيادة ---------- */
+    let gamiSheetKind = null, gamiSheetReturnFocus = null;
+    const GAMI_SHEET_TITLES = {msg:"📜 رسالة اليوم", quests:"🎯 مهمات اليوم", extra:"➕ زيادة", level:"🏆 مستواك ونقاطك", streak:"🔥 السلسلة وحالات اليوم"};
+    function gamiVisibleQuests(){
+      const g = state.gam || {};
+      const ids = (g.quests && g.quests.ids) || [];
+      return ids.filter(id => questAvailable(QUESTS.find(q => q.id === id)));
+    }
+    /* ---------- تشغيل/إيقاف كل عمل لوحده ---------- */
+    function actOff(id){ return !!((state.itemsOff || {})[id]); }
+    function actOn(id){ return !actOff(id); }
+    function actGroups(){
+      const quranItems = [{id:"q_read", name:"ورد القراءة اليومي"},{id:"q_mem", name:"الحفظ الجديد"},{id:"q_rev", name:"المراجعة"}];
+      const counterItems = (state.counters || []).map(c => ({id:"c_" + c.id, name:c.name}));
+      return [
+        {title:"🕌 الصلاة والنوافل", items: PRAYERS.map(p => ({id:"p_" + p.id, name:"فرض " + p.name + " وسننه"})).concat(NAWAFIL.map(([id, name]) => ({id:"n_" + id, name})))},
+        {title:"📿 الورد والأذكار", items:[{id:"w_morning", name:"الورد الصباحي"},{id:"w_evening", name:"الورد المسائي"}].concat(counterItems).concat([{id:"night", name:"🌙 الذكر الليلي"}])},
+        {title:"📖 القرآن", items: quranItems},
+        {title:"🗓️ الأعمال الأسبوعية", items: WEEKLY_DEFAULTS.map(d => ({id:d.id, name:d.name}))},
+        {title:"🌙 الأعمال الشهرية", items: MONTHLY_DEFAULTS.map(d => ({id:d.id, name:d.name}))}
+      ];
+    }
+    function questItem(q){
+      if(!q) return "";
+      const m = {istighfar100:"c_istighfar", salat100:"c_salat", quran1:"q_read",
+        witr:"n_witr", morning:"w_morning", evening:"w_evening", duha:"n_duha", qiyam:"n_qiyam",
+        nightTarget:"night", kahf:"kahf", sadaqa:"sadaqaW"};
+      return m[q.id] || "";
+    }
+    function questOk(q){ const it = questItem(q); return !it || actOn(it); }
+    /* المهمات اللي جاية من عمل أسبوعي: لازم إنجاز جديد جوه الأسبوع */
+    function questWeeklyId(q){
+      if(!q) return "";
+      if(q.id === "kahf") return "kahf";
+      if(q.id === "sadaqa") return "sadaqaW";
+      return "";
+    }
+    function renderItemSwitches(){
+      const box = $("#itemsOffList");
+      if(!box) return;
+      box.innerHTML = actGroups().map(g =>
+        '<h3 style="margin:.9rem 0 .1rem;font-size:.95rem">' + g.title + '</h3>' +
+        g.items.map(it => '<div class="switch-row"><label><input type="checkbox" data-act="' + it.id + '" ' + (actOn(it.id) ? "checked" : "") + ' /> ' + esc(it.name) + '</label></div>').join("")
+      ).join("");
+    }
+    function applyActChange(){
+      try{ renderPrayers(); renderWird(); renderCounters(); renderQuran(); renderWeekly(); renderMonthly(); }catch(e){}
+      try{ renderGamification(); }catch(e){}
+      updateProgress();
+      saveData();
+    }
+    function gamiUpdateBar(){
+      if(!state || !state.user) return;
+      let pct = 0;
+      try{ pct = progressParts().pct; }catch(e){}
+      const pEl = $("#gtbPct"), bEl = $("#gtbBar");
+      const points = fmt(rewardPointsToday());
+      $("#dayPointsValue").textContent = points + " ن";
+      $("#dayPoints").setAttribute("aria-label", "تفاصيل نقاط اليوم: " + points);
+      if($("#pointsReview").open) renderPointsReview();
+      if(pEl) pEl.textContent = fmt(pct) + "%";
+      if(bEl) bEl.style.width = pct + "%";
+      try{
+        const li = levelInfo(state.points);
+        const lv = $("#gtbLevel");
+        if(lv){
+          const lbl = lv.querySelector(".gtb-lbl");
+          const txt = (li.cur.e ? li.cur.e + " " : "") + li.cur.name;
+          if(lbl) lbl.textContent = txt; else lv.textContent = txt;
+          lv.setAttribute("aria-label", "مستواك الحالي: " + li.cur.name + " (" + fmt(state.points) + " نقطة) — اضغط للشرح");
+        }
+        const sk = $("#gtbStreak");
+        if(sk){
+          const g0 = state.gam || {};
+          const now = computeStreak();
+          const best = Math.max(Number(g0.streakBest) || 0, now);
+          const ozr = isOzrActive();
+          const hideOzr = !!g0.ozr?.hideCalendar;
+          if(ozr){
+            sk.innerHTML = (hideOzr ? "🌿" : "🌸") + (now > 0 ? " " + fmt(now) : "");
+            sk.title = hideOzr ? "السلسلة محفوظة" : "فترة راحة — السلسلة محفوظة";
+            sk.setAttribute("aria-label", "حالة السلسلة الحالية — اضغط للشرح");
+          } else if(g0.paused){
+            sk.innerHTML = "⏸"; sk.title = "السلسلة موقوفة مؤقتًا";
+            sk.setAttribute("aria-label", "السلسلة موقوفة مؤقتًا — اضغط للشرح");
+          } else if(now > 0){
+            sk.innerHTML = "🔥 " + fmt(now) + '<span class="gtb-u"> يوم</span>';
+            sk.title = fmt(now) + " يوم متتابع" + (best > now ? " · أطول سلسلة " + fmt(best) : "");
+            sk.setAttribute("aria-label", "سلسلتك " + fmt(now) + " يوم — اضغط للشرح");
+          } else if(best > 0){
+            sk.innerHTML = "🌱 " + fmt(best) + '<span class="gtb-u"> أطول</span>';
+            sk.title = "أطول سلسلة " + fmt(best) + " يوم — النهاردة بداية";
+            sk.setAttribute("aria-label", "أطول سلسلة " + fmt(best) + " يوم — اضغط للشرح");
+          } else {
+            sk.innerHTML = "🌱"; sk.title = "بداية";
+            sk.setAttribute("aria-label", "بداية السلسلة — اضغط للشرح");
+          }
+        }
+      }catch(e){}
+      const g = state.gam || {};
+      const ids = gamiVisibleQuests();
+      const allDone = ids.length > 0 && ids.every(id => g.quests.done && g.quests.done[id]);
+      const dq = $("#dotQuests");
+      if(dq) dq.classList.toggle("hidden", !ids.length || allDone);
+      const qBtn = $("#btnQuests");
+      if(qBtn){
+        const qLabel = ids.length ? (allDone ? "مهمات اليوم: أتممتها جميعًا" : "مهمات اليوم (" + fmt(ids.filter(id => !g.quests.done?.[id]).length) + " متبقية من ٣)") : "مهمات اليوم";
+        qBtn.setAttribute("aria-label", qLabel);
+        qBtn.title = qLabel;
+      }
+      const dm = $("#dotMsg");
+      const unread = g.msgSeen !== todayKey();
+      if(dm) dm.classList.toggle("hidden", !unread);
+      const messageButton = $("#btnMsg");
+      const label = unread ? "رسالة اليوم الجديدة، اضغط لقراءتها" : "رسالة اليوم";
+      messageButton.setAttribute("aria-label", label);
+      messageButton.title = label;
+    }
+    function gamiExtraHTML(){
+      const li = levelInfo(state.points);
+      const g = state.gam || {};
+      let h = '<div class="rowflex" style="justify-content:space-between;align-items:baseline"><b>' + (li.cur.e || "") + " " + li.cur.name + '</b><span class="hint">' + fmt(state.points) + ' نقطة</span></div>';
+      h += '<div class="progress" style="margin-top:.45rem"><i style="width:' + li.pct + '%"></i></div>';
+      h += '<p class="hint" style="margin:.35rem 0 0">' + (li.next ? "فاضل " + fmt(li.remaining) + " نقطة للمستوى «" + li.next.name + "»" : "وصلت أعلى مستوى — بارك الله فيك.") + '</p>';
+      const todayIds = (g.quests && g.quests.ids) || [];
+      const extra = QUESTS.filter(q => !todayIds.includes(q.id) && questAvailable(q));
+      h += '<h3 style="margin:1.1rem 0 .3rem">مهمات إضافية</h3>';
+      h += '<p class="hint" style="margin:0 0 .5rem">اختيارية، من غير نقط — زيادة خير في يومك.</p>';
+      h += extra.map(q => {
+        let ok = false;
+        try{ ok = !!q.ok(state); }catch(e){}
+        return '<div class="quest ' + (ok ? "done" : "") + '"><span class="qmark">' + (ok ? "✓" : "○") + '</span><span class="qt">' + (q.e ? q.e + " " : "") + q.t + '</span></div>';
+      }).join("");
+      h += '<h3 style="margin:1.1rem 0 .3rem">🧾 سجل المكافآت</h3>';
+      h += '<p class="hint" style="margin:0 0 .45rem">كل عمل بيمنح نقاطه أول مرة بس في فترته: الصلاة والأوراد والعدادات كل يوم، الأعمال الأسبوعية مرة في الأسبوع، والشهرية مرة في الشهر. تكرار الدوس أو تحديث الصفحة مش بيمنح نقاط جديدة.</p>';
+      const rlog = Array.isArray(state.gam.rewardLog) ? state.gam.rewardLog.slice(0, 10) : [];
+      h += rlog.length
+        ? rlog.map(e => {
+            let when = "";
+            try{ when = new Date(Number(e.t) || 0).toLocaleTimeString("ar-EG", {hour:"numeric", minute:"2-digit"}); }catch(err){}
+            return '<div class="quest"><span class="qt">' + esc(e.l || "") + (when ? ' <span class="hint" style="font-size:.7rem">' + when + '</span>' : '') + '</span><span class="qxp">' + (Number(e.p) > 0 ? "+" : "") + fmt(Number(e.p) || 0) + '</span></div>';
+          }).join("")
+        : '<p class="hint">لسه مفيش مكافآت مسجّلة النهاردة.</p>';
+      h += '<h3 style="margin:1.1rem 0 .5rem">سجل الإنجازات</h3>';
+      h += '<div class="badge-grid">' + BADGES.map(b => {
+        const got = g.badges && g.badges[b.id];
+        const when = got ? ' · <span dir="ltr">' + got.slice(8, 10).replace(/^0/, "") + "/" + got.slice(5, 7).replace(/^0/, "") + '</span>' : "";
+        return '<div class="badge-item ' + (got ? "" : "locked") + '" title="' + b.desc + '"><span class="be">' + b.emoji + '</span><span class="bn">' + b.name + when + '</span></div>';
+      }).join("") + '</div>';
+      return h;
+    }
+    function gamiSheetHideHead(card, hide){
+      if(!card) return;
+      const first = card.firstElementChild;
+      if(!first) return;
+      const h = first.matches("h2,b") ? first : first.querySelector("h2,b");
+      if(h) h.style.display = hide ? "none" : "";
+    }
+    function gamiLevelSheetHTML(){
+      const li = levelInfo(state.points);
+      return '<div class="rowflex" style="justify-content:space-between;align-items:baseline"><b>' + (li.cur.e || "") + ' ' + li.cur.name + '</b><span class="hint">' + fmt(state.points) + ' نقطة</span></div>' +
+        '<div class="progress" style="margin-top:.45rem"><i style="width:' + li.pct + '%"></i></div>' +
+        '<p class="hint" style="margin:.45rem 0 0">' + (li.next ? "متبقي " + fmt(li.remaining) + " نقطة للوصول لمستوى «" + li.next.name + "»." : "وصلت إلى أعلى مستوى حاليًا.") + '</p>' +
+        '<p class="hint" style="margin:.5rem 0 0">المستوى يعتمد على نقاطك التراكمية ولا ينزل أبدًا، وتُمنح النقاط مرة واحدة عند أول إكمال لكل عمل في فترته.</p>';
+    }
+    function gamiStreakSheetHTML(){
+      const g = state.gam || {};
+      const streak = computeStreak();
+      const best = Math.max(Number(g.streakBest) || 0, streak);
+      const jabr = Math.min(2, Math.max(0, Number(g.grace) || 0));
+      const pct = (() => { try{ return progressParts().pct; }catch(e){ return 0; } })();
+      const status = dayStatusInfo(todayKey(), pct);
+      const modeTxt = g.weightMode === "fard50" ? "٥٠٪ للفروض + ٥٠٪ لباقي الأعمال" : "وزن متساوٍ لكل الأعمال";
+      const statusTxt = status.badgeLabel || (pct > 0 ? "قيد الإنجاز (" + fmt(pct) + "٪)" : "لم يبدأ بعد");
+      return '<div class="week-grid">' +
+        '<div class="wk"><span class="wkl">السلسلة الحالية</span><span class="wkv">' + fmt(streak) + ' يوم</span></div>' +
+        '<div class="wk"><span class="wkl">أطول سلسلة</span><span class="wkv">' + fmt(best) + ' يوم</span></div>' +
+        '<div class="wk"><span class="wkl">حالة اليوم</span><span class="wkv">' + esc(statusTxt) + '</span></div>' +
+        '<div class="wk"><span class="wkl">رصيد الجبر</span><span class="wkv">' + fmt(jabr) + ' من ٢</span></div>' +
+        '</div>' +
+        '<p class="hint" style="margin:.6rem 0 0"><b>شرط حفظ اليوم:</b> بلوغ ٥٠٪ فأكثر (<b>محفوظ</b>) أو ١٠٠٪ (<b>كامل</b>) بالطريقة المختارة: ' + modeTxt + '.</p>' +
+        '<p class="hint" style="margin:.35rem 0 0"><b>يوم الجبر:</b> يُمنح يوم لكل ١٤ يوم التزام متتالي (بحد أقصى ٢)، ويغطي يومًا واحدًا فائتًا تلقائيًا فقط، ولا يغطي يومين متتاليين ولا يزيد شارات الأيام.</p>' +
+        '<p class="hint" style="margin:.35rem 0 0"><b>أطول سلسلة:</b> تظل محفوظة دائمًا حتى لو انقطعت السلسلة الحالية.</p>';
+    }
+    function gamiOpenSheet(kind){
+      const wrap = $("#gamiSheetWrap"), body = $("#gamiSheetBody"), t = $("#gamiSheetTitle");
+      if(!wrap || !body || !t) return;
+      if(wrap.classList.contains("hidden")) gamiSheetReturnFocus = document.activeElement;
+      body.innerHTML = "";
+      t.textContent = GAMI_SHEET_TITLES[kind] || "";
+      gamiSheetKind = kind;
+      if(kind === "msg"){
+        renderMotivationCard();
+        const c = document.querySelector(".quote-card");
+        if(c){ body.appendChild(c); c.classList.remove("hidden"); gamiSheetHideHead(c, true); }
+        if(state.gam){ state.gam.msgSeen = todayKey(); saveDataSoon(); }
+      } else if(kind === "quests"){
+        const c = $("#gamiQuestsCard");
+        if(c){ body.appendChild(c); c.classList.remove("hidden"); gamiSheetHideHead(c, true); }
+        if(state.gam){ state.gam.questsSeen = todayKey(); saveDataSoon(); }
+      } else if(kind === "level" || kind === "streak"){
+        const d = document.createElement("div");
+        d.className = "card";
+        d.innerHTML = kind === "level" ? gamiLevelSheetHTML() : gamiStreakSheetHTML();
+        body.appendChild(d);
+      } else {
+        const d = document.createElement("div");
+        d.className = "card";
+        d.innerHTML = gamiExtraHTML();
+        body.appendChild(d);
+      }
+      wrap.classList.remove("hidden");
+      $("#gamiSheetClose").focus();
+      gamiUpdateBar();
+    }
+    function gamiCloseSheet(){
+      const wrap = $("#gamiSheetWrap");
+      const wasOpen = wrap && !wrap.classList.contains("hidden");
+      if(wrap) wrap.classList.add("hidden");
+      if(wasOpen){
+        const back = gamiSheetReturnFocus;
+        (back && back.isConnected && back.getClientRects().length ? back : $("#btnMsg")).focus({preventScroll:true});
+      }
+      const stash = $("#gamiStash");
+      [".quote-card", "#gamiQuestsCard"].forEach(sel => { const el = document.querySelector(sel); if(el){ gamiSheetHideHead(el, false); if(stash) stash.appendChild(el); } });
+      gamiSheetKind = null;
+    }
+    (function bindGamiLayout(){
+      const hdr = document.querySelector(".topbar");
+      const setH = () => { if(hdr) document.documentElement.style.setProperty("--hdr", Math.round(hdr.getBoundingClientRect().height) + "px"); };
+      setH();
+      window.addEventListener("resize", setH);
+      if(hdr && window.ResizeObserver){ try{ new ResizeObserver(setH).observe(hdr); }catch(e){} }
+      window.addEventListener("load", setH);
+      const stash = $("#gamiStash");
+      ["#gamiTopCard", ".quote-card", "#gamiQuestsCard"].forEach(sel => { const el = document.querySelector(sel); if(el && stash) stash.appendChild(el); });
+      const on = (id, fn) => { const el = $("#" + id); if(el) el.addEventListener("click", fn); };
+      on("gtbLevel", () => gamiOpenSheet("level"));
+      on("gtbStreak", () => gamiOpenSheet("streak"));
+      on("btnMsg", () => gamiOpenSheet("msg"));
+      on("btnQuests", () => gamiOpenSheet("quests"));
+      on("btnExtra", () => gamiOpenSheet("extra"));
+      on("gamiSheetClose", gamiCloseSheet);
+      const wrap = $("#gamiSheetWrap");
+      if(wrap) wrap.addEventListener("click", e => { if(e.target === wrap) gamiCloseSheet(); });
+      document.addEventListener("keydown", e => {
+        if(wrap.classList.contains("hidden")) return;
+        if(e.key === "Escape"){ e.preventDefault(); gamiCloseSheet(); }
+        if(e.key === "Tab"){
+          const stops = Array.from(wrap.querySelectorAll("button, a[href], input, select, textarea, [tabindex]"))
+            .filter(el => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+          const first = stops[0], last = stops.at(-1);
+          if(e.shiftKey && (document.activeElement === first || !wrap.contains(document.activeElement))){
+            e.preventDefault(); last?.focus();
+          }else if(!e.shiftKey && (document.activeElement === last || !wrap.contains(document.activeElement))){
+            e.preventDefault(); first?.focus();
+          }
+        }
+      });
+    })();
+    function questSection(q){
+      if(!q) return null;
+      if(q.id === "quran1") return "quran";
+      if(q.id === "kahf" || q.id === "sadaqa") return "weekly";
+      return null;
+    }
+    function secOn(k){
+      const sec = state.sections || (state.sections = {quran:true, weekly:true, monthly:true});
+      return sec[k] !== false;
+    }
+    function applySections(){
+      const q = $("#quranCard"), w = $("#weeklyCard"), m = $("#monthlyCard");
+      if(q) q.classList.toggle("hidden", !secOn("quran"));
+      if(w) w.classList.toggle("hidden", !secOn("weekly"));
+      if(m) m.classList.toggle("hidden", !secOn("monthly"));
+      const wo = $("#weeklyOffHint"), mo = $("#monthlyOffHint");
+      if(wo) wo.classList.toggle("hidden", secOn("weekly"));
+      if(mo) mo.classList.toggle("hidden", secOn("monthly"));
+      const cq = $("#secQuran"), cw = $("#secWeekly"), cm = $("#secMonthly");
+      if(cq) cq.checked = secOn("quran");
+      if(cw) cw.checked = secOn("weekly");
+      if(cm) cm.checked = secOn("monthly");
+    }
+    document.addEventListener("change", e => {
+      const a = e.target.closest ? e.target.closest("[data-act]") : null;
+      if(!a) return;
+      state.itemsOff = state.itemsOff || {};
+      if(a.checked){ delete state.itemsOff[a.dataset.act]; } else { state.itemsOff[a.dataset.act] = true; }
+      applyActChange();
+    });
+    function renderQuests(){
+      const g = state.gam;
+      const box = $("#gamiQuests");
+      if(!g || !box || !g.quests) return;
+      const cnt = $("#gamiQuestCount");
+      const visibleIds = gamiVisibleQuests();
+      const visibleDone = visibleIds.filter(id => g.quests.done && g.quests.done[id]).length;
+      if(cnt) cnt.textContent = fmt(visibleDone) + " من " + fmt(visibleIds.length);
+      box.innerHTML = visibleIds.length ? visibleIds.map(id => {
+        const x = QUESTS.find(y => y.id === id);
+        if(!x) return "";
+        const done = !!(g.quests.done && g.quests.done[id]);
+        return '<div class="quest ' + (done ? "done" : "") + '">' +
+          '<span class="qmark">' + (done ? "✓" : "○") + '</span>' +
+          '<span class="qt">' + (x.e ? x.e + " " : "") + x.t + '</span>' +
+          '<span class="qxp">+' + fmt(x.xp) + '</span></div>';
+      }).join("") : '<p class="hint">مفيش مهمات متاحة النهارده.</p>';
+    }
+    /* ---------- ملخص الأسبوع: هادي، من غير درجات ولا مقارنات ---------- */
+    /* رسالة رجوع بعد فجوة: ودّية، بتشجع على الورد الجاي، ومن غير أي لوم */
+    function returnLine(){
+      const g = state.gam || {};
+      const map = {};
+      (state.finishedDays || []).forEach(d => { if(d && d.key) map[d.key] = Math.max(Number(map[d.key]) || 0, Number(d.pct) || 0); });
+      const today = todayKey();
+      for(let i = 1; i <= 60; i++){
+        const k = dkAddDays(today, -i);
+        const counted = (Number(map[k]) || 0) >= 50 || isStreakProtected(k, g) || !!(g.explicitDays && g.explicitDays[k]);
+        if(counted){
+          if(i >= 3) return "وحشتنا 🌿 آخر يوم فيه ورد كان قبل " + fmt(i - 1) + " يوم — الورد الجاي مستنيك، ومش لازم تعوّض اللي فات.";
+          return "";
+        }
+      }
+      return "";
+    }
+    /* أي ورد مكتمل يُحسب يومًا واحدًا مهما اتسجّل من ورد في اليوم نفسه. */
+    function weekCountedDays(){
+      return wardWindow(null).done;
+    }
+
+    function weekStats(offset){
+      const map = {};
+      (state.finishedDays || []).forEach(d => { if(d && d.key) map[d.key] = Math.max(Number(map[d.key]) || 0, Number(d.pct) || 0); });
+      const today = todayKey();
+      const ward = wardWindow(null, offset, today);
+      let sum = 0, best = 0, dh = 0, recorded = 0;
+      for(let i = 0; i < 7; i++){
+        const k = dkAddDays(today, -(i + offset * 7));
+        const p = map[k];
+        if(p !== undefined){
+          sum += p;
+          recorded++;
+          if(p > best) best = p;
+        }
+        const e = (state.dhikrLog || {})[k] || {};
+        dh += (Number(e.istighfar) || 0) + (Number(e.salat) || 0) + (Number(e.night) || 0);
+      }
+      return {counted:ward.done, partial:ward.partial, avg:recorded ? Math.round(sum / recorded) : null, best:recorded ? best : null, dh};
+    }
+    function wardObservedDays(){
+      const today = todayKey();
+      const first = state.wardTrackingStart || today;
+      return Array.from({length:7}, (_, i) => dkAddDays(today, -i)).filter(day => day >= first).length;
+    }
+    function weekMessage(cur, prev, observedDays, comparable){
+      const result = "الصباحي " + fmt(wardWindow("morning").done) + " · المسائي " +
+        fmt(wardWindow("evening").done) + " من " + fmt(observedDays) + " أيام متابعة";
+      const focus = state.wardPrefs.focus;
+      if(focus === "morning" || focus === "evening"){
+        const count = wardWindow(focus).done;
+        const title = focus === "morning" ? "الورد الصباحي" : "الورد المسائي";
+        const current = "سجّلت " + title + " في " + fmt(count) + " من " + fmt(observedDays) + " أيام متابعة";
+        if(!comparable) return current;
+        const previous = wardWindow(focus, 1).done;
+        if(count <= previous) return current;
+        return "زاد انتظامك في " + title + " من " + fmt(previous) + " إلى " + fmt(count) + " أيام بين الفترتين الأخيرتين (٧ أيام لكل فترة).";
+      }
+      if(comparable && cur.counted > prev.counted){
+        return result + " · زيادة في أيام إتمام الوردين معًا: " + fmt(cur.counted - prev.counted);
+      }
+      return result;
+    }
+    function renderWeeklySummary(){
+      const el = $("#gamiWeek");
+      if(!el) return;
+      const cur = weekStats(0), prev = weekStats(1);
+      const first = state.wardTrackingStart || todayKey();
+      const observedDays = wardObservedDays();
+      const comparable = first <= dkAddDays(todayKey(), -13);
+      const pct = n => n === null ? "—" : fmt(n) + "٪";
+      const rows = [
+        ["الورد الصباحي المكتمل",fmt(wardWindow("morning").done) + " من " + fmt(observedDays),fmt(wardWindow("morning",1).done)],
+        ["الورد المسائي المكتمل",fmt(wardWindow("evening").done) + " من " + fmt(observedDays),fmt(wardWindow("evening",1).done)],
+        ["أيام اكتمل فيها الصباحي والمسائي", fmt(cur.counted) + " من " + fmt(observedDays), fmt(prev.counted)],
+        ["أيام فيها قراءة جزئية فقط", fmt(cur.partial), fmt(prev.partial)],
+        ["متوسط إنجاز الأيام المسجّلة", pct(cur.avg), pct(prev.avg)],
+        ["إجمالي الذكر", fmt(cur.dh), fmt(prev.dh)]
+      ];
+      el.innerHTML = '<div class="week-grid">' + rows.map(([label, value, prior]) =>
+        '<div class="wk"><span class="wkl">' + label + '</span><span class="wkv">' + value +
+        '</span>' + (comparable ? '<span class="hint" style="font-size:.75rem">الـ٧ أيام اللي قبلها: ' + prior + '</span>' : '') + '</div>'
+      ).join("") + '</div>' +
+      (!comparable ? '<p class="hint">سجل الورد بدأ يوم ' + dkParse(first).toLocaleDateString("ar-EG") + '. المقارنة هتظهر لما السجل يغطي ١٤ يوم.</p>' : '') +
+      '<p class="hint" style="margin:.6rem 0 0">' + weekMessage(cur, prev, observedDays, comparable) + '</p>';
+    }
+    /* ---------- تقدّم الاسم الحالي في الذكر الليلي ---------- */
+    function nightMilesHTML(){
+      const n = state.night, cur = NIGHT_NAMES[n.nameIdx];
+      const c = Number(n.nameCounts[cur]) || 0;
+      const bar = Math.min(100, c / NAME_TARGET * 100);
+      const stage = nightStageInfo(n);
+      return '<div class="hint" style="margin:.35rem 0 0;font-size:.75rem">🌙 ' + stage.label + ' — ' + fmt(c) + ' من ' + fmt(NAME_TARGET) + ' لاسم «' + cur + '»</div>' +
+        '<div class="progress" style="margin-top:.3rem"><i style="width:' + bar + '%"></i></div>';
+    }
+    function checkNightMilestones(silent){
+      const g = state.gam;
+      if(!g) return;
+      g.nightMiles = g.nightMiles || {};
+      const order = {quarter:1, half:2, full:3};
+      let newly = null;
+      NIGHT_NAMES.forEach(nm => {
+        const c = Number(state.night.nameCounts[nm]) || 0;
+        const lvl = c >= 100000 ? "full" : c >= 50000 ? "half" : c >= 25000 ? "quarter" : "";
+        const was = g.nightMiles[nm] || "";
+        if(lvl && (order[lvl] || 0) > (order[was] || 0)){ g.nightMiles[nm] = lvl; newly = {nm:nm, lvl:lvl, c:c}; }
+      });
+      if(!newly) return;
+      saveDataSoon();
+      if(silent) return;
+      const label = newly.lvl === "full" ? "رجل كامل" : newly.lvl === "half" ? "نصف رجل" : "ربع رجل";
+      gamiCelebrate("🌙", "الذكر الليلي: " + label, "اسم «" + newly.nm + "» وصل " + fmt(newly.c) + " — تقبّل الله.");
+    }
+    (function bindGamiToggles(){
+      const pz = $("#gamiPause");
+      if(pz) pz.addEventListener("change", () => {
+        state.gam = state.gam || gamDefaults();
+        state.gam.paused = !!pz.checked;
+        saveDataSoon();
+        renderGamification();
+        toast(pz.checked ? "السلسلة موقوفة مؤقتًا — ترجع تكمل من مكانك" : "السلسلة رجعت شغالة");
+      });
+      [["secQuran","quran"],["secWeekly","weekly"],["secMonthly","monthly"]].forEach(([id,key]) => {
+        const el = $("#" + id);
+        if(!el) return;
+        el.addEventListener("change", () => {
+          state.sections = state.sections || {quran:true, weekly:true, monthly:true};
+          state.sections[key] = !!el.checked;
+          saveDataSoon();
+          applySections();
+          renderQuests(); renderWeekly(); renderMonthly(); updateProgress();
+          toast(el.checked ? "القسم رجع ظاهر" : "القسم اتقفل — بياناته محفوظة");
+        });
+      });
+      const fx = $("#gamiFx");
+      if(fx) fx.addEventListener("change", () => {
+        const g = state.gam || (state.gam = gamDefaults());
+        if(g.fxLevel == null) g.fxLevel = g.fx !== false;
+        g.fx = !!fx.checked;
+        saveDataSoon();
+      });
+      const fxLevel = $("#gamiFxLevel");
+      if(fxLevel) fxLevel.addEventListener("change", () => {
+        const g = state.gam || (state.gam = gamDefaults());
+        g.fxLevel = !!fxLevel.checked;
+        saveDataSoon();
+      });
+      const hap = $("#gamiHaptics");
+      if(hap) hap.addEventListener("change", () => {
+        const g = state.gam || (state.gam = gamDefaults());
+        g.haptics = !!hap.checked;
+        saveDataSoon();
+      });
+      const thm = $("#themeSelect");
+      if(thm) thm.addEventListener("change", () => {
+        const g = state.gam || (state.gam = gamDefaults());
+        g.theme = thm.value || "emerald";
+        applyTheme();
+        saveDataSoon();
+      });
+      const ozrToggle = $("#ozrToggleBtn");
+      if(ozrToggle) ozrToggle.addEventListener("click", () => {
+        if(isOzrActive()){ endOzr(); return; }
+        const inp = $("#ozrStartInput");
+        const startDay = inp && inp.value ? inp.value : todayKey();
+        if(!startOzr(startDay)) toast("راجعي تاريخ بداية العذر (اليوم أو خلال آخر ١٤ يومًا)");
+      });
+      const ozrHide = $("#ozrHideCal");
+      if(ozrHide) ozrHide.addEventListener("change", () => {
+        const g = state.gam || (state.gam = gamDefaults());
+        g.ozr = g.ozr || {active:false, startDay:"", promptedDay:"", hideCalendar:false};
+        g.ozr.hideCalendar = !!ozrHide.checked;
+        saveDataSoon();
+        renderGamification();
+        if($("#page-reports")?.classList.contains("active")) renderReports();
+      });
+      const ozrEndPrompt = $("#ozrEndPromptBtn");
+      if(ozrEndPrompt) ozrEndPrompt.addEventListener("click", endOzr);
+      const ozrContPrompt = $("#ozrContinuePromptBtn");
+      if(ozrContPrompt) ozrContPrompt.addEventListener("click", () => {
+        const g = state.gam || (state.gam = gamDefaults());
+        g.ozr = g.ozr || {active:false, startDay:"", promptedDay:"", hideCalendar:false};
+        g.ozr.promptedDay = todayKey();
+        saveDataSoon();
+        renderGamification();
+      });
+      const wm = $("#weightModeSelect");
+      if(wm) wm.addEventListener("change", () => {
+        const g = state.gam || (state.gam = gamDefaults());
+        g.weightMode = wm.value === "fard50" ? "fard50" : "equal";
+        updateProgress();
+        saveData();
+        toast(g.weightMode === "fard50" ? "تم تفعيل أولوية الفروض (٥٠٪)" : "تم تفعيل الوزن المتساوي لكل الأعمال");
+      });
+    })();
+
+
+    function gamDefaults(){
+      return {badges:{}, lastLevel:0, streakBest:0, chal:{}, nextTarget:{}, lastTarget:{}, hits:{}, lastEvent:{},
+        explicitDays:{}, protectedDays:{}, jabrDays:{}, ozrDays:{}, confirmedDays:{}, grace:0, lastGrace:0, jabrStreakMile:0, paused:false, nightMiles:{},
+        ozr:{active:false, startDay:"", promptedDay:"", hideCalendar:false},
+        quests:{day:"", ids:[], done:{}}, backedUp:false, fx:true, fxLevel:null,
+        ledger:{}, ledgerVersion:2, rewardLog:[], weeklyAt:{}};
+    }
+    function isOzrActive(day = todayKey()){
+      const o = state && state.gam && state.gam.ozr;
+      if(!o || !o.active) return false;
+      return !o.startDay || day >= o.startDay;
+    }
+    function isOzrDay(key){
+      const g = state && state.gam;
+      if(!g) return false;
+      if(g.ozrDays && g.ozrDays[key]) return true;
+      return key === todayKey() && isOzrActive(key);
+    }
+    function isJabrDay(key){
+      return !!(state && state.gam && state.gam.jabrDays && state.gam.jabrDays[key]);
+    }
+    function isStreakProtected(key, g = state && state.gam){
+      if(!g) return false;
+      return !!(g.ozrDays && g.ozrDays[key]) || (key === todayKey() && !!(g.ozr && g.ozr.active && (!g.ozr.startDay || key >= g.ozr.startDay))) ||
+        !!(g.jabrDays && g.jabrDays[key]) || !!(g.protectedDays && g.protectedDays[key]);
+    }
+    function ozrDaysElapsed(day = todayKey()){
+      const o = state && state.gam && state.gam.ozr;
+      if(!o || !o.active || !dataDate(o.startDay) || day < o.startDay) return 0;
+      return dkDaysBetween(o.startDay, day) + 1;
+    }
+    function dayStatusInfo(key, pctValue){
+      const g = (state && state.gam) || {};
+      let pct = pctValue;
+      if(pct == null){
+        if(key === todayKey()){
+          try{ pct = progressParts().pct; }catch(e){ pct = 0; }
+        } else {
+          const found = (state.finishedDays || []).find(d => d && d.key === key);
+          pct = found ? Number(found.pct) || 0 : 0;
+        }
+      }
+      pct = Number(pct) || 0;
+      const ozr = isOzrDay(key);
+      const jabr = isJabrDay(key);
+      const hideOzr = !!(g.ozr && g.ozr.hideCalendar);
+      if(ozr){
+        if(hideOzr){
+          if(pct >= 100) return {status:"complete", badgeLabel:"كامل"};
+          if(pct >= 50) return {status:"saved", badgeLabel:"محفوظ"};
+          return {status:"hidden", badgeLabel:""};
+        }
+        return {status:"ozr", badgeLabel:"عذر"};
+      }
+      if(pct >= 100) return {status:"complete", badgeLabel:"كامل"};
+      if(pct >= 50 || (pct > 0 && g.explicitDays && g.explicitDays[key])) return {status:"saved", badgeLabel:"محفوظ"};
+      if(jabr) return {status:"jabr", badgeLabel:"جبر"};
+      if(g.protectedDays && g.protectedDays[key]) return {status:"paused", badgeLabel:"إيقاف مؤقت"};
+      return {status:"missed", badgeLabel:pct > 0 ? "مفقود" : ""};
+    }
+    function startOzr(startDay = todayKey()){
+      const g = state.gam || (state.gam = gamDefaults());
+      const today = todayKey();
+      const minDay = dkAddDays(today, -14);
+      if(!dataDate(startDay) || startDay > today || startDay < minDay) return false;
+      const prevHide = !!(g.ozr && g.ozr.hideCalendar);
+      g.ozr = {active:true, startDay, promptedDay:"", hideCalendar:prevHide};
+      g.ozrDays = g.ozrDays || {};
+      g.protectedDays = g.protectedDays || {};
+      g.jabrDays = g.jabrDays || {};
+      let d = startDay, guard = 0;
+      while(d <= today && guard++ < 30){
+        if(g.jabrDays[d]){
+          delete g.jabrDays[d];
+          g.grace = Math.min(2, (Number(g.grace) || 0) + 1);
+        }
+        g.ozrDays[d] = true;
+        g.protectedDays[d] = true;
+        d = dkAddDays(d, 1);
+      }
+      renderPrayers(); renderQuran(); renderGamification();
+      saveData();
+      toast("تم تفعيل فترة الراحة — الصلاة والقرآن متوقفان مؤقتًا والأذكار مستمرة");
+      return true;
+    }
+    function endOzr(){
+      const g = state.gam || (state.gam = gamDefaults());
+      g.ozr = {...(g.ozr || {}), active:false, promptedDay:""};
+      renderPrayers(); renderQuran(); renderGamification();
+      saveData();
+      toast("عادت الصلاة والقرآن لجدولك اليومي تلقائيًا");
+    }
+    function renderOzrSettings(){
+      const g = state.gam || {};
+      const active = isOzrActive();
+      const today = todayKey();
+      const startWrap = $("#ozrStartWrap"), inp = $("#ozrStartInput"), btn = $("#ozrToggleBtn"), hide = $("#ozrHideCal"), line = $("#ozrStatusLine");
+      if(startWrap) startWrap.classList.toggle("hidden", active);
+      if(inp){
+        inp.min = dkAddDays(today, -14);
+        inp.max = today;
+        if(!inp.value || inp.value > today) inp.value = today;
+      }
+      if(btn){
+        btn.textContent = active ? "إنهاء العذر عند الطهر" : "بدء العذر";
+        btn.classList.toggle("gold", active);
+      }
+      if(hide) hide.checked = !!(g.ozr && g.ozr.hideCalendar);
+      if(line){
+        if(active){
+          const days = ozrDaysElapsed(today);
+          let startTxt = g.ozr.startDay;
+          try{ startTxt = dkParse(g.ozr.startDay).toLocaleDateString("ar-EG", {day:"numeric", month:"long"}); }catch(e){}
+          line.textContent = "مفعّل من " + startTxt + " (اليوم " + fmt(days) + ") — هدف اليوم مضبوط على الأذكار فقط، والسلسلة وختمات القرآن محفوظة.";
+        } else {
+          line.textContent = "غير مفعّل حاليًا.";
+        }
+      }
+    }
+    function levelInfo(points){
+      const p = Number(points) || 0;
+      let idx = 0;
+      LEVELS.forEach((l, i) => { if(p >= l.min) idx = i; });
+      const cur = LEVELS[idx], next = LEVELS[idx + 1] || null;
+      const stars = p > 50000 ? Math.floor((p - 50000) / 25000) : 0;
+      const starText = stars > 0 ? " " + "⭐".repeat(Math.min(5, stars)) + (stars > 5 ? "×" + fmt(stars) : "") : "";
+      const nextStarAt = 50000 + (stars + 1) * 25000;
+      const pct = next
+        ? Math.min(100, Math.round((p - cur.min) / Math.max(1, next.min - cur.min) * 100))
+        : Math.min(100, Math.round(((p - (50000 + stars * 25000)) / 25000) * 100));
+      return {idx, cur, next, stars, starText, pct, remaining: next ? Math.max(0, next.min - p) : Math.max(0, nextStarAt - p)};
+    }
+    function gamBand(pct){ return pct >= 100 ? "done" : pct >= 70 ? "close" : pct >= 30 ? "mid" : "start"; }
+    function quoteOfDay(pct){
+      const band = gamBand(Number(pct) || 0);
+      const pool = QUOTES.filter(x => x.b === band);
+      const list = pool.length ? pool : QUOTES;
+      const n = Number(todayKey().replace(/-/g, "")) || 1;
+      return list[n % list.length];
+    }
+    function gamDayCounted(key, map, pctToday){
+      const g = state.gam || {};
+      const isToday = key === todayKey();
+      if(isToday && g.paused) return false;
+      if(isOzrDay(key) || isJabrDay(key)) return false;
+      const pct = Number(isToday ? pctToday : map[key]) || 0;
+      return pct >= 50 || (pct > 0 && !!(g.explicitDays && g.explicitDays[key]));
+    }
+    function computeStreak(){
+      const map = {};
+      (state.finishedDays || []).forEach(d => { if(d && d.key) map[d.key] = Math.max(Number(map[d.key]) || 0, Number(d.pct) || 0); });
+      let pctToday = 0;
+      try{ pctToday = progressParts().pct; }catch(e){}
+      const g = state.gam || {};
+      let cursor = todayKey();
+      if(!gamDayCounted(cursor, map, pctToday) && !isStreakProtected(cursor, g)) cursor = dkAddDays(cursor, -1);
+      let streak = 0, guard = 0;
+      while(guard++ < 4000){
+        if(gamDayCounted(cursor, map, pctToday)) streak++;
+        else if(!isStreakProtected(cursor, g)) break;
+        cursor = dkAddDays(cursor, -1);
+      }
+      return streak;
+    }
+    function evalBadges(silent){
+      const g = state.gam;
+      if(!g) return [];
+      const today = todayKey();
+      try{ logDhikr(); }catch(e){}
+      const log = (state.dhikrLog || {})[today] || {};
+      const dhikrToday = (Number(log.istighfar) || 0) + (Number(log.salat) || 0);
+      let pct = 0;
+      try{ pct = progressParts().pct; }catch(e){}
+      const streak = computeStreak();
+      const nightLog = state.night?.nightLog || {};
+      const nightVals = Object.values(nightLog).map(v => Number(v) || 0);
+      const maxNight = Math.max(Number(state.night?.today) || 0, ...nightVals);
+      const qualifiedNights = nightVals.filter(v => v >= 25000).length;
+      const cycles = Number(state.night?.cycles) || 0;
+      const totalKhatmas = Number(state.quran?.totalKhatmas) || 0;
+      const himmaMax = (state.counters || []).reduce((mx, c) => {
+        const base = Math.max(100, Number(c.target) || 100);
+        return Math.max(mx, (Number(c.count) || 0) / base);
+      }, 0);
+      const checks = {
+        first_step: (Number(state.points) || 0) > 0,
+        full_day: pct >= 100,
+        streak3: streak >= 3,
+        streak7: streak >= 7,
+        streak30: streak >= 30,
+        streak100: streak >= 100,
+        khatma: (Number(state.monthlyDone && state.monthlyDone.khatma) || 0) >= 30,
+        dhikr1000: dhikrToday >= 1000,
+        kahf: !!(state.weeklyDone && state.weeklyDone.kahf),
+        backup: !!g.backedUp,
+        "g2-night-quarter": maxNight >= 25000,
+        "g2-night-half": maxNight >= 50000,
+        "g2-night-full": maxNight >= 100000,
+        "g2-night-luzum": qualifiedNights >= 10,
+        "g2-night-dawam": qualifiedNights >= 30,
+        "g2-names-1": cycles >= 1,
+        "g2-names-5": cycles >= 5,
+        "g2-khatmas-5": totalKhatmas >= 5,
+        "g2-himma-3": himmaMax >= 3,
+        "g2-himma-10": himmaMax >= 10,
+        "g2-himma-30": himmaMax >= 30
+      };
+      const got = [];
+      BADGES.forEach(b => {
+        if(checks[b.id] && !g.badges[b.id]){ g.badges[b.id] = today; got.push(b); }
+      });
+      if(got.length){
+        saveDataSoon();
+        if(!silent) got.forEach(b => gamiCelebrate(b.emoji, "شارة جديدة: " + b.name, b.desc));
+      }
+      return got;
+    }
+    let gamiQueue = [], gamiCelebrating = false, gamiTimer = null, gamiFirstRender = true;
+    let gamiPreviousFocus = null, gamiLevelTimer = null;
+    function levelNoticeEnabled(g){ return g.fxLevel == null ? g.fx !== false : g.fxLevel !== false; }
+    function gamiAnnounceLevel(level){
+      if(!levelNoticeEnabled(state.gam)) return;
+      const notice = $("#gamiLevelNotice");
+      if(!notice) return;
+      notice.textContent = "🏆 وصلت لمستوى «" + level.name + "»";
+      notice.classList.add("show");
+      clearTimeout(gamiLevelTimer);
+      gamiLevelTimer = setTimeout(() => { notice.classList.remove("show"); notice.textContent = ""; }, 3200);
+    }
+    function gamiCelebrate(emoji, title, body){
+      if(state.gam && state.gam.fx === false) return;
+      gamiQueue.push({emoji, title, body});
+      if(!gamiCelebrating){ gamiPreviousFocus = document.activeElement; gamiShowNext(); }
+    }
+    function gamiShowNext(){
+      const box = $("#gamiCelebrate");
+      if(!box) return;
+      const item = gamiQueue.shift();
+      if(!item){
+        gamiCelebrating = false;
+        box.classList.remove("open");
+        if(gamiPreviousFocus && gamiPreviousFocus.isConnected) gamiPreviousFocus.focus();
+        gamiPreviousFocus = null;
+        return;
+      }
+      gamiCelebrating = true;
+      $("#gamiCelEmoji").textContent = item.emoji;
+      $("#gamiCelTitle").textContent = item.title;
+      $("#gamiCelBody").textContent = item.body || "";
+      box.classList.add("open");
+      const close = $("#gamiCelClose");
+      if(close && close.focus) close.focus();
+      clearTimeout(gamiTimer);
+      gamiTimer = setTimeout(gamiShowNext, 4200);
+    }
+    function gamiCloseCurrent(){ clearTimeout(gamiTimer); gamiShowNext(); }
+    let gamiBusy = false;
+    function renderGamification(){
+      if(!state.user || gamiBusy) return;
+      gamiBusy = true;
+      try{
+        const g = state.gam || (state.gam = gamDefaults());
+        ensureQuests();
+        const li = levelInfo(state.points);
+        const streak = computeStreak();
+        if(streak > (Number(g.streakBest) || 0)) g.streakBest = streak;
+        const mile = Math.floor(streak / 14);
+        if(streak < 14){
+          g.jabrStreakMile = 0;
+        } else if(mile > (Number(g.jabrStreakMile) || 0)){
+          g.jabrStreakMile = mile;
+          if((Number(g.grace) || 0) < 2){
+            g.grace = (Number(g.grace) || 0) + 1;
+            if(!gamiFirstRender) toast("كسبت يوم جبر 🕊️ — يغطي يومًا واحدًا فائتًا تلقائيًا");
+          }
+        }
+        const lvTop = $("#uiLevel");
+        if(lvTop) lvTop.textContent = (li.cur.e ? li.cur.e + " " : "") + li.cur.name;
+        const chip = $("#gamiLevelChip");
+        if(chip) chip.innerHTML = (li.cur.e || "🏆") + " <b>" + li.cur.name + "</b> · " + fmt(state.points) + " نقطة";
+        const st = $("#gamiStreakChip");
+        if(st){
+          const best = Math.max(Number(g.streakBest) || 0, streak);
+          let stTxt;
+          if(isOzrActive()) stTxt = (g.ozr?.hideCalendar ? "🌿 السلسلة محفوظة" : "🌸 فترة راحة — السلسلة محفوظة") + (streak > 0 ? " (" + fmt(streak) + ")" : "");
+          else if(g.paused) stTxt = "⏸ السلسلة موقوفة مؤقتًا";
+          else if(streak > 0) stTxt = "🔥 <b>" + fmt(streak) + "</b> يوم متتابع" + (best > streak ? " · أطول سلسلة " + fmt(best) : "");
+          else if(best > 0) stTxt = "🌱 أطول سلسلة: <b>" + fmt(best) + "</b> يوم — النهاردة بداية";
+          else stTxt = "🌱 بداية";
+          st.innerHTML = stTxt + ((Number(g.grace) || 0) ? " · 🕊️ " + fmt(g.grace) + " جبر" : "");
+        }
+        const bar = $("#gamiLevelBar");
+        if(bar) bar.style.width = li.pct + "%";
+        const hint = $("#gamiLevelHint");
+        if(hint) hint.textContent = li.next ? "فاضل " + fmt(li.remaining) + " نقطة للمستوى «" + li.next.name + "» (شارة تقدير)" : "وصلت أعلى مستوى — ربنا يبارك في وردك.";
+        const wl = $("#gamiWeekLine");
+        if(wl){
+          const wc = weekCountedDays();
+          const tp = rewardPointsToday();
+          wl.innerHTML = "سجل الورد: <b>" + fmt(wc) + "</b> أيام فيها ورد مكتمل" + (tp ? " · مكافآت النهاردة " + fmt(tp) + " نقطة" : "");
+        }
+        const rl = $("#gamiReturnLine");
+        if(rl) rl.textContent = returnLine();
+        const dl = $("#gamiDayLine");
+        if(dl){
+          const line = wardDayStatus(todayKey()) ? "" : returnLine();
+          dl.textContent = line;
+          dl.classList.toggle("hidden", !line);
+        }
+        let pct = 0;
+        try{ pct = progressParts().pct; }catch(e){}
+        const dp = $("#gamiDayPct"), db = $("#gamiDayBar"), dh = $("#gamiDayHint");
+        if(dp) dp.textContent = fmt(pct) + "٪";
+        if(db) db.style.width = pct + "%";
+        if(dh){
+          let done = 0, total = 0;
+          try{ const pp = progressParts(); done = pp.done; total = pp.total; }catch(e){}
+          dh.textContent = "أنجزت " + fmt(Math.round(done * 10) / 10) + " من " + fmt(total) + " عنصرًا" +
+            (pct >= 100 ? " — يوم كامل، تقبّل الله." : (pct >= 50 ? " — اليوم محسوب في السلسلة." : " — عند ٥٠٪ يتحسب اليوم في السلسلة."));
+        }
+        renderMotivationCard();
+        const qd = quoteOfDay(pct);
+        const qt = $("#gamiQuoteText"), qs = $("#gamiQuoteSrc"), qc = $("#gamiQuoteComment");
+        if(qt) qt.textContent = qd.k === "quran" ? "﴿" + qd.t + "﴾" : (qd.k === "hadith" ? "«" + qd.t + "»" : qd.t);
+        if(qs) qs.textContent = qd.k === "hikma" ? "حكمة" : qd.s;
+        if(qc) qc.textContent = qd.c || "";
+        renderQuests();
+        renderWeeklySummary();
+        gamiUpdateBar();
+        const lv = $("#gamiLevels");
+        if(lv) lv.innerHTML = LEVELS.map((l, i) =>
+          '<div class="lvl ' + (i === li.idx ? "current" : (i < li.idx ? "passed" : "")) + '">' +
+          '<span class="ln">' + (i < li.idx ? "✓ " : "") + (l.e ? l.e + " " : "") + l.name + '</span>' +
+          '<span class="lp">' + fmt(l.min) + ' نقطة</span></div>').join("");
+        const bg = $("#gamiBadges");
+        if(bg) bg.innerHTML = BADGES.map(b => {
+          const got = g.badges[b.id];
+          const when = got ? ' · <span dir="ltr">' + got.slice(8, 10).replace(/^0/, "") + "/" + got.slice(5, 7).replace(/^0/, "") + '</span>' : "";
+          return '<div class="badge-item ' + (got ? "" : "locked") + '" title="' + b.desc + '">' +
+            '<span class="be">' + b.emoji + '</span><span class="bn">' + b.name + '</span>' +
+            '<span class="bd">' + (got ? "تم" + when : b.desc) + '</span></div>';
+        }).join("");
+        const prevLevel = Number(g.lastLevel) || 0;
+        if(!gamiFirstRender && li.idx > prevLevel) gamiAnnounceLevel(li.cur);
+        g.lastLevel = li.idx;
+        checkNightMilestones(gamiFirstRender);
+        evalBadges(gamiFirstRender);
+        const gl = $("#gamiGraceLine");
+        if(gl) gl.textContent = "أيام الجبر المتاحة: " + fmt(Math.min(2, Number(g.grace) || 0)) + " من ٢ — تكسب يوم جبر كل ١٤ يوم التزام متتالي (يغطي يومًا واحدًا فائتًا فقط).";
+        const ozrBanner = $("#ozrPromptBanner");
+        if(ozrBanner){
+          const today = todayKey();
+          const showPrompt = isOzrActive(today) && ozrDaysElapsed(today) >= 8 && g.ozr?.promptedDay !== today;
+          ozrBanner.classList.toggle("hidden", !showPrompt);
+        }
+        try{ renderOzrSettings(); }catch(e){}
+        const hap = $("#gamiHaptics");
+        if(hap) hap.checked = g.haptics !== false;
+        try{ applyTheme(); renderThemeSelect(); }catch(e){}
+        const pz = $("#gamiPause");
+        if(pz) pz.checked = !!g.paused;
+        const fx = $("#gamiFx");
+        if(fx) fx.checked = g.fx !== false;
+        const fxLevel = $("#gamiFxLevel");
+        if(fxLevel) fxLevel.checked = levelNoticeEnabled(g);
+        const wm = $("#weightModeSelect"), wmh = $("#weightModeHint");
+        if(wm) wm.value = g.weightMode === "fard50" ? "fard50" : "equal";
+        if(wmh) wmh.textContent = g.weightMode === "fard50"
+          ? "الفروض الخمسة تمثل ٥٠٪ من نسبة اليوم، وبإتمامها وحدها يُحتسب اليوم في السلسلة."
+          : "كل عنصر مفعّل له نفس الوزن في نسبة الإنجاز اليومية.";
+        gamiFirstRender = false;
+      } finally { gamiBusy = false; }
+    }
+    /* ---------- تحدي الأذكار المتزايد: الهدف بيزيد ١٠٪ كل يوم توصله ---------- */
+    function chalStepSize(c){ return Math.max(10, Math.round(((Number(c.min) || 100) * 0.1) / 10) * 10); }
+    function chalTargetFor(c, step){
+      const base = Number(c.min) || 100;
+      return Math.min(CHAL_MAX, base + Math.max(0, Number(step) || 0) * chalStepSize(c));
+    }
+    function counterStepFromTarget(c){
+      const base = Number(c.min) || 100;
+      return Math.max(0, Math.round((Math.max(base, Number(c.target) || base) - base) / chalStepSize(c)));
+    }
+    function chalHintHTML(c){
+      const g = state.gam;
+      if(!g || !g.chal) return "";
+      const step = Number(g.chal[c.id]) || 0;
+      if(!step) return "";
+      const ev = (g.lastEvent || {})[c.id];
+      const txt = ev === "down"
+        ? "⚡ الهدف نزل خطوة بعد يوم ناقص — ترجع تكسبها بسهولة"
+        : "⚡ تحدي متزايد: هدف النهاردة " + fmt(c.target) + " بعد ما وصلت هدف اليوم اللي فات";
+      return '<div class="chal-hint">' + txt + '</div>';
+    }
+    function onCounterTargetHit(c){
+      const g = state.gam;
+      if(!g || !c) return;
+      const today = todayKey();
+      g.hits = g.hits || {};
+      if(g.hits[c.id] === today) return;
+      g.hits[c.id] = today;
+      g.chal = g.chal || {};
+      g.nextTarget = g.nextTarget || {};
+      g.lastEvent = g.lastEvent || {};
+      const step = Math.min(999, (Number(g.chal[c.id]) || 0) + 1);
+      g.chal[c.id] = step;
+      g.nextTarget[c.id] = chalTargetFor(c, step);
+      g.lastEvent[c.id] = "up";
+      saveDataSoon();
+    }
+    function gamRollover(prevDay, currentDay = todayKey()){
+      const g = state.gam;
+      if(!g) return;
+      g.chal = g.chal || {}; g.nextTarget = g.nextTarget || {}; g.lastTarget = g.lastTarget || {};
+      g.lastEvent = g.lastEvent || {}; g.hits = g.hits || {}; g.protectedDays = g.protectedDays || {};
+      g.jabrDays = g.jabrDays || {}; g.ozrDays = g.ozrDays || {};
+      const log = (state.dhikrLog || {})[prevDay] || {};
+      /* يوم الجبر أو العذر أو الوقفة يصل الأيام المسجلة، من غير ما يزوّد عددها.
+         ويوم الجبر يغطي يومًا واحدًا فائتًا فقط ولا يغطي يومين متتاليين أبدًا. */
+      const pctByDay = {};
+      (state.finishedDays || []).forEach(d => {
+        if(d && d.key) pctByDay[d.key] = Math.max(Number(pctByDay[d.key]) || 0, Number(d.pct) || 0);
+      });
+      let day = prevDay;
+      let guard = 0;
+      while(day < currentDay && guard++ < 4000){
+        if(g.ozr?.active && (!g.ozr.startDay || day >= g.ozr.startDay)){
+          g.ozrDays[day] = true;
+          g.protectedDays[day] = true;
+        } else if(!gamDayCounted(day, pctByDay, 0) && !isStreakProtected(day, g)){
+          const before = dkAddDays(day, -1);
+          if(g.paused) g.protectedDays[day] = true;
+          else if((Number(g.grace) || 0) > 0 && !g.jabrDays[before] && (gamDayCounted(before, pctByDay, 0) || (g.ozrDays && g.ozrDays[before]) || (g.protectedDays && g.protectedDays[before] && !g.jabrDays[before]))){
+            g.grace = Math.max(0, (Number(g.grace) || 0) - 1);
+            g.jabrDays[day] = true;
+            g.protectedDays[day] = true;
+          }
+        }
+        day = dkAddDays(day, 1);
+      }
+      state.counters.forEach(c => {
+        const prevTarget = Number(g.lastTarget[c.id]) || Number(c.target) || (Number(c.min) || 100);
+        const prevCount = Number(log[c.id]) || 0;
+        const step = Number(g.chal[c.id]) || 0;
+        if(g.nextTarget[c.id]){
+          c.target = g.nextTarget[c.id];
+          delete g.nextTarget[c.id];
+          g.lastEvent[c.id] = "up";
+        } else if(step > 0 && prevCount < prevTarget){
+          const ns = Math.max(0, step - 1);
+          g.chal[c.id] = ns;
+          c.target = chalTargetFor(c, ns);
+          g.lastEvent[c.id] = "down";
+        }
+        g.lastTarget[c.id] = c.target;
+        if(g.hits[c.id] && g.hits[c.id] !== currentDay) delete g.hits[c.id];
+      });
+    }
+    (function bindGami(){
+      const box = $("#gamiCelebrate"), btn = $("#gamiCelClose");
+      if(btn) btn.addEventListener("click", gamiCloseCurrent);
+      if(box) box.addEventListener("click", e => { if(e.target === box) gamiCloseCurrent(); });
+      document.addEventListener("keydown", e => {
+        if(!gamiCelebrating) return;
+        if(e.key === "Escape"){ e.preventDefault(); gamiCloseCurrent(); }
+        if(e.key === "Tab"){ e.preventDefault(); if(btn) btn.focus(); }
+      });
+    })();
+
+    let lazyTabs = {};
+    /* الصفحات اللي مش ظاهرة (الإعدادات، الأجندة) بتترسم أول مرة تتفتح بس —
+       ده بيقصّر وقت الفتح الأول على الموبايل */
+    function ensureTab(tab){
+      if(tab === "settings" && !lazyTabs.settings){ lazyTabs.settings = true; try{ renderSettings(); renderAccounts(); renderNotifSettings(); }catch(e){} }
+      if(tab === "agenda" && !lazyTabs.agenda){ lazyTabs.agenda = true; try{ renderAgenda(); }catch(e){} }
+      if(tab === "reports"){ try{ renderReports(); renderWardYesterday(); }catch(e){} }
+    }
+    function renderAll(){
+      lazyTabs = {};
+      $("#uiPoints").textContent = fmt(state.points);
+      renderPrayers(); renderWird(); renderCounters(); renderQuran(); renderCustom();
+      if(state.user) renderWardYesterday();
+      try{ renderDayStartLine(); }catch(e){}
+      updateProgress();
+    }
+    /* ---------- بدء التطبيق: استرجاع حسابات الموبايل والدخول التلقائي ---------- */
+    async function startApp(){
+    void loadWirdTexts();
+    const login = $("#loginScreen");
+    login.inert = true;
+    try{ await loadUsersIndex(); }
+    catch(e){
+      $("#loginErr").textContent = "تعذّر تجهيز الحسابات المحفوظة. حدّث الصفحة من رابط التطبيق وتأكد من مساحة التخزين.";
+      $("#loginForm").querySelector('button[type="submit"]').disabled = true;
+      $("#showCreateBtn").disabled = true;
+      return;
+    }finally{
+      login.inert = false;
+    }
+    setSaveStatus();
+    refreshInstallUI();
+    const sessionRec = usersIndex.users.find(u => u.id === usersIndex.sessionUserId) || null;
+    const lastRec = usersIndex.users.find(u => u.id === usersIndex.lastUserId) || null;
+    if(lastRec) $("#loginName").value = lastRec.name;
+    if(sessionRec){
+      enterUser(sessionRec, true);
+    } else {
+      if(lastRec){
+        /* تحميل بيانات آخر حساب في الذاكرة عشان خلفية الدخول تبقى بصوره المحفوظة،
+           من غير دخول فعلي — وبعدها نرجع الحالة لوضع «مش داخل» */
+        loadDataFor(lastRec.id);
+        state.user = null; state.userId = null;
+      }
+      applyLoginBg();
+      renderSavedUsers();
+    }
+
+    /* ---------- Service worker: offline after first visit ---------- */
+    }
+    void startApp();
+    if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")){
+      navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(registration => {
+        let updateInFlight = false;
+        const updateWhenOnline = () => {
+          if(!navigator.onLine || updateInFlight) return;
+          updateInFlight = true;
+          registration.update().catch(() => {}).finally(() => { updateInFlight = false; });
+        };
+        let optionalCachingScheduled = false;
+        const canCacheOptionalAssets = () => {
+          const connection = navigator.connection;
+          return navigator.onLine !== false && !connection?.saveData &&
+            connection?.effectiveType !== "slow-2g" && connection?.effectiveType !== "2g";
+        };
+        const scheduleOptionalCaching = () => {
+          if(optionalCachingScheduled || !canCacheOptionalAssets()) return;
+          optionalCachingScheduled = true;
+          const cacheWhenReady = () => navigator.serviceWorker.ready.then(reg => {
+            if(canCacheOptionalAssets()) reg.active?.postMessage({type:"CACHE_BACKGROUND_ASSETS"});
+          }).catch(() => {}).finally(() => { optionalCachingScheduled = false; });
+          if(typeof window.requestIdleCallback === "function"){
+            window.requestIdleCallback(cacheWhenReady, {timeout:15000});
+          }else{
+            window.setTimeout(cacheWhenReady, 10000);
+          }
+        };
+        window.addEventListener("online", () => {
+          updateWhenOnline();
+          scheduleOptionalCaching();
+        });
+        scheduleOptionalCaching();
+      }).catch(() => {});
+    }
+    /* طلب تثبيت التخزين: بيقلل احتمال إن النظام يمسح بيانات التطبيق لو ما اتفتحش فترة */
+    if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

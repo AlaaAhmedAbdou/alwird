@@ -2,13 +2,14 @@ const fs = require("node:fs");
 const assert = require("node:assert/strict");
 
 const html = fs.readFileSync(__dirname + "/index.html", "utf8");
-for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)) new Function(match[1]);
+const appJs = fs.readFileSync(__dirname + "/app.js", "utf8");
+new Function(appJs);
 
 function section(start, end) {
-  const a = html.indexOf(start);
-  const b = html.indexOf(end, a);
+  const a = appJs.indexOf(start);
+  const b = appJs.indexOf(end, a);
   assert(a >= 0 && b > a, `Missing source section: ${start}`);
-  return html.slice(a, b);
+  return appJs.slice(a, b);
 }
 
 const prayerSource = section("    function quranWholeNumber(", "    function quranDailyStatus(") + section("    function resultPercent(", "    function matrixPctCalc(");
@@ -293,6 +294,6 @@ test("bundled morning and evening wird contain the four corrected passages", () 
 test("morning and evening reader uses justified paragraphs with spacing", () => {
   assert.match(html, /ward-reader-body\.formula\{[^}]*text-align:justify/);
   assert.match(html, /ward-reader-body\.formula p\{[^}]*text-align:justify[^}]*margin:0 0 \.9rem/);
-  assert(html.includes('paragraphs.map(paragraph => `<p>${esc(paragraph.trim()).replace'));
+  assert(appJs.includes('paragraphs.map(paragraph => `<p>${esc(paragraph.trim()).replace'));
 });
 console.log(`${passed} report and points tests passed`);

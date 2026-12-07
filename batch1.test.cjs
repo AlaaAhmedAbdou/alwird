@@ -2,13 +2,15 @@ const fs = require("node:fs");
 const assert = require("node:assert/strict");
 
 const html = fs.readFileSync(__dirname + "/index.html", "utf8");
-for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)) new Function(match[1]);
+const appJs = fs.readFileSync(__dirname + "/app.js", "utf8");
+new Function(appJs);
 
 function section(start, end) {
-  const a = html.indexOf(start);
-  const b = html.indexOf(end, a);
+  const src = appJs.includes(start) ? appJs : html;
+  const a = src.indexOf(start);
+  const b = src.indexOf(end, a);
   assert(a >= 0 && b > a, `Missing section: ${start} .. ${end}`);
-  return html.slice(a, b);
+  return src.slice(a, b);
 }
 
 let passed = 0;
