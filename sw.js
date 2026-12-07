@@ -1,6 +1,6 @@
-// App release 2026.12.07.04 (Batch 3: 12 levels + stars, himma badges, personal best, haptics, themes, CSP, PIN backoff).
+// App release 2026.12.07.05 (Batch 4: yearly heatmap, manifest orientation any, final polish).
 const CACHE_PREFIX = "alwird-v";
-const CACHE = CACHE_PREFIX + "35";
+const CACHE = CACHE_PREFIX + "36";
 const HOME = new URL("index.html", self.registration.scope).href;
 const CORE_ASSETS = ["manifest.webmanifest", "app.js", "wird-texts.json", "fonts/Amiri-Regular.ttf", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 const BACKGROUND_ASSETS = [
