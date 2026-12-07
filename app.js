@@ -5336,6 +5336,13 @@
     }
     void startApp();
     if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")){
+      const hadController = !!navigator.serviceWorker.controller;
+      let swReloadNotified = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if(!hadController || swReloadNotified) return;
+        swReloadNotified = true;
+        toast("يوجد تحديث جديد للتطبيق — أعد تحميل الصفحة");
+      });
       navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(registration => {
         let updateInFlight = false;
         const updateWhenOnline = () => {
