@@ -42,7 +42,7 @@ function progressFixture(disabled = []) {
   return { state, ...api };
 }
 
-const reportWorkSource = section("    function reportWorkDay(", "    function renderSingleWorkReport(");
+const reportWorkSource = section("    function quranGoalText(", "    function quranEntryUnit(") + section("    function reportWorkDay(", "    function renderSingleWorkReport(");
 const singleRenderSource = section("    function renderSingleWorkReport(", "    function renderCompareWorkReport(");
 const compareRenderSource = section("    function renderCompareWorkReport(", "    function renderReports()");
 const reportApiFactory = new Function("state", "todayKey", "wardDayStatus", "progressParts", "dkParse", "dkDaysBetween", "dkAddDays", "fmt", "esc", `${reportWorkSource}; return {reportWorkDay,reportRangeDays,reportStateRow,reportSummaryCounts,REPORT_STATUS_LABELS};`);
@@ -91,6 +91,19 @@ function test(name, run) { run(); passed++; console.log("PASS " + name); }
 test("default daily plan has 27 equal-weight items", () => {
   const f = progressFixture();
   assert.equal(f.progressParts().total, 27);
+});
+test("combined Quran goals stay one work and show both counts in the report", () => {
+  const f = progressFixture();
+  Object.assign(f.state.quran,{unit:"ayah",readMode:"both",readTarget:10,dailySurahs:[1,112],surahProgress:{1:{status:"done",verses:7}}});
+  const entries = [];
+  assert.equal(f.progressParts(null,entries).total,27);
+  const q = entries.filter(e=>e.key==="q_read");
+  assert.equal(q.length,1);
+  assert.equal(q[0].value,.6);
+  const report = reportFixture({days:{"2026-11-30":q}});
+  const work = {key:"q_read",wardKey:"quran"};
+  assert.equal(report.reportWorkDay("2026-11-30",work).status,"partial");
+  assert.match(report.reportStateRow("2026-11-30",work),/1 من 2 سورة · 7 من 10 آيات/);
 });
 test("a counter contributes proportional progress and is capped at its target", () => {
   const f = progressFixture(["p_fajr", "p_dhuhr", "p_asr", "p_maghrib", "p_isha", "n_duha", "n_witr", "n_qiyam", "w_morning", "w_evening", "c_salat", "night", "quran"]);

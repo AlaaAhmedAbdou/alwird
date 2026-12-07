@@ -131,8 +131,8 @@ test("calcPrayerTimes computes accurate ordered times for Cairo, Makkah, and Lon
   assert(london.fajr < london.sunrise && london.sunrise < london.dhuhr && london.dhuhr < london.asr && london.asr < london.maghrib && london.maghrib < london.isha);
 });
 
-test("read totals use the shared Quran count in reports", () => {
-  assert(appJs.includes('k === "read" ? quranReadAmount(q) : q[k]'));
+test("reports use the same Quran reading goal as daily progress", () => {
+  assert(appJs.includes('k === "read" ? quranReadingProgress(q).fraction'));
 });
 
 test("renderDhikrStats uses todayKey() rather than raw new Date()", () => {

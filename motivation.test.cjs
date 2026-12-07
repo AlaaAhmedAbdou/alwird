@@ -42,4 +42,39 @@ test("unread badge follows the active account and day",()=>{
    draw(id=>id==="#dotMsg"?badge:button,{msgSeen:seen},()=>"today");assert.equal(badge.hidden,hidden);
  }
 });
+test("the first visit shows today's message, then keeps the main action visible with details folded",()=>{
+ const elements = new Map();
+ const $ = id => {
+   if(!elements.has(id)) elements.set(id,{hidden:false,dataset:{},setAttribute(key,value){this[key]=value;}});
+   return elements.get(id);
+ };
+ const source = appJs.slice(appJs.indexOf('    let nowStepContext = "";'),appJs.indexOf('    $("#todayMessageContinue").addEventListener'));
+ let day = "2026-12-07", saved = 0;
+ const state = {user:{},userId:"a",gam:{}};
+ const create = new Function("$","state","todayKey","progressParts","renderDailyQuote","saveData","nowStepModel",
+   source + ";return {renderNowStepCard,markTodayMessageRead,setNowStepExpanded};");
+ const view = create($,state,()=>day,()=>({pct:31}),(_,quote)=>{quote.textContent="رسالة";},()=>saved++,()=>({
+   headline:"الورد المسائي",windowLabel:"المغرب ← الفجر",sub:"بقي ٨ ساعات",actions:[
+     {label:"اقرأ الورد المسائي",kind:"ward",id:"evening"},{label:"افتح مسبحة الليل",kind:"night"}
+   ]
+ }));
+ view.renderNowStepCard();
+ assert.equal($("#todayMessageIntro").hidden,false);
+ assert.equal($("#nowStepPanel").hidden,true);
+ assert.equal(state.gam.msgSeen,undefined);
+ view.markTodayMessageRead();
+ assert.equal(saved,1);
+ assert.equal(state.gam.msgSeen,day);
+ assert.equal($("#todayMessageIntro").hidden,true);
+ assert.equal($("#nowStepPanel").hidden,false);
+ assert.equal($("#nowStepPrimary").dataset.nowId,"evening");
+ assert.equal($("#nowStepDetails").hidden,true);
+ view.setNowStepExpanded(true);
+ view.renderNowStepCard();
+ assert.equal($("#nowStepDetails").hidden,false);
+ day = "2026-12-08";
+ view.renderNowStepCard();
+ assert.equal($("#todayMessageIntro").hidden,false);
+ assert.equal($("#nowStepDetails").hidden,true);
+});
 console.log(passed+" tests passed");

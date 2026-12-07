@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.07.14";
+const APP_RELEASE = "2026.12.07.17";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -153,7 +153,7 @@ const APP_RELEASE = "2026.12.07.14";
         {id:"salat", name:"الصلاة على النبي ﷺ", formula:"اللهم صلِّ على سيدنا محمد", window:"من الصبح إلى العصر", min:100, target:100, count:0, time:"10:00"}
       ],
       night:{nameIdx:0, nameCounts:{}, today:0, min:2000, target:2000, nightLog:{}},
-      quran:{unit:"ayah", read:0, readTarget:5, mem:0, memTarget:5, rev:0, revTarget:5, totalKhatmas:0},
+      quran:{unit:"ayah", readMode:"ayah", read:0, readTarget:5, mem:0, memTarget:5, rev:0, revTarget:5, totalKhatmas:0},
       custom:[], weeklyDone:{}, monthlyDone:{}, itemsOff:{},
       notifs:[], notifSettings:{channel:"none", reminders:false, cats:{prayers:true, dhikr:true, deeds:true, agenda:true}},
       finishedDays:[], dhikrLog:{}, sections:{quran:true, weekly:true, monthly:true}, gam:null,
@@ -407,7 +407,9 @@ const APP_RELEASE = "2026.12.07.14";
       let dayTxt = tk;
       try{ dayTxt = dkParse(tk).toLocaleDateString("ar-EG", {weekday:"long", day:"numeric", month:"long"}); }catch(e){}
       const hijri = typeof getHijriInfo === "function" ? getHijriInfo(dkParse(tk)) : {text:""};
-      $("#activeDayLabel").textContent = "يوم التسجيل: " + dayTxt + (hijri.text ? " · " + hijri.text : "");
+      const dateButton = $("#activeDayLabel");
+      dateButton.textContent = "يوم التسجيل: " + dayTxt + (hijri.text ? " · " + hijri.text : "");
+      dateButton.title = dateButton.textContent;
       if(mode === "fixed"){
         el.textContent = "دلوقتي: يومك الحالي " + dayTxt + "، وبيخلص الساعة " + (HOUR_TXT[dayStartHour()] || "٤ الفجر") + ".";
       } else {
@@ -472,12 +474,16 @@ const APP_RELEASE = "2026.12.07.14";
     let lastSaveAt = null, saveTimer = null, quotaWarned = false;
     let lastStoredRaw = null, lastSavedSignature = null, storageConflict = false, storageCorrupt = false, storageWriteFailed = false;
     function setSaveStatus(){
-      const txt = storageConflict ? "⚠ البيانات اتغيرت في نافذة تانية. نزّل نسخة من تغييراتك لو محتاجها، وحدّث الصفحة قبل ما تكمل."
+      const warning = storageConflict ? "⚠ البيانات اتغيرت في نافذة تانية. نزّل نسخة من تغييراتك لو محتاجها، وحدّث الصفحة قبل ما تكمل."
         : storageCorrupt ? "⚠ فيه مشكلة في قراءة الحفظ القديم. نزّل الملف المحفوظ من الإعدادات قبل تغييره، أو استرجع نسخة سليمة."
         : !storageOK || storageWriteFailed ? "⚠ الحفظ غير متاح حاليًا. نزّل نسخة احتياطية من الإعدادات لو محتاج تحفظ تغييراتك."
-        : lastSaveAt ? "💾 <b>محفوظ على موبايلك</b> — آخر حفظ " + lastSaveAt
+        : "";
+      const txt = lastSaveAt ? "💾 <b>محفوظ على موبايلك</b> — آخر حفظ " + lastSaveAt
         : "💾 الحفظ على الموبايل مفعّل — كل تسجيل يتحفظ تلقائيا";
-      ["saveStatus", "saveStatus2"].forEach(id => { const el = document.getElementById(id); if(el) el.innerHTML = txt; });
+      const compact = lastSaveAt ? "💾 محفوظ على الموبايل" : "💾 الحفظ التلقائي مفعّل";
+      const header = $("#saveStatus"), settings = $("#saveStatus2");
+      if(header) header.innerHTML = warning || '<span class="save-status-short">' + compact + '</span><span class="save-status-full">' + txt + '</span>';
+      if(settings) settings.innerHTML = warning || txt;
     }
     function snapshot(){
       return { v:3, savedAt:Date.now(), meta:{day:state._loadedDay || todayKey(), week:state._loadedWeek || weekKey(), month:state._loadedMonth || monthKey()},
@@ -558,6 +564,7 @@ const APP_RELEASE = "2026.12.07.14";
       state.night.today = 0;
       state.quran.surahStatus = "";
       state.quran.surahVerses = 0;
+      state.quran.surahProgress = {};
       state.quran.read = 0; state.quran.mem = 0; state.quran.rev = 0;
       state.custom.forEach(d => { if(d.period === "daily"){ d.done = false; d.count = 0; } });
     }
@@ -808,6 +815,7 @@ const APP_RELEASE = "2026.12.07.14";
       const previousQuranDay = state._loadedDay;
       state._rolledOnLoad = rollProfilePeriods();
       migrateQuranUnit(state.quran, previousQuranDay, state._rolledOnLoad);
+      migrateQuranSurahProgress(state.quran);
       /* ترحيل النسخ القديمة: النسخة اللي قبل سجل المكافآت بتتعلّم مرة واحدة
          عشان مفيش نقاط بأثر رجعي ولا نقاط مكررة بعد التحديث */
       if(!hadRewardLedger) seedRewardLedger();
@@ -1787,7 +1795,8 @@ const APP_RELEASE = "2026.12.07.14";
         if(!items.length) items.push("لسه مفيش أعمال مسجّلة.");
       }else if(stored?.entries){
         stored.entries.filter(e => e.value > 0).forEach(e => items.push(e.label +
-          (e.counted ? " · " + fmt(e.value) + " من " + fmt(e.target) + (quranEntryUnit(e) ? " " + quranEntryUnit(e) : "") : "")));
+          (e.quranGoals ? " · " + (e.readingCorrection ? "تم التصحيح يدويًا" : quranGoalText(e.quranGoals)) :
+            e.counted ? " · " + fmt(e.value) + " من " + fmt(e.target) + (quranEntryUnit(e) ? " " + quranEntryUnit(e) : "") : "")));
         if(!items.length) items.push("مفيش أعمال مسجّلة.");
       }else{
         if(stored) $("#reviewSummary").textContent += " · نسبة محفوظة قبل بدء سجل التفاصيل";
@@ -1858,7 +1867,7 @@ const APP_RELEASE = "2026.12.07.14";
           </select>
         </div>`).join("");
       const q = state.finishedDays.find(d => d.key === day)?.entries?.find(archivedQuranReading);
-      if(q){
+      if(q && !q.quranGoals){
         const field = document.createElement("label");
         field.textContent = "عدد " + (quranEntryUnit(q) === "آية" ? "الآيات" : "الصفحات") + " المقروءة من " + fmt(q.target);
         const input = document.createElement("input");
@@ -1899,7 +1908,7 @@ const APP_RELEASE = "2026.12.07.14";
       if(oldEntries){
         const q = oldEntries.find(archivedQuranReading);
         let pages = q?.value || 0;
-        if(q && record.quran === "partial"){
+        if(q && !q.quranGoals && record.quran === "partial"){
           const input = $("#yesterdayPages");
           pages = Number(input.value);
           if(!Number.isInteger(pages) || pages < 1 || pages >= q.target){
@@ -1911,6 +1920,11 @@ const APP_RELEASE = "2026.12.07.14";
         archived.entries = oldEntries.map(e => {
           const key = archivedQuranReading(e) ? "quran" : e.key;
           if(!WARD_KEYS.includes(key)) return e;
+          if(key === "quran" && e.quranGoals){
+            if(previous?.quran === record.quran) return e;
+            const value = record.quran === "done" ? e.target : record.quran === "partial" && e.value < e.target ? e.value : 0;
+            return {...e,value,readingCorrection:true};
+          }
           if(previous?.[key] === record[key] && (key !== "quran" || record.quran !== "partial" || e.value === pages)) return e;
           const value = record[key] === "done" ? (key === "quran" ? Math.max(e.value,e.target) : 1)
             : key === "quran" && record.quran === "partial" ? pages : 0;
@@ -2225,24 +2239,39 @@ const APP_RELEASE = "2026.12.07.14";
       const n = state.night, cur = NIGHT_NAMES[n.nameIdx];
       const totalCycle = Object.values(n.nameCounts).reduce((a, b) => a + b, 0);
       const stage = nightStageInfo(n);
-      if(actOff("night")){ $("#nightDhikrCard").innerHTML = ""; $("#nightDhikrCard").classList.add("hidden"); return; }
-      $("#nightDhikrCard").classList.remove("hidden");
+      const card = $("#nightDhikrCard");
+      if(actOff("night")){ card.innerHTML = ""; card.classList.add("hidden"); return; }
+      const namesOpen = card.dataset.account === state.userId && $("#namesList")?.classList.contains("hidden") === false;
+      card.dataset.account = state.userId;
+      card.classList.remove("hidden");
       const cyclesTxt = (Number(n.cycles) || 0) > 0 ? ` · ${fmt(n.cycles)} دورات مكتملة` : "";
-      $("#nightDhikrCard").innerHTML = `
+      card.innerHTML = `
         <div class="deed-main">
           <div class="who"><span class="dname">🌙 الذكر الليلي</span><span class="dmeta">مغرب→فجر · ${stage.label}${cyclesTxt} · دورة ${fmt(totalCycle)}/${fmt(NAME_TARGET * 13)}</span></div>
           <span style="display:flex;flex-direction:column;align-items:flex-start"><span class="amiri" style="font-weight:700;color:var(--green);font-size:1.05rem">${cur}</span><span class="nmeaning">${NIGHT_MEANINGS[cur] || ""}</span></span>
           <span class="countnum">${fmt(n.today)}/${fmt(n.target)}</span>
         </div>
         ${overTargetBadge("night", n.today, n.target, n.min)}
-        <div class="deed-ctrls">
+        <div class="deed-ctrls night-target-row">
           <span class="ctrllab">هدف اليوم:</span>
           <input type="number" id="nightTarget" class="mini-input" min="${n.min}" value="${n.target}" aria-label="مستهدفك الشخصي لليوم — لا يقل عن ${fmt(n.min)}" title="هدف اليوم (لا يقل عن ${fmt(n.min)})" />
           <button class="btn ghost small" data-night-add="10">+١٠</button>
           <button class="btn ghost small" data-night-add="100">+١٠٠</button>
-          <button class="btn ghost small" id="logLastNightBtn" title="تسجيل ذكر ليلة أمس">سجّل ليلة أمس</button>
-          <button class="btn ghost small" id="toggleNamesBtn" title="عرض كل الأسماء الـ١٣">الأسماء ▾</button>
-          <button class="tasbih-btn" data-tasbih-night="1" title="فتح المسبحة" aria-label="مسبحة الذكر الليلي">📿</button>
+          <span class="night-tools">
+            <button class="btn ghost small" id="toggleNamesBtn" aria-controls="nightNamesPanel" aria-expanded="${namesOpen}" title="عرض كل الأسماء الـ١٣">الأسماء ${namesOpen ? "▴" : "▾"}</button>
+            <button class="tasbih-btn" data-tasbih-night="1" title="فتح المسبحة" aria-label="مسبحة الذكر الليلي">📿</button>
+          </span>
+        </div>
+        <div class="progress"><i style="width:${Math.min(100, n.today / n.target * 100)}%"></i></div>
+        ${nightMilesHTML()}
+        <div id="nightNamesPanel" ${namesOpen ? "" : "hidden"}>
+          <p class="hint night-names-hint">الاسم باللسان والمعنى في القلب</p>
+          <div class="names-list${namesOpen ? "" : " hidden"}" id="namesList">
+            ${NIGHT_NAMES.map((nm, i) => `<button class="name-item ${i === n.nameIdx ? "current" : ""}" data-goto-name="${i}"><span class="n">${nm}</span><span class="nm-item">${NIGHT_MEANINGS[nm] || ""}</span>${fmt(n.nameCounts[nm])} / ${fmt(NAME_TARGET)}</button>`).join("")}
+          </div>
+        </div>
+        <div class="night-card-footer">
+          <button class="btn ghost small night-yesterday" id="logLastNightBtn" aria-controls="lastNightBox" aria-expanded="false" title="تسجيل ذكر ليلة أمس">سجّل ليلة أمس</button>
         </div>
         <div class="hidden" id="lastNightBox" style="margin-top:.45rem;padding:.45rem .55rem;border:1px dashed var(--line);border-radius:10px;background:var(--surface)">
           <div class="rowflex">
@@ -2250,17 +2279,21 @@ const APP_RELEASE = "2026.12.07.14";
             <input type="number" id="lastNightInput" class="mini-input" min="1" placeholder="العدد" style="width:90px" />
             <button type="button" class="btn small" id="saveLastNightBtn">حفظ لليلة أمس</button>
           </div>
-        </div>
-        <div class="progress"><i style="width:${Math.min(100, n.today / n.target * 100)}%"></i></div>
-        ${nightMilesHTML()}
-        <div class="hint" style="margin-top:.25rem;font-size:.72rem">الاسم ${fmt(n.nameIdx + 1)} من ١٣ — «${cur}»: ${fmt(n.nameCounts[cur])} من ${fmt(NAME_TARGET)} · <b>الاسم باللسان والمعنى في القلب</b></div>
-        <div class="names-list hidden" id="namesList">
-          ${NIGHT_NAMES.map((nm, i) => `<button class="name-item ${i === n.nameIdx ? "current" : ""}" data-goto-name="${i}"><span class="n">${nm}</span><span class="nm-item">${NIGHT_MEANINGS[nm] || ""}</span>${fmt(n.nameCounts[nm])} / ${fmt(NAME_TARGET)}</button>`).join("")}
         </div>`;
       const tb = $("#toggleNamesBtn");
-      tb.addEventListener("click", () => { const l = $("#namesList"); l.classList.toggle("hidden"); tb.textContent = l.classList.contains("hidden") ? "الأسماء ▾" : "الأسماء ▴"; });
+      tb.addEventListener("click", () => {
+        const panel = $("#nightNamesPanel"), expanded = panel.hidden;
+        panel.hidden = !expanded;
+        $("#namesList").classList.toggle("hidden", !expanded);
+        tb.setAttribute("aria-expanded", String(expanded));
+        tb.textContent = expanded ? "الأسماء ▴" : "الأسماء ▾";
+      });
       const lnb = $("#logLastNightBtn");
-      if(lnb) lnb.addEventListener("click", () => { $("#lastNightBox")?.classList.toggle("hidden"); $("#lastNightInput")?.focus(); });
+      lnb.addEventListener("click", () => {
+        const collapsed = $("#lastNightBox").classList.toggle("hidden");
+        lnb.setAttribute("aria-expanded", String(!collapsed));
+        if(!collapsed) $("#lastNightInput").focus();
+      });
       const sln = $("#saveLastNightBtn");
       if(sln) sln.addEventListener("click", () => {
         const val = Math.floor(Number($("#lastNightInput")?.value) || 0);
@@ -2478,24 +2511,52 @@ const APP_RELEASE = "2026.12.07.14";
       return SURAH_NAMES.map((name,index) => normalize(name).includes(normalize(query.trim())) ?
         '<option value="' + (index + 1) + '">' + fmt(index + 1) + " · " + name + "</option>" : "").join("");
     }
-    function dailySurahs(){
-      const list = Array.isArray(state.quran.dailySurahs) ? state.quran.dailySurahs.map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 114) : [];
-      if(list.length) return Array.from(new Set(list));
-      const single = Number(state.quran.dailySurah);
-      return Number.isInteger(single) && single >= 1 && single <= 114 ? [single] : [];
-    }
-    function dailySurah(){
-      return dailySurahs()[0] || 0;
-    }
     function renderDailySurahsUI(){
       const box = $("#dailySurahsList");
       if(!box) return;
       const list = dailySurahs();
       box.innerHTML = list.map(n => `<button type="button" class="user-chip" data-del-daily-surah="${n}" title="إزالة">${esc(SURAH_NAMES[n - 1])} ✕</button>`).join("");
     }
+    function renderQuranWardSettings(){
+      const {mode,ayahTarget} = quranReadingProgress(state.quran);
+      $$('input[name="quranReadMode"]').forEach(input => { input.checked = input.value === mode; });
+      $("#quranAyahTargetSettings").hidden = mode === "surah";
+      $("#quranSurahSettings").hidden = mode === "ayah";
+      $("#quranDailyTarget").value = ayahTarget;
+      $("#quranReadModeHelp").textContent = {
+        ayah:"تابع عدد الآيات اللي قرأتها النهارده.",
+        surah:"الورد يكتمل لما تسجّل قراءة كل السور المختارة.",
+        both:"الورد يكتمل لما تحقق هدف الآيات وتقرأ كل السور المختارة. تسجيل السورة يضيف آياتها مرة واحدة."
+      }[mode];
+      renderDailySurahsUI();
+    }
     function quranWholeNumber(value, fallback = 0){
       const n = Math.trunc(Number(value));
       return Number.isSafeInteger(n) && n > 0 ? n : fallback;
+    }
+    function dailySurahs(q = state.quran){
+      if(Array.isArray(q.dailySurahs)) return [...new Set(q.dailySurahs.map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 114))];
+      const single = Number(q.dailySurah);
+      return Number.isInteger(single) && single >= 1 && single <= 114 ? [single] : [];
+    }
+    function quranSurahResult(q, number){
+      const status = q.surahProgress?.[number]?.status;
+      return status === "done" || status === "partial" ? status : "";
+    }
+    function setQuranSurahResult(q, number, status, verses){
+      const records = q.surahProgress ||= {};
+      if(status === "done" || status === "partial") records[number] = {status,verses:status === "done" ? quranWholeNumber(verses) : 0};
+      else delete records[number];
+    }
+    function migrateQuranSurahProgress(q){
+      if(!q.surahProgress || typeof q.surahProgress !== "object" || Array.isArray(q.surahProgress)){
+        q.surahProgress = {};
+        const [surah] = dailySurahs(q);
+        if(surah) setQuranSurahResult(q, surah, q.surahStatus, q.surahVerses);
+        else if(q.surahStatus === "done") q.read = quranWholeNumber(q.read) + quranWholeNumber(q.surahVerses);
+      }
+      delete q.surahStatus;
+      delete q.surahVerses;
     }
     function migrateQuranUnit(q, day, rolled){
       if(q.unit !== "page") return;
@@ -2509,7 +2570,28 @@ const APP_RELEASE = "2026.12.07.14";
     }
     function quranReadAmount(q){
       if(q.unit !== "ayah") return q.surahStatus === "done" ? Math.max(q.read, q.readTarget) : Number(q.read) || 0;
-      return (Number(q.read) || 0) + (q.surahStatus === "done" ? quranWholeNumber(q.surahVerses) : 0);
+      const recorded = q.surahProgress ? Object.values(q.surahProgress).reduce((sum,entry) =>
+        sum + (entry?.status === "done" ? quranWholeNumber(entry.verses) : 0),0) :
+        q.surahStatus === "done" ? quranWholeNumber(q.surahVerses) : 0;
+      return quranWholeNumber(q.read) + recorded;
+    }
+    function quranReadingProgress(q){
+      const mode = ["surah","both"].includes(q.readMode) ? q.readMode : "ayah";
+      const ayahDone = quranReadAmount(q), ayahTarget = quranWholeNumber(q.readTarget, 1);
+      const selected = dailySurahs(q);
+      const surahDone = selected.filter(number => quranSurahResult(q, number) === "done").length;
+      const surahTarget = selected.length;
+      const ayahFraction = Math.min(1, ayahDone / ayahTarget);
+      const surahFraction = surahDone / Math.max(1, surahTarget);
+      const fraction = mode === "both" ? (ayahFraction + surahFraction) / 2 : mode === "surah" ? surahFraction : ayahFraction;
+      const hasPartialSurah = mode === "ayah" ? Object.values(q.surahProgress || {}).some(entry => entry?.status === "partial") || q.surahStatus === "partial" :
+        selected.some(number => quranSurahResult(q, number) === "partial");
+      return {mode,ayahDone,ayahTarget,surahDone,surahTarget,fraction,status:fraction >= 1 ? "done" : fraction > 0 || hasPartialSurah ? "partial" : ""};
+    }
+    function quranGoalText(goal){
+      const verses = fmt(goal.ayahDone) + " من " + fmt(goal.ayahTarget) + " آيات";
+      const surahs = goal.surahTarget ? fmt(goal.surahDone) + " من " + fmt(goal.surahTarget) + " سورة" : "لسه ما اخترتش سور";
+      return goal.mode === "both" ? surahs + " · " + verses : goal.mode === "surah" ? surahs : verses;
     }
     function quranEntryUnit(entry){
       if(!entry?.counted) return "";
@@ -2517,10 +2599,12 @@ const APP_RELEASE = "2026.12.07.14";
       return ["q_read","q_rev","quran"].includes(entry.key) || ["قراءة القرآن","المراجعة"].includes(entry.label) ? "صفحة" : "";
     }
     function quranDailyStatus(){
-      const q = state.quran;
-      const amount = quranReadAmount(q);
-      if(amount >= (Number(q.readTarget) || 1)) return "done";
-      return q.surahStatus || amount > 0 ? "partial" : "";
+      return quranReadingProgress(state.quran).status;
+    }
+    function openQuranWardSettings(){
+      gotoTab("settings");
+      $("#quranWardSettings").scrollIntoView({block:"start"});
+      $('input[name="quranReadMode"]:checked')?.focus({preventScroll:true});
     }
     function rememberQuranPosition(){
       if(!openSurah || state !== quranReaderProfile) return;
@@ -2540,9 +2624,14 @@ const APP_RELEASE = "2026.12.07.14";
       rememberQuranPosition();
       openSurah = 0;
       const request = ++quranReaderRequest;
+      $$("#quranSurahTabs [data-quran-tab]").forEach(b => {
+        const selected = Number(b.dataset.quranTab) === number;
+        b.classList.toggle("sel", selected);
+        b.setAttribute("aria-pressed", String(selected));
+      });
       quranText.textContent = number ? "جارٍ فتح السورة…" : "مفيش سورة مطابقة للبحث.";
       $("#quranActions").classList.add("hidden");
-      if(!number) return;
+      if(!Number.isInteger(number) || number < 1 || number > 114) return;
       try{
         const surahs = await loadQuran();
         if(request !== quranReaderRequest || !quranDialog.open || state !== quranReaderProfile) return;
@@ -2563,9 +2652,17 @@ const APP_RELEASE = "2026.12.07.14";
         const verse = quranText.children[position - 1];
         quranText.scrollTop = 0;
         if(verse) quranText.scrollTop = verse.getBoundingClientRect().top - quranText.getBoundingClientRect().top;
-        const daily = quranReaderMode && number === dailySurah() && wardEnabled("quran");
+        const daily = quranReaderMode && wardEnabled("quran");
+        const status = quranSurahResult(state.quran, number);
         $("#quranActions").classList.toggle("hidden", !daily);
-        $("#quranUndo").classList.toggle("hidden", !state.quran.surahStatus);
+        $("#quranPartial").classList.toggle("hidden", status === "done");
+        $("#quranDone").classList.toggle("hidden", status === "done");
+        $("#quranUndo").classList.toggle("hidden", !status);
+        if(daily){
+          const mode = quranReadingProgress(state.quran).mode;
+          $("#quranDone").textContent = mode === "ayah" ? "سجّل آيات السورة كاملة" : "سجّل السورة كمكتملة";
+          $("#quranReaderTitle").textContent = SURAH_NAMES[number - 1];
+        }
       }catch(error){
         if(request === quranReaderRequest) quranText.textContent = "تعذّر فتح النص. اتصل بالإنترنت وأعد فتح السورة.";
       }
@@ -2585,62 +2682,65 @@ const APP_RELEASE = "2026.12.07.14";
       renderQuranReaderSize();
       saveDataSoon();
     });
-    function openQuranReader(daily){
+    function openQuranReader(daily, requested){
       if(!state.user || quranDialog.open) return;
-      quranReaderProfile = state;
       const list = dailySurahs();
-      quranReaderMode = daily && list.length > 0;
+      const restricted = daily && quranReadingProgress(state.quran).mode !== "ayah";
+      if(restricted && !list.length){ openQuranWardSettings(); return; }
+      quranReaderProfile = state;
+      quranReaderMode = daily;
+      const pending = daily && list.find(n => quranSurahResult(state.quran,n) !== "done");
+      const first = list.includes(requested) ? requested : pending || list[0] || 1;
       $("#surahSearch").value = "";
       $("#surahSelect").innerHTML = surahOptions();
-      $("#surahSelect").value = list[0] || 1;
+      $("#surahSelect").value = first;
       $("#quranReaderTitle").textContent = quranReaderMode ? "ورد القرآن اليومي" : "قراءة القرآن";
-      $("#surahSearch").closest(".field").hidden = quranReaderMode;
-      $("#surahSelect").closest(".field").hidden = quranReaderMode;
+      $("#surahSearch").closest(".field").hidden = restricted;
+      $("#surahSelect").closest(".field").hidden = restricted;
       const tabs = $("#quranSurahTabs");
       if(tabs){
         tabs.classList.toggle("hidden", !quranReaderMode || list.length < 2);
         tabs.innerHTML = quranReaderMode && list.length > 1 ? list.map(n =>
-          `<button type="button" class="user-chip ${n === list[0] ? "sel" : ""}" data-quran-tab="${n}">${esc(SURAH_NAMES[n - 1])}</button>`
+          `<button type="button" class="user-chip ${n === first ? "sel" : ""}" aria-pressed="${n === first}" data-quran-tab="${n}">${esc(SURAH_NAMES[n - 1])}</button>`
         ).join("") : "";
       }
       renderQuranReaderSize();
       quranDialog.showModal();
-      void showSurah(Number($("#surahSelect").value));
+      void showSurah(first);
     }
     function recordSurah(status){
-      if(!quranReaderMode || !openSurah || openSurah !== dailySurah() || state !== quranReaderProfile) return;
+      if(!quranReaderMode || !openSurah || state !== quranReaderProfile || !quranDialog.open || !wardEnabled("quran")) return;
+      const {mode} = quranReadingProgress(state.quran);
+      if(mode !== "ayah" && !dailySurahs().includes(openSurah)) return;
       if(refreshProfilePeriods()) return;
       rememberQuranPosition();
-      recordQuestProgress("q_read", () => {
-        state.quran.surahStatus = status;
-        state.quran.surahVerses = status === "done" ? quranText.children.length : 0;
-      });
+      const verses = quranText.children.length;
+      recordQuestProgress("q_read", () => setQuranSurahResult(state.quran, openSurah, status, verses));
       quranDialog.close();
       renderQuran();
       updateProgress();
-      toast(status === "done" ? "اتسجّلت السورة: " + fmt(state.quran.surahVerses) + " آية" : status === "partial" ? "اتسجّلت قراءة جزئية. سجّل عدد الآيات من العدّاد." : "اتلغى تسجيل قراءة السورة");
+      saveData();
+      toast(status === "done" ? "اتسجّلت السورة: " + fmt(verses) + " آية" : status === "partial" ? "اتسجّلت قراءة جزئية للسورة" : "اتلغى تسجيل قراءة السورة");
     }
     $("#dailySurah").innerHTML = '<option value="0">اختار سورة</option>' + surahOptions();
-    $("#dailySurah").addEventListener("change", event => {
-      const selected = Number(event.target.value);
-      if(selected !== dailySurah()) { state.quran.surahStatus = ""; state.quran.surahVerses = 0; }
-      state.quran.dailySurah = selected;
-      if(selected > 0){
-        const cur = dailySurahs();
-        if(!cur.includes(selected)) state.quran.dailySurahs = [selected, ...cur.filter(x => x !== selected)];
-      }
-      renderDailySurahsUI();
-      renderQuran();
-      updateProgress();
+    function saveQuranWardSettings(){ renderQuranWardSettings(); renderQuran(); updateProgress(); saveData(); }
+    $$('input[name="quranReadMode"]').forEach(input => input.addEventListener("change", () => {
+      state.quran.readMode = input.value;
+      saveQuranWardSettings();
+    }));
+    $("#quranDailyTarget").addEventListener("change", event => {
+      state.quran.readTarget = quranWholeNumber(event.target.value, 1);
+      saveQuranWardSettings();
     });
     $("#addDailySurahBtn")?.addEventListener("click", () => {
       const selected = Number($("#dailySurah").value);
-      if(!selected){ toast("اختار سورة أولًا"); return; }
+      if(!selected){ $("#dailySurah").focus(); return; }
       const cur = dailySurahs();
       if(!cur.includes(selected)) cur.push(selected);
       state.quran.dailySurahs = cur;
       state.quran.dailySurah = cur[0] || 0;
-      renderDailySurahsUI(); renderQuran(); updateProgress(); saveData();
+      $("#dailySurah").value = "0";
+      saveQuranWardSettings();
     });
     document.addEventListener("click", e => {
       const del = e.target.closest("[data-del-daily-surah]");
@@ -2649,19 +2749,19 @@ const APP_RELEASE = "2026.12.07.14";
         const next = dailySurahs().filter(x => x !== id);
         state.quran.dailySurahs = next;
         state.quran.dailySurah = next[0] || 0;
-        renderDailySurahsUI(); renderQuran(); updateProgress(); saveData();
+        saveQuranWardSettings();
       }
+      const dailyLink = e.target.closest("[data-open-daily-surah]");
+      if(dailyLink) openQuranReader(true, Number(dailyLink.dataset.openDailySurah));
       const qt = e.target.closest("[data-quran-tab]");
       if(qt){
         const n = Number(qt.dataset.quranTab);
-        $$("#quranSurahTabs [data-quran-tab]").forEach(b => b.classList.toggle("sel", Number(b.dataset.quranTab) === n));
+        $("#surahSelect").value = n;
         void showSurah(n);
       }
     });
-    $("#quranDailyOpen").addEventListener("click", () => {
-      if(!dailySurah()){ gotoTab("settings"); $("#dailySurah").focus(); return; }
-      openQuranReader(true);
-    });
+    $("#quranDailyOpen").addEventListener("click", () => openQuranReader(true));
+    $("#quranOpenSettings").addEventListener("click", openQuranWardSettings);
     $("#quranBrowse").addEventListener("click", () => openQuranReader(false));
     $("#surahSearch").addEventListener("input", event => {
       $("#surahSelect").innerHTML = surahOptions(event.target.value);
@@ -2685,8 +2785,9 @@ const APP_RELEASE = "2026.12.07.14";
       if(wrap) wrap.classList.toggle("hidden", ozr);
       if(ozr) return;
       const q = state.quran;
-      const surah = dailySurah();
-      const status = quranDailyStatus();
+      const goal = quranReadingProgress(q);
+      const selected = dailySurahs();
+      const next = selected.find(number => quranSurahResult(q, number) !== "done");
       const previous = q.previousPages;
       $("#quranPreviousPages").hidden = !previous;
       $("#quranPreviousPages").textContent = previous
@@ -2696,10 +2797,24 @@ const APP_RELEASE = "2026.12.07.14";
           ". التسجيل ده محفوظ، ومش بيتحسب كآيات."
         : "";
       const button = $("#quranDailyOpen");
-      button.classList.toggle("hidden", !actOn("q_read"));
-      button.textContent = !surah ? "حدد سورة للورد اليومي" : (status === "partial" || Number(q.positions?.[surah]) > 1) ? "كمّل ورد القرآن" : "اقرأ ورد القرآن";
-      $("#quranDailyStatus").textContent = actOn("q_read") && surah ?
-        SURAH_NAMES[surah - 1] + (status === "done" ? " · تم ✓" : status === "partial" ? " · قراءة جزئية" : "") : "";
+      const readingOn = actOn("q_read");
+      button.classList.toggle("hidden", !readingOn);
+      $("#quranOpenSettings").classList.toggle("hidden", !readingOn);
+      button.textContent = goal.mode === "ayah" ? "اقرأ ورد القرآن" : next ?
+        (goal.surahDone || quranSurahResult(q,next) ? "كمّل سورة " : "ابدأ بسورة ") + SURAH_NAMES[next - 1] :
+        selected.length ? "راجع السور المختارة" : "اختار سور ورد القرآن";
+      const details = $("#quranDailyStatus");
+      details.hidden = !readingOn || (goal.mode === "ayah" && goal.status !== "done");
+      const surahProgress = goal.surahTarget ? fmt(goal.surahDone) + " من " + fmt(goal.surahTarget) + " سورة" : "اختار السور من إعدادات ورد القرآن";
+      details.textContent = (goal.mode === "ayah" ? "" : surahProgress) +
+        (goal.status === "done" ? (goal.mode === "ayah" ? "" : " · ") + "ورد القراءة مكتمل ✓" : "");
+      const surahLinks = $("#quranDailySurahs");
+      surahLinks.hidden = !readingOn || goal.mode === "ayah" || !selected.length;
+      surahLinks.innerHTML = surahLinks.hidden ? "" : selected.map(number => {
+        const status = quranSurahResult(q,number);
+        const label = {done:" · تمت ✓",partial:" · قراءة جزئية"}[status] || " · لسه";
+        return `<button type="button" class="user-chip" data-open-daily-surah="${number}" data-status="${status}">${esc(SURAH_NAMES[number - 1] + label)}</button>`;
+      }).join("");
       const row = (key, label, unit, val, target) => `
         <div class="deed">
           <div class="deed-main">
@@ -2711,12 +2826,12 @@ const APP_RELEASE = "2026.12.07.14";
             <input type="number" class="mini-input" min="1" step="1" value="${target}" data-qtarget="${key}" aria-label="هدف ${label} بـ${unit}" title="الهدف بـ${unit}" />
             <button class="btn ghost small" data-qadd="${key}:1">+١</button>
             <button class="btn ghost small" data-qadd="${key}:5">+٥</button>
-            <button class="btn ghost small" data-qreset="${key}" title="تصفير" aria-label="تصفير ${label}">↺</button>
+            <button class="btn ghost small" data-qreset="${key}" title="${key === "read" ? "تصفير الآيات اليدوية" : "تصفير"}" aria-label="${key === "read" ? "تصفير الآيات اليدوية" : "تصفير " + label}">↺</button>
           </div>
           <div class="progress"><i style="width:${Math.min(100, val / target * 100)}%"></i></div>
         </div>`;
       $("#quranBox").innerHTML =
-        (actOn("q_read") ? row("read", "📖 ورد القراءة اليومي", "آية", quranReadAmount(q), q.readTarget) : "") +
+        (readingOn && goal.mode !== "surah" ? row("read", "📖 آيات ورد القراءة", "آية", goal.ayahDone, goal.ayahTarget) : "") +
         (actOn("q_mem") ? row("mem", "🧠 الحفظ الجديد", "آية", q.mem, q.memTarget) : "") +
         (actOn("q_rev") ? row("rev", "🔁 المراجعة", "آية", q.rev, q.revTarget) : "");
     }
@@ -2731,7 +2846,6 @@ const APP_RELEASE = "2026.12.07.14";
       if(r){
         const key = r.dataset.qreset;
         state.quran[key] = 0;
-        if(key === "read"){ state.quran.surahStatus = ""; state.quran.surahVerses = 0; }
         renderQuran(); updateProgress();
       }
     });
@@ -3048,26 +3162,63 @@ const APP_RELEASE = "2026.12.07.14";
       }
       return {period:inNight ? "night" : inAfternoon ? "afternoon" : "morning", windowLabel, headline, sub, actions:actions.slice(0, 2)};
     }
+    let nowStepContext = "";
+    function setNowStepExpanded(expanded){
+      $("#nowStepDetails").hidden = !expanded;
+      $("#nowStepToggle").setAttribute("aria-expanded", String(expanded));
+    }
+    function renderNowStepAction(button, action){
+      button.hidden = !action;
+      if(!action) return;
+      button.textContent = action.label;
+      button.dataset.nowKind = action.kind;
+      button.dataset.nowId = action.id || "";
+    }
     function renderNowStepCard(now = new Date()){
       const card = $("#nowStepCard");
       if(!card || !state.user) return;
+      const day = todayKey(now);
+      const context = state.userId + "/" + day;
+      if(nowStepContext !== context){
+        nowStepContext = context;
+        setNowStepExpanded(false);
+      }
+      const unread = state.gam?.msgSeen !== day;
+      $("#todayMessageIntro").hidden = !unread;
+      $("#nowStepPanel").hidden = unread;
+      if(unread){
+        renderDailyQuote(progressParts().pct, $("#todayMessageQuote"), $("#todayMessageSource"), null, day);
+        return;
+      }
       const m = nowStepModel(now);
       $("#nowStepWindow").textContent = m.windowLabel;
       $("#nowStepHeadline").textContent = m.headline;
       $("#nowStepSub").textContent = m.sub;
-      const box = $("#nowStepActions");
-      box.innerHTML = m.actions.map((a, i) =>
-        `<button type="button" class="btn ${i === 0 ? "small" : "ghost small"}" data-now-kind="${esc(a.kind)}" data-now-id="${esc(a.id || "")}">${esc(a.label)}</button>`
-      ).join("");
+      renderNowStepAction($("#nowStepPrimary"), m.actions[0]);
+      renderNowStepAction($("#nowStepSecondary"), m.actions[1]);
     }
+    function markTodayMessageRead(){
+      if(!state.user || !state.gam) return;
+      const day = todayKey();
+      if(state.gam.msgSeen !== day){
+        state.gam.msgSeen = day;
+        saveData();
+      }
+      renderNowStepCard();
+    }
+    $("#todayMessageContinue").addEventListener("click", () => {
+      markTodayMessageRead();
+      gamiUpdateBar();
+      $("#nowStepToggle").focus({preventScroll:true});
+    });
+    $("#nowStepToggle").addEventListener("click", () => setNowStepExpanded($("#nowStepDetails").hidden));
     document.addEventListener("click", e => {
       const b = e.target.closest("[data-now-kind]");
       if(!b) return;
       const kind = b.dataset.nowKind, id = b.dataset.nowId;
       if(kind === "ward"){ openWardReader(id, b); return; }
       if(kind === "quran"){
-        if(!dailySurah()){ gotoTab("settings"); $("#dailySurah")?.focus(); }
-        else openQuranReader(true);
+        openQuranReader(true);
         return;
       }
       if(kind === "night"){ openTasbih({kind:"night"}); return; }
@@ -3094,7 +3245,8 @@ const APP_RELEASE = "2026.12.07.14";
         done += fraction;
         if(isFard){ fardTotal++; fardDone += fraction; }
         else { otherTotal++; otherDone += fraction; }
-        if(items && fraction) items.push(label + (target === undefined ? "" : " · " + fmt(value) + " من " + fmt(target) + (unit ? " " + (unit === "ayah" ? "آية" : "صفحة") : "")));
+        if(items && fraction) items.push(label + (metadata?.quranGoals ? " · " + quranGoalText(metadata.quranGoals) :
+          target === undefined ? "" : " · " + fmt(value) + " من " + fmt(target) + (unit ? " " + (unit === "ayah" ? "آية" : "صفحة") : "")));
       }
       if(!ozrActive){
         PRAYERS.forEach(p => {
@@ -3116,8 +3268,13 @@ const APP_RELEASE = "2026.12.07.14";
       if(actOn("night")) add("الذكر الليلي",state.night.today,state.night.target,"night");
       if(!ozrActive && secOn("quran")){
         const q = state.quran;
-        for(const [key,label] of [["read","قراءة القرآن"],["mem","الحفظ"],["rev","المراجعة"]]){
-          if(actOn("q_"+key)) add(label,key === "read" ? quranReadAmount(q) : q[key],q[key+"Target"],"q_"+key,false,key === "mem" || q.unit === "ayah" ? "ayah" : "page");
+        if(actOn("q_read")){
+          const goal = quranReadingProgress(q);
+          if(goal.mode === "ayah" || q.unit === "page") add("قراءة القرآن",goal.ayahDone,q.readTarget,"q_read",false,q.unit === "ayah" ? "ayah" : "page");
+          else add("قراءة القرآن",goal.fraction,1,"q_read",false,undefined,{quranGoals:goal});
+        }
+        for(const [key,label] of [["mem","الحفظ"],["rev","المراجعة"]]){
+          if(actOn("q_"+key)) add(label,q[key],q[key+"Target"],"q_"+key,false,key === "mem" || q.unit === "ayah" ? "ayah" : "page");
         }
       }
       state.custom.filter(d => d.period === "daily").forEach(d => {
@@ -3234,6 +3391,12 @@ const APP_RELEASE = "2026.12.07.14";
       }
       const saved = entries && entries.find(entry => entry && (entry.key === work.key || entry.label === work.label || (work.wardKey === "quran" && (entry.key === "quran" || entry.label === "قراءة القرآن"))));
       const historyStatus = work.wardKey ? wardDayStatus(day, work.wardKey) : "";
+      if(saved?.quranGoals){
+        const fraction = Math.max(0,Math.min(1,saved.value / saved.target));
+        return {status:historyStatus || (fraction >= 1 ? "done" : fraction > 0 ? "partial" : "missed"),
+          fraction:saved.readingCorrection && historyStatus === "partial" && fraction === 0 ? null : fraction,
+          goals:saved.readingCorrection ? null : saved.quranGoals};
+      }
       const unit = saved?.unit || (saved?.key === "q_mem" ? "ayah" : ["q_read","q_rev","quran"].includes(saved?.key) ? "page" : "");
       if(historyStatus === "done") return saved && saved.counted ? {status:"done",fraction:1,value:Number(saved.value)||0,target:Number(saved.target)||1,counted:true,unit} : {status:"done",fraction:1,value:1,target:1};
       if(historyStatus === "partial") return {status:"partial",fraction:saved && saved.counted ? Math.max(.01,Math.min(.99,(Number(saved.value)||0)/(Number(saved.target)||1))) : null,value:saved?.value,target:saved?.target,counted:!!saved?.counted,unit};
@@ -3253,7 +3416,7 @@ const APP_RELEASE = "2026.12.07.14";
       const date = dkParse(day).toLocaleDateString("ar-EG",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
       let value = "—", bar = "";
       if(result){
-        value = result.counted ? `${fmt(result.value)} من ${fmt(result.target)}${result.unit ? " " + (result.unit === "ayah" ? "آية" : "صفحة") : ""}` : (status === "done" ? "تم تسجيله" : status === "missed" ? "ما اتسجلش" : "قراءة جزئية");
+        value = result.goals ? quranGoalText(result.goals) : result.counted ? `${fmt(result.value)} من ${fmt(result.target)}${result.unit ? " " + (result.unit === "ayah" ? "آية" : "صفحة") : ""}` : (status === "done" ? "تم تسجيله" : status === "missed" ? "ما اتسجلش" : "قراءة جزئية");
         if(result.fraction != null) bar = `<div class="progress" aria-label="${fmt(Math.round(result.fraction*100))}٪"><i style="width:${Math.round(result.fraction*100)}%"></i></div>`;
       }
       const components=result?.components ? `<details><summary>تفاصيل الصلاة</summary><ul>${result.components.map(item=>`<li>${esc(item.label)} · ${REPORT_STATUS_LABELS[item.status]}</li>`).join("")}</ul></details>` : "";
@@ -3394,7 +3557,7 @@ const APP_RELEASE = "2026.12.07.14";
         ["الورد الصباحي والمسائي", average(["morning","evening"].filter(wardEnabled).map(k => state.wird[k] ? 1 : 0))],
         ["الأذكار العددية", average(state.counters.filter(c => actOn("c_" + c.id)).map(c => c.count / c.target))],
         ["الذكر الليلي", actOn("night") ? average([state.night.today / state.night.target]) : null],
-        ["القرآن", average(activeQuran.map(k => (k === "read" ? quranReadAmount(q) : q[k]) / Math.max(1, Number(q[k + "Target"]) || 1)))]
+        ["القرآن", average(activeQuran.map(k => k === "read" ? quranReadingProgress(q).fraction : q[k] / Math.max(1, Number(q[k + "Target"]) || 1)))]
       ].filter(([,value]) => value !== null);
       $("#reportBars").innerHTML =
         `<p class="hint">فترة العرض: ${per.name}${per.span > 1 ? " — آخر " + fmt(per.span) + " يوم (من " + fromTxt + ")" : ""}. هذه نسب إنجازك الشخصي فقط، المسجلة في التطبيق.</p>` +
@@ -3929,8 +4092,8 @@ const APP_RELEASE = "2026.12.07.14";
       renderBackupStatus();
       try{ renderPrayerTimeSettings(); }catch(e){}
       $("#wardFocusChoice").value = state.wardPrefs.focus;
-      $("#dailySurah").value = dailySurah();
-      try{ renderDailySurahsUI(); }catch(e){}
+      $("#dailySurah").value = "0";
+      renderQuranWardSettings();
       renderImageSettings();
       try{ renderItemSwitches(); }catch(e){}
       if($("#adhkarMorningEdit")) $("#adhkarMorningEdit").value = state.formulas?.adhkarMorning || DEFAULT_ADHKAR_MORNING;
@@ -4455,6 +4618,7 @@ const APP_RELEASE = "2026.12.07.14";
       if($("#pointsReview").open) renderPointsReview();
       if(pEl) pEl.textContent = fmt(pct) + "%";
       if(bEl) bEl.style.width = pct + "%";
+      $("#gtbTrack")?.setAttribute("aria-valuenow", String(pct));
       try{
         const li = levelInfo(state.points);
         const lv = $("#gtbLevel");
@@ -4588,7 +4752,7 @@ const APP_RELEASE = "2026.12.07.14";
         renderMotivationCard();
         const c = document.querySelector(".quote-card");
         if(c){ body.appendChild(c); c.classList.remove("hidden"); gamiSheetHideHead(c, true); }
-        if(state.gam){ state.gam.msgSeen = todayKey(); saveDataSoon(); }
+        markTodayMessageRead();
       } else if(kind === "quests"){
         const c = $("#gamiQuestsCard");
         if(c){ body.appendChild(c); c.classList.remove("hidden"); gamiSheetHideHead(c, true); }
@@ -4795,7 +4959,8 @@ const APP_RELEASE = "2026.12.07.14";
       const c = Number(n.nameCounts[cur]) || 0;
       const bar = Math.min(100, c / NAME_TARGET * 100);
       const stage = nightStageInfo(n);
-      return '<div class="hint" style="margin:.35rem 0 0;font-size:.75rem">🌙 ' + stage.label + ' — ' + fmt(c) + ' من ' + fmt(NAME_TARGET) + ' لاسم «' + cur + '»</div>' +
+      return '<div class="hint night-name-progress"><span class="night-name-position">الاسم ' + fmt(n.nameIdx + 1) + ' من ١٣</span>' +
+        '<span class="night-name-stage">🌙 ' + stage.label + ' — ' + fmt(c) + ' من ' + fmt(NAME_TARGET) + ' لاسم «' + cur + '»</span></div>' +
         '<div class="progress" style="margin-top:.3rem"><i style="width:' + bar + '%"></i></div>';
     }
     function checkNightMilestones(silent){
@@ -5059,12 +5224,18 @@ const APP_RELEASE = "2026.12.07.14";
       return {idx, cur, next, stars, starText, pct, remaining: next ? Math.max(0, next.min - p) : Math.max(0, nextStarAt - p)};
     }
     function gamBand(pct){ return pct >= 100 ? "done" : pct >= 70 ? "close" : pct >= 30 ? "mid" : "start"; }
-    function quoteOfDay(pct){
+    function quoteOfDay(pct, day = todayKey()){
       const band = gamBand(Number(pct) || 0);
       const pool = QUOTES.filter(x => x.b === band);
       const list = pool.length ? pool : QUOTES;
-      const n = Number(todayKey().replace(/-/g, "")) || 1;
+      const n = Number(day.replace(/-/g, "")) || 1;
       return list[n % list.length];
+    }
+    function renderDailyQuote(pct, text, source, comment, day){
+      const quote = quoteOfDay(pct, day);
+      if(text) text.textContent = quote.k === "quran" ? "﴿" + quote.t + "﴾" : (quote.k === "hadith" ? "«" + quote.t + "»" : quote.t);
+      if(source) source.textContent = quote.k === "hikma" ? "حكمة" : quote.s;
+      if(comment) comment.textContent = quote.c || "";
     }
     function gamDayCounted(key, map, pctToday){
       const g = state.gam || {};
@@ -5248,11 +5419,7 @@ const APP_RELEASE = "2026.12.07.14";
             (pct >= 100 ? " — يوم كامل، تقبّل الله." : (pct >= 50 ? " — اليوم محسوب في السلسلة." : " — عند ٥٠٪ يتحسب اليوم في السلسلة."));
         }
         renderMotivationCard();
-        const qd = quoteOfDay(pct);
-        const qt = $("#gamiQuoteText"), qs = $("#gamiQuoteSrc"), qc = $("#gamiQuoteComment");
-        if(qt) qt.textContent = qd.k === "quran" ? "﴿" + qd.t + "﴾" : (qd.k === "hadith" ? "«" + qd.t + "»" : qd.t);
-        if(qs) qs.textContent = qd.k === "hikma" ? "حكمة" : qd.s;
-        if(qc) qc.textContent = qd.c || "";
+        renderDailyQuote(pct, $("#gamiQuoteText"), $("#gamiQuoteSrc"), $("#gamiQuoteComment"));
         renderQuests();
         renderWeeklySummary();
         gamiUpdateBar();
