@@ -36,6 +36,8 @@
       html[data-theme="haram"]{--bg:#fafaf8;--surface:#ffffff;--surface2:#f0efe9;--green:#1c4d3e;--green2:#256652;--gold:#c5a028;--gold-soft:#f7eed0;--line:#e2dfd5}
       html[data-theme="layl"]{--bg:#0f1722;--surface:#172233;--surface2:#1f2d42;--ink:#eef2f7;--muted:#9fb0c7;--green:#c9a227;--green2:#dfb93b;--gold:#e6c24a;--gold-soft:#2b3648;--line:#2d3d54;color-scheme:dark}
       html[data-theme="rawdah"]{--bg:#edf4ef;--surface:#f8fcf9;--surface2:#dce9e0;--green:#0a422b;--green2:#115e3e;--gold:#b69121;--gold-soft:#e8e3c5;--line:#c3d6c8}
+      html[data-theme="ramadan"]{--bg:#0d1324;--surface:#151e36;--surface2:#1e2947;--ink:#f3ecd8;--muted:#a7b2cc;--green:#278c66;--green2:#31a87b;--gold:#e4be52;--gold-soft:#302b1b;--line:#2d3a5c;--shadow:0 4px 16px rgba(0,0,0,.45);color-scheme:dark}
+      .ramadan-banner{background:linear-gradient(115deg,#182342,#24335c);border:1px solid var(--gold);color:#f9e7aa;border-radius:14px;padding:.55rem .8rem;margin-bottom:.75rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-weight:800}
       html{scroll-behavior:smooth;height:auto}
       body{margin:0;font-family:"Segoe UI",Tahoma,Arial,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.55;min-height:100dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
       h1,h2,h3,.amiri{font-family:Georgia,"Times New Roman",serif}
@@ -557,6 +559,10 @@
             <button type="button" class="btn ghost small" id="ozrContinuePromptBtn">لا، لا يزال مستمرًا</button>
           </div>
         </div>
+        <div class="ramadan-banner hidden" id="ramadanBanner">
+          <span id="ramadanBannerText">🌙 رمضان مبارك</span>
+          <span class="hint" style="color:#e4be52;font-size:.78rem" id="ramadanBannerSub"></span>
+        </div>
         <div class="card now-step-card" id="nowStepCard" aria-labelledby="nowStepTitle">
           <div class="rowflex" style="justify-content:space-between;align-items:baseline">
             <b id="nowStepTitle">🧭 خطوتك الآن</b>
@@ -659,6 +665,10 @@
           <div class="deed" id="nightDhikrCard"></div>
         </div>
 
+        <div class="card hidden" id="ramadanCard">
+          <h2>🌙 عبادات رمضان</h2>
+          <div id="ramadanDeeds"></div>
+        </div>
         <div class="card" id="quranCard">
           <h2>📖 القرآن الكريم</h2>
           <div class="ozr-note hidden" id="quranOzrNote">القرآن متوقف مؤقتًا خلال فترة الراحة، وعدّاد الختمات محفوظ كما هو ويعود تلقائيًا عند الإنهاء.</div>
@@ -738,7 +748,10 @@
       <!-- ===== Reports: personal summary, trends, then work detail and comparison ===== -->
       <section class="page" id="page-reports">
         <div class="card">
-          <h2>📊 تقارير أدائي</h2>
+          <div class="rowflex" style="justify-content:space-between;align-items:center">
+            <h2 style="margin:0">📊 تقارير أدائي</h2>
+            <button type="button" class="btn gold small" id="openAchievementsBtn">🏆 إنجازاتي والشارات</button>
+          </div>
           <div class="rowflex">
             <label for="reportPeriod">الفترة:</label>
             <select id="reportPeriod" style="width:auto">
@@ -995,6 +1008,7 @@
             <label for="themeSelect">مظهر التطبيق (يُفتح تلقائيًا مع التقدم)</label>
             <select id="themeSelect"></select>
           </div>
+          <div class="switch-row"><label><input type="checkbox" id="ramadanPreview" /> معاينة وضع رمضان والثيم الرمضاني</label></div>
 
           <p class="hint" id="gamiGraceLine" style="margin-top:.5rem"></p>
           <hr style="border:0;border-top:1px dashed var(--line);margin:.85rem 0" />
@@ -1082,6 +1096,16 @@
           <h2>إعدادات الصور</h2>
           <p class="hint">اختر صورة من المكتبة الجاهزة داخل التطبيق، أو ارفع صورة من جهازك. لو متصفح واتساب الداخلي لم يفتح اختيار الملفات، افتح الصفحة في متصفح خارجي من قائمة ⋮.</p>
           <div id="imageSettings"></div>
+        </div>
+        <div class="card">
+          <h2>🌅 صيغ أذكار الصباح والمساء</h2>
+          <p class="hint">يمكنك تعديل صيغ أذكار الصباح والمساء بما يناسبك، وتُحفظ على جهازك.</p>
+          <div class="field"><label for="adhkarMorningEdit">أذكار الصباح</label><textarea id="adhkarMorningEdit" rows="4"></textarea></div>
+          <div class="field"><label for="adhkarEveningEdit">أذكار المساء</label><textarea id="adhkarEveningEdit" rows="4"></textarea></div>
+          <div class="rowflex">
+            <button type="button" class="btn small" id="adhkarSaveBtn">حفظ الصيغ</button>
+            <button type="button" class="btn ghost small" id="adhkarResetBtn">استرجاع الافتراضي</button>
+          </div>
         </div>
       </section>
     </div>

@@ -1,6 +1,6 @@
-// App release 2026.12.07.06 (Multi-surah Quran, independent Adhkar with Sheikh images, Night Dhikr heart hint).
+// App release 2026.12.07.07 (Adhkar formulas in Settings, Achievements sheet, Ramadan mode & theme).
 const CACHE_PREFIX = "alwird-v";
-const CACHE = CACHE_PREFIX + "37";
+const CACHE = CACHE_PREFIX + "38";
 const HOME = new URL("index.html", self.registration.scope).href;
 const CORE_ASSETS = ["manifest.webmanifest", "app.js", "wird-texts.json", "fonts/Amiri-Regular.ttf", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 const BACKGROUND_ASSETS = [

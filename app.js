@@ -137,6 +137,7 @@
       agenda:[{title:"مراجعة ورد الأسبوع", date:"", time:"20:00", note:""}],
       prayers:{}, nawafil:{}, wird:{morning:false, evening:false, fawatihMorning:false, fawatihEvening:false},
       adhkar:{morning:false, evening:false},
+      ramadan:{tarawih:false, tahajjud:false},
       counters:[
         {id:"istighfar", name:"الاستغفار", formula:"أستغفر الله", window:"من العصر إلى المغرب", min:100, target:100, count:0, time:"16:00"},
         {id:"salat", name:"الصلاة على النبي ﷺ", formula:"اللهم صلِّ على سيدنا محمد", window:"من الصبح إلى العصر", min:100, target:100, count:0, time:"10:00"}
@@ -538,6 +539,7 @@
       NAWAFIL.forEach(([id]) => state.nawafil[id] = false);
       state.wird = {morning:false, evening:false, fawatihMorning:false, fawatihEvening:false};
       state.adhkar = {morning:false, evening:false};
+      state.ramadan = {tarawih:false, tahajjud:false};
       state.counters.forEach(c => c.count = 0);
       state.night.today = 0;
       state.quran.surahStatus = "";
@@ -2034,7 +2036,7 @@
       const isM = key === "morning";
       $("#adhkarModalTitle").textContent = isM ? "أذكار الصباح" : "أذكار المساء";
       $("#adhkarImgView").src = isM ? (state.images.adhkarMorning || "images/sheikh-mosque.jpg") : (state.images.adhkarEvening || "images/sheikh-blue.jpg");
-      const txt = isM ? DEFAULT_ADHKAR_MORNING : DEFAULT_ADHKAR_EVENING;
+      const txt = isM ? (state.formulas?.adhkarMorning || DEFAULT_ADHKAR_MORNING) : (state.formulas?.adhkarEvening || DEFAULT_ADHKAR_EVENING);
       $("#adhkarTextView").innerHTML = formulaHTML(txt);
       $("#adhkarModal").showModal();
       $("#adhkarTextView").scrollTop = 0;
@@ -3776,6 +3778,8 @@
       try{ renderDailySurahsUI(); }catch(e){}
       renderImageSettings();
       try{ renderItemSwitches(); }catch(e){}
+      if($("#adhkarMorningEdit")) $("#adhkarMorningEdit").value = state.formulas?.adhkarMorning || DEFAULT_ADHKAR_MORNING;
+      if($("#adhkarEveningEdit")) $("#adhkarEveningEdit").value = state.formulas?.adhkarEvening || DEFAULT_ADHKAR_EVENING;
     }
 
     /* ---------- تثبيت التطبيق على الشاشة الرئيسية ---------- */
@@ -4080,6 +4084,11 @@
     ];
     function applyTheme(){
       const g = state.gam || {};
+      const ram = typeof getRamadanInfo === "function" ? getRamadanInfo() : {isRamadan:false};
+      if(ram.isRamadan || g.ramadanPreview){
+        document.documentElement.setAttribute("data-theme", "ramadan");
+        return;
+      }
       const id = g.theme || "emerald";
       const ok = THEMES.some(t => t.id === id && t.req(g));
       const active = ok ? id : "emerald";
@@ -4117,7 +4126,8 @@
       {id:"g2-khatmas-5", emoji:"📖", name:"خمس ختمات قرآن", desc:"إتمام ٥ ختمات قرآن"},
       {id:"g2-himma-3", emoji:"⚡", name:"همّة", desc:"٣× هدف اليوم في الصلاة على النبي أو الاستغفار"},
       {id:"g2-himma-10", emoji:"🔥", name:"عزيمة", desc:"١٠× هدف اليوم في الصلاة على النبي أو الاستغفار"},
-      {id:"g2-himma-30", emoji:"🏔️", name:"جَلَد", desc:"٣٠× هدف اليوم في الصلاة على النبي أو الاستغفار"}
+      {id:"g2-himma-30", emoji:"🏔️", name:"جَلَد", desc:"٣٠× هدف اليوم في الصلاة على النبي أو الاستغفار"},
+      {id:"g2-ramadan", emoji:"🌙", name:"مُحيي ليالي رمضان", desc:"إحياء ليالي شهر رمضان بالتراويح أو التهجد"}
     ];
     /* الرسائل: قرآن بنص مصحف موثّق، وأحاديث من الصحيحين والترمذي بمصدرها،
        وحِكَم عامة من غير نسبة لحد. الرسالة بتتغير كل يوم وبتتغير مع نسبة إنجازك. */
@@ -4230,7 +4240,7 @@
     }
     /* ---------- شريط اليوم + الشيتات: مهمات / رسالة / زيادة ---------- */
     let gamiSheetKind = null, gamiSheetReturnFocus = null;
-    const GAMI_SHEET_TITLES = {msg:"📜 رسالة اليوم", quests:"🎯 مهمات اليوم", extra:"➕ زيادة", level:"🏆 مستواك ونقاطك", streak:"🔥 السلسلة وحالات اليوم"};
+    const GAMI_SHEET_TITLES = {msg:"📜 رسالة اليوم", quests:"🎯 مهمات اليوم", extra:"➕ زيادة", level:"🏆 مستواك ونقاطك", streak:"🔥 السلسلة وحالات اليوم", achievements:"🏆 إنجازاتي والشارات"};
     function gamiVisibleQuests(){
       const g = state.gam || {};
       const ids = (g.quests && g.quests.ids) || [];
@@ -4465,7 +4475,8 @@
       const stash = $("#gamiStash");
       ["#gamiTopCard", ".quote-card", "#gamiQuestsCard"].forEach(sel => { const el = document.querySelector(sel); if(el && stash) stash.appendChild(el); });
       const on = (id, fn) => { const el = $("#" + id); if(el) el.addEventListener("click", fn); };
-      on("gtbLevel", () => gamiOpenSheet("level"));
+      on("gtbLevel", () => gamiOpenSheet("achievements"));
+      on("openAchievementsBtn", () => gamiOpenSheet("achievements"));
       on("gtbStreak", () => gamiOpenSheet("streak"));
       on("btnMsg", () => gamiOpenSheet("msg"));
       on("btnQuests", () => gamiOpenSheet("quests"));
@@ -4696,6 +4707,30 @@
         g.theme = thm.value || "emerald";
         applyTheme();
         saveDataSoon();
+      });
+      const rPrev = $("#ramadanPreview");
+      if(rPrev) rPrev.addEventListener("change", () => {
+        const g = state.gam || (state.gam = gamDefaults());
+        g.ramadanPreview = !!rPrev.checked;
+        applyTheme();
+        renderRamadan();
+        saveDataSoon();
+      });
+      $("#adhkarSaveBtn")?.addEventListener("click", () => {
+        state.formulas = state.formulas || {};
+        state.formulas.adhkarMorning = ($("#adhkarMorningEdit")?.value || "").trim();
+        state.formulas.adhkarEvening = ($("#adhkarEveningEdit")?.value || "").trim();
+        saveData();
+        toast("تم حفظ صيغ أذكار الصباح والمساء ✓");
+      });
+      $("#adhkarResetBtn")?.addEventListener("click", () => {
+        state.formulas = state.formulas || {};
+        delete state.formulas.adhkarMorning;
+        delete state.formulas.adhkarEvening;
+        if($("#adhkarMorningEdit")) $("#adhkarMorningEdit").value = DEFAULT_ADHKAR_MORNING;
+        if($("#adhkarEveningEdit")) $("#adhkarEveningEdit").value = DEFAULT_ADHKAR_EVENING;
+        saveData();
+        toast("تم استرجاع الصيغ الافتراضية");
       });
       const ozrToggle = $("#ozrToggleBtn");
       if(ozrToggle) ozrToggle.addEventListener("click", () => {
@@ -4939,7 +4974,8 @@
         "g2-khatmas-5": totalKhatmas >= 5,
         "g2-himma-3": himmaMax >= 3,
         "g2-himma-10": himmaMax >= 10,
-        "g2-himma-30": himmaMax >= 30
+        "g2-himma-30": himmaMax >= 30,
+        "g2-ramadan": !!(state.ramadan && (state.ramadan.tarawih || state.ramadan.tahajjud))
       };
       const got = [];
       BADGES.forEach(b => {
@@ -5093,6 +5129,9 @@
         const hap = $("#gamiHaptics");
         if(hap) hap.checked = g.haptics !== false;
         try{ applyTheme(); renderThemeSelect(); }catch(e){}
+        const rPrev = $("#ramadanPreview");
+        if(rPrev) rPrev.checked = !!g.ramadanPreview;
+        try{ renderRamadan(); }catch(e){}
         const pz = $("#gamiPause");
         if(pz) pz.checked = !!g.paused;
         const fx = $("#gamiFx");
@@ -5211,6 +5250,45 @@
       if(tab === "agenda" && !lazyTabs.agenda){ lazyTabs.agenda = true; try{ renderAgenda(); }catch(e){} }
       if(tab === "reports"){ try{ renderReports(); renderWardYesterday(); }catch(e){} }
     }
+    function getRamadanInfo(date = new Date()){
+      if(state.gam?.ramadanPreview) return {isRamadan:true, day:12, isLastTen:false, preview:true};
+      const adj = Number(state.prayerPrefs?.hijriAdjust) || 0;
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + adj);
+      try{
+        const parts = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {month:"numeric", day:"numeric"}).formatToParts(d);
+        const month = parseInt(parts.find(p => p.type === "month")?.value, 10) || 0;
+        const day = parseInt(parts.find(p => p.type === "day")?.value, 10) || 0;
+        return {isRamadan: month === 9, day, isLastTen: month === 9 && day >= 21, preview:false};
+      }catch(e){ return {isRamadan:false, day:0, isLastTen:false, preview:false}; }
+    }
+    function renderRamadan(){
+      const info = getRamadanInfo();
+      const banner = $("#ramadanBanner"), card = $("#ramadanCard");
+      if(banner) banner.classList.toggle("hidden", !info.isRamadan);
+      if(card) card.classList.toggle("hidden", !info.isRamadan);
+      if(!info.isRamadan) return;
+      if($("#ramadanBannerText")) $("#ramadanBannerText").textContent = "🌙 رمضان مبارك · اليوم " + fmt(info.day) + " من ٣٠";
+      if($("#ramadanBannerSub")) $("#ramadanBannerSub").textContent = info.isLastTen ? "العشر الأواخر" : (info.preview ? "معاينة" : "");
+      const r = state.ramadan || (state.ramadan = {tarawih:false, tahajjud:false});
+      const items = [["tarawih", "صلاة التراويح", "بعد صلاة العشاء"]];
+      if(info.isLastTen || info.preview) items.push(["tahajjud", "صلاة التهجد (العشر الأواخر)", "قيام الثلث الأخير من الليل"]);
+      if($("#ramadanDeeds")) $("#ramadanDeeds").innerHTML = items.map(([k, title, sub]) => `
+        <div class="deed"><div class="deed-line">
+          <div style="flex:1 1 auto;min-width:0"><span class="dname">${title}</span><span class="dmeta">${sub}</span></div>
+          <button class="donebtn ${r[k] ? "done" : ""}" data-ramadan-done="${k}" aria-pressed="${!!r[k]}">${r[k] ? "تم ✓" : "تم"}</button>
+        </div></div>`).join("");
+    }
+    document.addEventListener("click", e => {
+      const rd = e.target.closest("[data-ramadan-done]");
+      if(rd){
+        const k = rd.dataset.ramadanDone;
+        state.ramadan = state.ramadan || {tarawih:false, tahajjud:false};
+        state.ramadan[k] = !state.ramadan[k];
+        renderRamadan();
+        try{ evalBadges(false); }catch(err){}
+        saveData();
+      }
+    });
     function renderAll(){
       lazyTabs = {};
       $("#uiPoints").textContent = fmt(state.points);
