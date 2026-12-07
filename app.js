@@ -2119,9 +2119,10 @@
       const stage = nightStageInfo(n);
       if(actOff("night")){ $("#nightDhikrCard").innerHTML = ""; $("#nightDhikrCard").classList.add("hidden"); return; }
       $("#nightDhikrCard").classList.remove("hidden");
+      const cyclesTxt = (Number(n.cycles) || 0) > 0 ? ` · ${fmt(n.cycles)} دورات مكتملة` : "";
       $("#nightDhikrCard").innerHTML = `
         <div class="deed-main">
-          <div class="who"><span class="dname">🌙 الذكر الليلي</span><span class="dmeta">مغرب→فجر · ${stage.label} · دورة ${fmt(totalCycle)}/${fmt(NAME_TARGET * 13)}</span></div>
+          <div class="who"><span class="dname">🌙 الذكر الليلي</span><span class="dmeta">مغرب→فجر · ${stage.label}${cyclesTxt} · دورة ${fmt(totalCycle)}/${fmt(NAME_TARGET * 13)}</span></div>
           <span style="display:flex;flex-direction:column;align-items:flex-start"><span class="amiri" style="font-weight:700;color:var(--green);font-size:1.05rem">${cur}</span><span class="nmeaning">${NIGHT_MEANINGS[cur] || ""}</span></span>
           <span class="countnum">${fmt(n.today)}/${fmt(n.target)}</span>
         </div>
@@ -4817,10 +4818,12 @@
       const hideOzr = !!(g.ozr && g.ozr.hideCalendar);
       if(ozr){
         if(hideOzr){
-          if(pct >= 100) return {status:"complete", badgeLabel:"كامل"};
+          if(pct >= 100) return {status:"complete", badgeLabel:"الذكر كامل"};
           if(pct >= 50) return {status:"saved", badgeLabel:"محفوظ"};
           return {status:"hidden", badgeLabel:""};
         }
+        if(pct >= 100) return {status:"ozr", badgeLabel:"عذر · الذكر كامل"};
+        if(pct > 0) return {status:"ozr", badgeLabel:"عذر · ذكر ناقص"};
         return {status:"ozr", badgeLabel:"عذر"};
       }
       if(pct >= 100) return {status:"complete", badgeLabel:"كامل"};
