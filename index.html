@@ -149,6 +149,13 @@
       .day-badge[data-state="ozr"]{background:rgba(193,154,43,.15);border-color:var(--gold);color:var(--muted)}
       @media (prefers-color-scheme: dark){.day-badge[data-state="complete"]{color:#94d4b9}.day-badge[data-state="saved"]{color:var(--gold)}}
       .ozr-note{padding:.55rem .7rem;border:1px dashed var(--line);border-radius:12px;background:var(--surface2);font-size:.86rem;color:var(--muted);margin:.35rem 0}
+      .hm-scroll{overflow-x:auto;padding-bottom:.35rem;-webkit-overflow-scrolling:touch}
+      .hm-grid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,11px);gap:3px;width:max-content}
+      .hm-cell{width:11px;height:11px;border-radius:2px;background:var(--surface2);border:1px solid var(--line)}
+      .hm-cell[data-lv="1"]{background:rgba(193,154,43,.35)}
+      .hm-cell[data-lv="2"]{background:rgba(14,106,78,.55)}
+      .hm-cell[data-lv="3"]{background:var(--green)}
+      .hm-cell[data-lv="4"]{background:var(--gold)}
       @media (max-width:380px){
         .gami-topbar{gap:.3rem;padding:.34rem .42rem}
         .gami-topbar .gtb-chip{font-size:.72rem;padding:.16rem .38rem}
@@ -640,6 +647,11 @@
           <div class="deed" id="wirdMorning"></div>
           <div class="deed" id="wirdEvening"></div>
         </div>
+        <div class="card" id="adhkarCard">
+          <h2>🌅 أذكار الصباح والمساء</h2>
+          <div class="deed" id="adhkarMorning"></div>
+          <div class="deed" id="adhkarEvening"></div>
+        </div>
 
         <div class="card">
           <h2>📿 الأذكار العددية</h2>
@@ -741,6 +753,10 @@
           <div id="trendChart"></div>
         </div>
         <div class="card">
+          <h2>🗓️ التقويم الحراري للسنة</h2>
+          <div id="yearHeatmap"></div>
+        </div>
+        <div class="card">
           <h2>🧭 ملخص الأسبوع</h2>
           <div id="gamiWeek"></div>
           <details class="ward-yesterday">
@@ -805,16 +821,22 @@
           <div class="rowflex" style="justify-content:space-between"><h2>📖 عن الورد الخليلي</h2><button class="btn ghost small" id="aboutBack" type="button">رجوع للإعدادات</button></div>
           <img class='about-section-image' src='images/sheikh-mosque.jpg' alt='فضيلة الشيخ صالح أبو خليل في المسجد' loading='lazy' decoding='async' />
           <h3>يعني إيه ورد؟</h3>
-          <p>الورد هو ما يداوم عليه المسلم من ذكرٍ وطاعة. والتطبيق بيساعدك تتابع أورادك وأعمالك اليومية وتسجلها، مع الاحتفاظ بالتسجيلات على جهازك.</p>
+          <p>الورد هو ما يداوم عليه المسلم من ذكرٍ وطاعة، وقليله الدائم أحبُّ إلى الله من كثيره المنقطع. التطبيق يساعدك على متابعة أورادك وأعمالك اليومية وتسجيلها، مع بقاء كل بياناتك على جهازك الخاص.</p>
+        </div>
+        <div class="card about-copy">
           <img class='about-section-image' src='images/about-hadra.jpg' alt='حلقة الحضرة والذكر' loading='lazy' decoding='async' />
           <h3>عن الطريقة الخليلية</h3>
-          <p>الطريقة الخليلية هي إحدى الطرق الصوفية التي نشأت في محافظة الشرقية بمصر. تعتمد الطريقة على أذكار وأوراد يومية موزعة على أوقات الصلاة، تشمل الصلاة على النبي ﷺ، والاستغفار، والتهليل («لا إله إلا الله»)، إضافة إلى مجالس الذكر والإنشاد.</p>
+          <p>الطريقة الخليلية طريقة صوفية سنية نشأت في محافظة الشرقية بمصر، تقوم على التمسك بالكتاب والسنة ولزوم الجماعة، والمحافظة على أذكار وأوراد يومية موزعة على أوقات الصلاة، تشمل الاستغفار، والصلاة على النبي ﷺ، والتهليل («لا إله إلا الله»)، ومجالس الذكر والإنشاد.</p>
+        </div>
+        <div class="card about-copy">
           <img class='about-section-image' src='images/sheikh-portrait.jpg' alt='العارف بالله سيدي الشيخ صالح أحمد الشافعي أبو خليل' loading='lazy' decoding='async' />
           <h3>العارف بالله سيدي الشيخ صالح أحمد الشافعي أبو خليل</h3>
-          <p>هو الإمام الجليل، العالم الأزهري، وارث البيت الخليلي المحمدي، صاحب العلم الغزير، ممن شهد لهم أكابر العلماء بالعلم والولاية. ينتهي نسبه إلى الإمام الحسين، ويسعى العلماء الأكابر إلى زيارته والاجتماع به. هدى الله على يديه ملايين القلوب، وشهدت الطريقة الخليلية في عهده أكبر الفتوح، فدخل في طريقه الملايين في مصر والعالم العربي والإسلامي.</p>
-          <p>أخذ رضي الله عنه العهد على مريديه بالطاعة ولزوم الجماعة واتباع الشريعة السمحة، وأمرهم بالذكر والصلاة على النبي ﷺ قدر طاقتهم، وبخدمة الفقراء والمساكين قدر طاقتهم كذلك، وتجنب المعاصي واتباع المأمورات والبعد عن المنهيات.</p>
+          <p>هو الإمام الجليل، العالم الأزهري، وارث البيت الخليلي المحمدي، صاحب العلم الغزير، ممن شهد لهم أكابر العلماء بالعلم والولاية. ينتهي نسبه إلى الإمام الحسين، ويسعى العلماء الأكابر إلى زيارته والاجتماع به. هدى الله على يديه ملايين القلوب، وشهدت الطريقة الخليلية في عهده أكبر الفتوح.</p>
+          <p>أخذ رضي الله عنه العهد على مريديه بالطاعة ولزوم الجماعة واتباع الشريعة السمحة، وأمرهم بالذكر والصلاة على النبي ﷺ قدر طاقتهم، وبخدمة الفقراء والمساكين، وتجنب المعاصي والبعد عن المنهيات.</p>
           <h3>من مؤلفاته</h3>
           <ul><li>إشراقات في طريق الله</li><li>الصدق مع الله</li><li>كشف الغطاء عن أهل البلاء</li></ul>
+        </div>
+        <div class="card about-copy">
           <h3>دليل المتابعة في التطبيق</h3>
           <ul>
             <li><b>حدّ اليوم (الفجر ← الفجر):</b> يبدأ يومك من أذان الفجر وينتهي عند فجر اليوم التالي حسب مدينتك المختارة في الإعدادات (مع رجوع تلقائي للساعة ٤:٠٠ صباحًا عند تعذّر الحساب أو في خطوط العرض العالية، وإمكانية اختيار ساعة ثابتة).</li>
@@ -1023,8 +1045,12 @@
           <h2>إعدادات التنبيهات</h2>
           <div class="switch-row"><label><input type="checkbox" id="notifReminders" /> تذكيرات الأعمال في مواعيدها (اختياري)</label></div>
           <p class="hint" style="margin:.2rem 0 .7rem">اختيارية ومقفولة افتراضيًا. بتذكّرك بالأذكار والأعمال المضافة اللي لها وقت، ومواعيد الأجندة اللي لها تاريخ ووقت. لازم التطبيق يفضل مفتوح، والمتصفح ممكن يأخّر التذكير في الخلفية. مواقيت الصلاة مش محسوبة هنا.</p>
-          <div class="field"><label for="dailySurah">سورة ورد القرآن اليومي</label>
-            <select id="dailySurah"></select>
+          <div class="field"><label for="dailySurah">سور ورد القرآن اليومي (يمكنك اختيار أكثر من سورة)</label>
+            <div class="rowflex">
+              <select id="dailySurah" style="flex:1 1 auto"></select>
+              <button type="button" class="btn ghost small" id="addDailySurahBtn">＋ إضافة سورة</button>
+            </div>
+            <div class="user-chips" id="dailySurahsList" style="margin-top:.4rem"></div>
           </div>
           <div class="field"><label for="wardFocusChoice">ورد أركّز عليه</label>
             <select id="wardFocusChoice"><option value="none">من غير تركيز</option><option value="morning">الصباحي</option><option value="evening">المسائي</option></select>
@@ -1101,6 +1127,19 @@
         <div class="formula" id="fawatihTextView" style="max-height:54dvh" tabindex="0"></div>
       </div>
     </dialog>
+    <dialog id="adhkarModal" aria-labelledby="adhkarModalTitle">
+      <div class="modal-box">
+        <div class="rowflex" style="justify-content:space-between">
+          <h3 id="adhkarModalTitle" style="margin:0">أذكار الصباح</h3>
+          <button class="iconbtn" id="adhkarClose" aria-label="إغلاق">✕</button>
+        </div>
+        <img id="adhkarImgView" src="data:," alt="صورة فضيلة الشيخ صالح أبو خليل" />
+        <div class="formula" id="adhkarTextView" style="max-height:48dvh" tabindex="0"></div>
+        <div class="rowflex" style="margin-top:.6rem;justify-content:flex-end">
+          <button type="button" class="btn small" id="adhkarDoneBtn">أتممت الأذكار ✓</button>
+        </div>
+      </div>
+    </dialog>
     <dialog id="calculationGuideModal" aria-labelledby="calculationGuideTitle">
       <div class="modal-box">
         <div class="rowflex" style="justify-content:space-between">
@@ -1133,6 +1172,7 @@
       </div>
       <div class="field"><label for="surahSearch">ابحث باسم السورة</label><input id="surahSearch" type="search" /></div>
       <div class="field"><label for="surahSelect">السورة</label><select id="surahSelect"></select></div>
+      <div class="user-chips hidden" id="quranSurahTabs" style="padding:.35rem .75rem"></div>
       <div class="ward-reader-body formula" id="quranText" tabindex="0" role="region" aria-label="آيات السورة" aria-live="polite"></div>
       <div class="ward-reader-foot" id="quranActions">
         <button type="button" class="btn ghost small" id="quranPartial">سجّل قراءة جزئية</button>
@@ -1164,6 +1204,7 @@
         <button id="tasbihCircle" aria-label="سبّح">
           <span id="tasbihName"></span>
           <span id="tasbihMeaning" class="nmeaning"></span>
+          <span id="tasbihHeartHint" class="nmeaning" style="font-size:.74rem;opacity:.9"></span>
           <span id="tasbihCount">0</span>
           <span style="font-size:.95rem;opacity:.85">اضغط للتسبيح</span>
         </button>

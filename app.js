@@ -54,6 +54,8 @@
     const OLD_WIRD_EVENING_FPS = new Set(["302:9605ef21","10442:33de1c7d","10445:2bc8df0d","10494:6c157d26","10703:c886709d","10709:fce67f12","10490:7a1e74a7","13267:8888b415"]);
     let DEFAULT_WIRD_MORNING = "";
     let DEFAULT_WIRD_EVENING = "";
+    let DEFAULT_ADHKAR_MORNING = "";
+    let DEFAULT_ADHKAR_EVENING = "";
     function normalizeWirdText(kind, text){
       let value = String(text || "");
       if(kind === "morning"){
@@ -99,6 +101,8 @@
       if(typeof data.evening === "string") DEFAULT_WIRD_EVENING = data.evening;
       if(typeof data.fawatih === "string") DEFAULT_FAWATIH = data.fawatih;
       if(typeof data.khatam === "string") DEFAULT_KHATAM = data.khatam;
+      if(typeof data.adhkarMorning === "string") DEFAULT_ADHKAR_MORNING = data.adhkarMorning;
+      if(typeof data.adhkarEvening === "string") DEFAULT_ADHKAR_EVENING = data.adhkarEvening;
       if(state && state.formulas){
         if(DEFAULT_WIRD_MORNING) state.formulas.morning = DEFAULT_WIRD_MORNING;
         if(DEFAULT_WIRD_EVENING) state.formulas.evening = DEFAULT_WIRD_EVENING;
@@ -127,11 +131,12 @@
       user:null,
       userId:null,
       points:0,
-      images:{banner:LIBRARY[0].src, login:LIBRARY[0].src, khatam:LIBRARY[0].src, fawatih:"images/sheikh-dua.jpg"},
+      images:{banner:LIBRARY[0].src, login:LIBRARY[0].src, khatam:LIBRARY[0].src, fawatih:"images/sheikh-dua.jpg", adhkarMorning:"images/sheikh-mosque.jpg", adhkarEvening:"images/sheikh-blue.jpg"},
       formulas:{morning:CORRECTED_DEFAULT_WIRD_MORNING, evening:CORRECTED_DEFAULT_WIRD_EVENING, khatam:DEFAULT_KHATAM, istighfar:DEFAULT_ISTIGHFAR, salat:DEFAULT_SALAT},
       wirdFormulaVersion:WIRD_FORMULA_VERSION,
       agenda:[{title:"مراجعة ورد الأسبوع", date:"", time:"20:00", note:""}],
       prayers:{}, nawafil:{}, wird:{morning:false, evening:false, fawatihMorning:false, fawatihEvening:false},
+      adhkar:{morning:false, evening:false},
       counters:[
         {id:"istighfar", name:"الاستغفار", formula:"أستغفر الله", window:"من العصر إلى المغرب", min:100, target:100, count:0, time:"16:00"},
         {id:"salat", name:"الصلاة على النبي ﷺ", formula:"اللهم صلِّ على سيدنا محمد", window:"من الصبح إلى العصر", min:100, target:100, count:0, time:"10:00"}
@@ -462,7 +467,7 @@
     function snapshot(){
       return { v:3, savedAt:Date.now(), meta:{day:state._loadedDay || todayKey(), week:state._loadedWeek || weekKey(), month:state._loadedMonth || monthKey()},
         user:state.user, points:state.points, images:state.images, formulas:state.formulas, wirdFormulaVersion:state.wirdFormulaVersion,
-        agenda:state.agenda, prayers:state.prayers, nawafil:state.nawafil, wird:state.wird,
+        agenda:state.agenda, prayers:state.prayers, nawafil:state.nawafil, wird:state.wird, adhkar:state.adhkar,
         counters:state.counters, night:state.night, quran:state.quran, custom:state.custom,
         weeklyDone:state.weeklyDone, monthlyDone:state.monthlyDone, itemsOff:state.itemsOff,
         notifs:state.notifs.slice(0, 30), notifSettings:state.notifSettings, sections:state.sections, finishedDays:state.finishedDays, dhikrLog:state.dhikrLog, gam:state.gam,
@@ -532,6 +537,7 @@
       PRAYERS.forEach(p => { const old = state.prayers[p.id] || {}; state.prayers[p.id] = {done:false, mode:old.mode || "جماعة", ontime:"في وقتها", sunnahDone:{}, khatam:false}; });
       NAWAFIL.forEach(([id]) => state.nawafil[id] = false);
       state.wird = {morning:false, evening:false, fawatihMorning:false, fawatihEvening:false};
+      state.adhkar = {morning:false, evening:false};
       state.counters.forEach(c => c.count = 0);
       state.night.today = 0;
       state.quran.surahStatus = "";
@@ -622,7 +628,7 @@
         !dataRecord(s.user) || typeof s.user.name !== "string" || !s.user.name.trim()) return false;
       if(!s.prayers && !s.wird && !s.counters && !s.quran && s.points == null) return false;
       const records = ["images", "formulas", "notifSettings", "sections", "itemsOff", "prayers", "nawafil",
-        "wird", "night", "quran", "weeklyDone", "monthlyDone", "dhikrLog", "gam", "meta", "wardHistory", "wardPrefs", "wardReader", "prayerPrefs"];
+        "wird", "adhkar", "night", "quran", "weeklyDone", "monthlyDone", "dhikrLog", "gam", "meta", "wardHistory", "wardPrefs", "wardReader", "prayerPrefs"];
       if(records.some(k => s[k] != null && !dataRecord(s[k]))) return false;
       if(s.dayStartMode != null && !["fajr", "fixed"].includes(s.dayStartMode)) return false;
       if(["agenda", "counters", "custom", "notifs", "finishedDays"].some(k =>
@@ -741,12 +747,12 @@
       state.wirdFormulaVersion = Math.max(savedWirdFormulaVersion, WIRD_FORMULA_VERSION);
       /* The bundled portrait replaces older external images. Preserve choices
          made from the current library and images uploaded on the device. */
-      ["banner", "login", "khatam", "fawatih"].forEach(k => {
-        if(/^https?:\/\//i.test(String(state.images[k] || ""))) state.images[k] = k === "fawatih" ? "images/sheikh-dua.jpg" : LIBRARY[0].src;
+      ["banner", "login", "khatam", "fawatih", "adhkarMorning", "adhkarEvening"].forEach(k => {
+        if(/^https?:\/\//i.test(String(state.images[k] || ""))) state.images[k] = k === "fawatih" ? "images/sheikh-dua.jpg" : k === "adhkarMorning" ? "images/sheikh-mosque.jpg" : k === "adhkarEvening" ? "images/sheikh-blue.jpg" : LIBRARY[0].src;
       });
       /* ترحيل: اختيارات المكتبة القديمة اتخزت كصورة كاملة جوه بيانات الحساب.
          نحوّلها لمسار الملف. الصور اللي المستخدم رفعها من جهازه بتفضل زي ما هي. */
-      ["banner", "login", "khatam", "fawatih"].forEach(k => {
+      ["banner", "login", "khatam", "fawatih", "adhkarMorning", "adhkarEvening"].forEach(k => {
         const v = String(state.images[k] || "");
         const at = v.indexOf("base64,");
         if(!v.startsWith("data:image/") || at < 0) return;
@@ -754,13 +760,14 @@
         const hit = OLD_LIBRARY_PATHS[b64.length + ":" + b64.slice(0, 64)];
         if(hit) state.images[k] = hit;
       });
-      ["banner","login","khatam","fawatih"].forEach(key => {
-        if(!validProfileImage(state.images[key])) state.images[key] = key === "fawatih" ? "images/sheikh-dua.jpg" : LIBRARY[0].src;
+      ["banner","login","khatam","fawatih","adhkarMorning","adhkarEvening"].forEach(key => {
+        if(!validProfileImage(state.images[key])) state.images[key] = key === "fawatih" ? "images/sheikh-dua.jpg" : key === "adhkarMorning" ? "images/sheikh-mosque.jpg" : key === "adhkarEvening" ? "images/sheikh-blue.jpg" : LIBRARY[0].src;
       });
       if(Array.isArray(s.agenda)) state.agenda = s.agenda;
       if(s.prayers) PRAYERS.forEach(p => { if(s.prayers[p.id]) state.prayers[p.id] = Object.assign(state.prayers[p.id], s.prayers[p.id]); });
       if(s.nawafil) Object.assign(state.nawafil, s.nawafil);
       if(s.wird) Object.assign(state.wird, s.wird);
+      if(s.adhkar && typeof s.adhkar === "object") Object.assign(state.adhkar, s.adhkar);
       if(Array.isArray(s.counters)) s.counters.forEach(sc => { const c = state.counters.find(x => x.id === sc.id); if(c) Object.assign(c, sc); });
       state.counters.forEach(c => { if(c.id === "istighfar") c.formula = DEFAULT_ISTIGHFAR; if(c.id === "salat"){ c.formula = DEFAULT_SALAT; c.window = "من الصبح إلى العصر"; } });
       if(s.night && typeof s.night === "object"){ Object.assign(state.night, s.night); if(!state.night.nameCounts) state.night.nameCounts = {}; if(!dataRecord(state.night.nightLog)) state.night.nightLog = {}; NIGHT_NAMES.forEach(n => { if(typeof state.night.nameCounts[n] !== "number") state.night.nameCounts[n] = 0; }); if(typeof state.night.nameIdx !== "number" || state.night.nameIdx < 0 || state.night.nameIdx > 12) state.night.nameIdx = 0; }
@@ -2004,6 +2011,56 @@
       if(wm) wm.classList.toggle("hidden", actOff("w_morning"));
       if(we) we.classList.toggle("hidden", actOff("w_evening"));
     }
+    let adhkarOpenKey = null;
+    function renderAdhkar(){
+      const card = $("#adhkarCard");
+      if(!card) return;
+      const a = state.adhkar || (state.adhkar = {morning:false, evening:false});
+      const mk = (key, title, win) => `
+        <div class="deed-line">
+          <div style="flex:1 1 auto;min-width:0"><span class="dname">${title}</span><span class="dmeta">${win}</span></div>
+          <button class="donebtn ${a[key] ? "done" : ""}" data-adhkar-done="${key}" aria-pressed="${!!a[key]}">${a[key] ? "تم ✓" : "تم"}</button>
+          <button class="btn ghost small" data-adhkar-read="${key}" aria-label="قراءة ${title}">اقرأ</button>
+        </div>`;
+      if($("#adhkarMorning")) $("#adhkarMorning").innerHTML = mk("morning", "أذكار الصباح", "من الفجر إلى الظهر");
+      if($("#adhkarEvening")) $("#adhkarEvening").innerHTML = mk("evening", "أذكار المساء", "من العصر إلى الليل");
+      $("#adhkarMorning")?.classList.toggle("hidden", actOff("a_morning"));
+      $("#adhkarEvening")?.classList.toggle("hidden", actOff("a_evening"));
+      card.classList.toggle("hidden", actOff("a_morning") && actOff("a_evening"));
+    }
+    async function openAdhkarModal(key){
+      if(!wirdTextsLoaded) await loadWirdTexts();
+      adhkarOpenKey = key;
+      const isM = key === "morning";
+      $("#adhkarModalTitle").textContent = isM ? "أذكار الصباح" : "أذكار المساء";
+      $("#adhkarImgView").src = isM ? (state.images.adhkarMorning || "images/sheikh-mosque.jpg") : (state.images.adhkarEvening || "images/sheikh-blue.jpg");
+      const txt = isM ? DEFAULT_ADHKAR_MORNING : DEFAULT_ADHKAR_EVENING;
+      $("#adhkarTextView").innerHTML = formulaHTML(txt);
+      $("#adhkarModal").showModal();
+      $("#adhkarTextView").scrollTop = 0;
+    }
+    $("#adhkarClose")?.addEventListener("click", () => $("#adhkarModal").close());
+    $("#adhkarDoneBtn")?.addEventListener("click", () => {
+      if(adhkarOpenKey){
+        state.adhkar = state.adhkar || {morning:false, evening:false};
+        state.adhkar[adhkarOpenKey] = true;
+        syncCompletionReward(true, "a:" + adhkarOpenKey, "day", 5, adhkarOpenKey === "morning" ? "أذكار الصباح" : "أذكار المساء", true);
+        renderAdhkar(); updateProgress();
+      }
+      $("#adhkarModal").close();
+    });
+    document.addEventListener("click", e => {
+      const ad = e.target.closest("[data-adhkar-done]");
+      if(ad){
+        const k = ad.dataset.adhkarDone;
+        state.adhkar = state.adhkar || {morning:false, evening:false};
+        state.adhkar[k] = !state.adhkar[k];
+        syncCompletionReward(state.adhkar[k], "a:" + k, "day", 5, k === "morning" ? "أذكار الصباح" : "أذكار المساء", true);
+        renderAdhkar(); updateProgress();
+      }
+      const ar = e.target.closest("[data-adhkar-read]");
+      if(ar) void openAdhkarModal(ar.dataset.adhkarRead);
+    });
     document.addEventListener("click", e => {
       const w = e.target.closest("[data-wird]");
       if(w){ const k = w.dataset.wird; setWardStatus(k, state.wird[k] ? "" : "done"); }
@@ -2085,7 +2142,7 @@
         </div>
         <div class="progress"><i style="width:${Math.min(100, n.today / n.target * 100)}%"></i></div>
         ${nightMilesHTML()}
-        <div class="hint" style="margin-top:.25rem;font-size:.72rem">الاسم ${fmt(n.nameIdx + 1)} من ١٣ — «${cur}»: ${fmt(n.nameCounts[cur])} من ${fmt(NAME_TARGET)}، ثم ينتقل لما بعده.</div>
+        <div class="hint" style="margin-top:.25rem;font-size:.72rem">الاسم ${fmt(n.nameIdx + 1)} من ١٣ — «${cur}»: ${fmt(n.nameCounts[cur])} من ${fmt(NAME_TARGET)} · <b>الاسم باللسان والمعنى في القلب</b></div>
         <div class="names-list hidden" id="namesList">
           ${NIGHT_NAMES.map((nm, i) => `<button class="name-item ${i === n.nameIdx ? "current" : ""}" data-goto-name="${i}"><span class="n">${nm}</span><span class="nm-item">${NIGHT_MEANINGS[nm] || ""}</span>${fmt(n.nameCounts[nm])} / ${fmt(NAME_TARGET)}</button>`).join("")}
         </div>`;
@@ -2212,6 +2269,7 @@
         $("#tasbihDeed").textContent = c.name;
         $("#tasbihName").textContent = state.formulas[c.id] || c.formula;
         $("#tasbihMeaning").textContent = "";
+        if($("#tasbihHeartHint")) $("#tasbihHeartHint").textContent = "";
         $("#tasbihCount").textContent = fmt(c.count);
         $("#tasbihTarget").textContent = `الهدف: ${fmt(c.target)} — أنجزت ${fmt(c.count)}`;
       } else if(tasbihCtx.kind === "custom"){
@@ -2219,6 +2277,7 @@
         $("#tasbihDeed").textContent = d.name;
         $("#tasbihName").textContent = d.name;
         $("#tasbihMeaning").textContent = "";
+        if($("#tasbihHeartHint")) $("#tasbihHeartHint").textContent = "";
         $("#tasbihCount").textContent = fmt(d.count);
         $("#tasbihTarget").textContent = `الهدف: ${fmt(d.target)} — أنجزت ${fmt(d.count)}`;
       } else {
@@ -2226,6 +2285,7 @@
         $("#tasbihDeed").textContent = `الذكر الليلي — الاسم ${fmt(n.nameIdx + 1)} من ١٣`;
         $("#tasbihName").textContent = cur;
         $("#tasbihMeaning").textContent = NIGHT_MEANINGS[cur] || "";
+        if($("#tasbihHeartHint")) $("#tasbihHeartHint").textContent = "الاسم باللسان والمعنى في القلب";
         $("#tasbihCount").textContent = fmt(n.nameCounts[cur]);
         $("#tasbihTarget").textContent = `هدف الاسم: ${fmt(NAME_TARGET)} — عدد اليوم: ${fmt(n.today)} من ${fmt(n.target)}`;
       }
@@ -2307,9 +2367,20 @@
       return SURAH_NAMES.map((name,index) => normalize(name).includes(normalize(query.trim())) ?
         '<option value="' + (index + 1) + '">' + fmt(index + 1) + " · " + name + "</option>" : "").join("");
     }
+    function dailySurahs(){
+      const list = Array.isArray(state.quran.dailySurahs) ? state.quran.dailySurahs.map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 114) : [];
+      if(list.length) return Array.from(new Set(list));
+      const single = Number(state.quran.dailySurah);
+      return Number.isInteger(single) && single >= 1 && single <= 114 ? [single] : [];
+    }
     function dailySurah(){
-      const value = Number(state.quran.dailySurah);
-      return Number.isInteger(value) && value >= 1 && value <= 114 ? value : 0;
+      return dailySurahs()[0] || 0;
+    }
+    function renderDailySurahsUI(){
+      const box = $("#dailySurahsList");
+      if(!box) return;
+      const list = dailySurahs();
+      box.innerHTML = list.map(n => `<button type="button" class="user-chip" data-del-daily-surah="${n}" title="إزالة">${esc(SURAH_NAMES[n - 1])} ✕</button>`).join("");
     }
     function quranWholeNumber(value, fallback = 0){
       const n = Math.trunc(Number(value));
@@ -2406,13 +2477,21 @@
     function openQuranReader(daily){
       if(!state.user || quranDialog.open) return;
       quranReaderProfile = state;
-      quranReaderMode = daily && !!dailySurah();
+      const list = dailySurahs();
+      quranReaderMode = daily && list.length > 0;
       $("#surahSearch").value = "";
       $("#surahSelect").innerHTML = surahOptions();
-      $("#surahSelect").value = dailySurah() || 1;
+      $("#surahSelect").value = list[0] || 1;
       $("#quranReaderTitle").textContent = quranReaderMode ? "ورد القرآن اليومي" : "قراءة القرآن";
       $("#surahSearch").closest(".field").hidden = quranReaderMode;
       $("#surahSelect").closest(".field").hidden = quranReaderMode;
+      const tabs = $("#quranSurahTabs");
+      if(tabs){
+        tabs.classList.toggle("hidden", !quranReaderMode || list.length < 2);
+        tabs.innerHTML = quranReaderMode && list.length > 1 ? list.map(n =>
+          `<button type="button" class="user-chip ${n === list[0] ? "sel" : ""}" data-quran-tab="${n}">${esc(SURAH_NAMES[n - 1])}</button>`
+        ).join("") : "";
+      }
       renderQuranReaderSize();
       quranDialog.showModal();
       void showSurah(Number($("#surahSelect").value));
@@ -2435,8 +2514,38 @@
       const selected = Number(event.target.value);
       if(selected !== dailySurah()) { state.quran.surahStatus = ""; state.quran.surahVerses = 0; }
       state.quran.dailySurah = selected;
+      if(selected > 0){
+        const cur = dailySurahs();
+        if(!cur.includes(selected)) state.quran.dailySurahs = [selected, ...cur.filter(x => x !== selected)];
+      }
+      renderDailySurahsUI();
       renderQuran();
       updateProgress();
+    });
+    $("#addDailySurahBtn")?.addEventListener("click", () => {
+      const selected = Number($("#dailySurah").value);
+      if(!selected){ toast("اختار سورة أولًا"); return; }
+      const cur = dailySurahs();
+      if(!cur.includes(selected)) cur.push(selected);
+      state.quran.dailySurahs = cur;
+      state.quran.dailySurah = cur[0] || 0;
+      renderDailySurahsUI(); renderQuran(); updateProgress(); saveData();
+    });
+    document.addEventListener("click", e => {
+      const del = e.target.closest("[data-del-daily-surah]");
+      if(del){
+        const id = Number(del.dataset.delDailySurah);
+        const next = dailySurahs().filter(x => x !== id);
+        state.quran.dailySurahs = next;
+        state.quran.dailySurah = next[0] || 0;
+        renderDailySurahsUI(); renderQuran(); updateProgress(); saveData();
+      }
+      const qt = e.target.closest("[data-quran-tab]");
+      if(qt){
+        const n = Number(qt.dataset.quranTab);
+        $$("#quranSurahTabs [data-quran-tab]").forEach(b => b.classList.toggle("sel", Number(b.dataset.quranTab) === n));
+        void showSurah(n);
+      }
     });
     $("#quranDailyOpen").addEventListener("click", () => {
       if(!dailySurah()){ gotoTab("settings"); $("#dailySurah").focus(); return; }
@@ -2887,6 +2996,10 @@
         NAWAFIL.forEach(([id,name]) => { if(actOn("n_"+id)) add(name,state.nawafil[id],undefined,"n_"+id); });
       }
       ["morning","evening"].forEach(key => { if(actOn("w_"+key)) add(WARD_TITLES[key],state.wird[key],undefined,"w_"+key); });
+      if(state.adhkar){
+        if(actOn("a_morning")) add("أذكار الصباح", state.adhkar.morning, undefined, "a_morning");
+        if(actOn("a_evening")) add("أذكار المساء", state.adhkar.evening, undefined, "a_evening");
+      }
       state.counters.forEach(c => { if(actOn("c_"+c.id)) add(c.name,c.count,c.target,"c_"+c.id); });
       if(actOn("night")) add("الذكر الليلي",state.night.today,state.night.target,"night");
       if(!ozrActive && secOn("quran")){
@@ -3124,6 +3237,7 @@
       fillReportWorkSelects();
       renderSingleWorkReport();
       renderCompareWorkReport();
+      try{ renderYearHeatmap(); }catch(e){}
       const PERIODS = {daily:{name:"اليوم", span:1}, weekly:{name:"الأسبوع", span:7}, monthly:{name:"الشهر", span:30}, yearly:{name:"السنة", span:365}};
       const per = PERIODS[period] || PERIODS.daily;
       const today = todayKey(), startKey = dkAddDays(today, -(per.span - 1));
@@ -3209,6 +3323,26 @@
           return bar + `<text x="${x}" y="${y - 5}" text-anchor="middle" font-size="11" fill="var(--ink)">${label}</text><text x="${x}" y="122" text-anchor="middle" font-size="9" fill="var(--muted)">${d.date}</text>`;
         }).join("")}
       </svg><p class="hint" style="margin:0">الشرطة تعني إن اليوم بلا تسجيل.</p>`;
+    }
+    function renderYearHeatmap(){
+      const box = $("#yearHeatmap");
+      if(!box || !state.user) return;
+      const today = todayKey();
+      const byDay = {};
+      (state.finishedDays || []).forEach(d => { if(d && d.key) byDay[d.key] = Math.max(Number(byDay[d.key]) || 0, Number(d.pct) || 0); });
+      const cells = [];
+      for(let i = 364; i >= 0; i--){
+        const k = dkAddDays(today, -i);
+        const pct = byDay[k];
+        const info = dayStatusInfo(k, pct != null ? pct : 0);
+        let lv = 0;
+        if(info.status === "complete") lv = 3;
+        else if(info.status === "saved") lv = 2;
+        else if(info.status === "jabr" || info.status === "ozr") lv = 4;
+        else if(pct != null && pct > 0) lv = 1;
+        cells.push(`<span class="hm-cell" data-lv="${lv}" title="${esc(k)}${info.badgeLabel ? " · " + esc(info.badgeLabel) : ""}"></span>`);
+      }
+      box.innerHTML = `<div class="hm-scroll"><div class="hm-grid">${cells.join("")}</div></div><p class="hint" style="margin:.4rem 0 0">بلا تسجيل · بداية · محفوظ · كامل · جبر/عذر</p>`;
     }
     $("#reportPeriod").addEventListener("change", renderReports);
     ["singleWorkSelect","singleReportFrom","singleReportTo","compareWorkSelect","compareFromA","compareToA","compareFromB","compareToB"].forEach(id => $("#"+id).addEventListener("change", renderReports));
@@ -3551,7 +3685,7 @@
     });
 
     /* ---------- settings: images (bundled library + device upload only) ---------- */
-    const IMG_SLOTS = [["banner","صورة البانر"],["login","خلفية شاشة الدخول"],["khatam","صورة ختام الصلاة"],["fawatih","صورة الفواتح"]];
+    const IMG_SLOTS = [["banner","صورة البانر"],["login","خلفية شاشة الدخول"],["khatam","صورة ختام الصلاة"],["fawatih","صورة الفواتح"],["adhkarMorning","صورة أذكار الصباح"],["adhkarEvening","صورة أذكار المساء"]];
     function validProfileImage(value){
       if(typeof value !== "string") return false;
       if(LIBRARY.some(image => image.src === value)) return true;
@@ -3639,6 +3773,7 @@
       try{ renderPrayerTimeSettings(); }catch(e){}
       $("#wardFocusChoice").value = state.wardPrefs.focus;
       $("#dailySurah").value = dailySurah();
+      try{ renderDailySurahsUI(); }catch(e){}
       renderImageSettings();
       try{ renderItemSwitches(); }catch(e){}
     }
@@ -4109,7 +4244,7 @@
       const counterItems = (state.counters || []).map(c => ({id:"c_" + c.id, name:c.name}));
       return [
         {title:"🕌 الصلاة والنوافل", items: PRAYERS.map(p => ({id:"p_" + p.id, name:"فرض " + p.name + " وسننه"})).concat(NAWAFIL.map(([id, name]) => ({id:"n_" + id, name})))},
-        {title:"📿 الورد والأذكار", items:[{id:"w_morning", name:"الورد الصباحي"},{id:"w_evening", name:"الورد المسائي"}].concat(counterItems).concat([{id:"night", name:"🌙 الذكر الليلي"}])},
+        {title:"📿 الورد والأذكار", items:[{id:"w_morning", name:"الورد الصباحي"},{id:"w_evening", name:"الورد المسائي"},{id:"a_morning", name:"أذكار الصباح"},{id:"a_evening", name:"أذكار المساء"}].concat(counterItems).concat([{id:"night", name:"🌙 الذكر الليلي"}])},
         {title:"📖 القرآن", items: quranItems},
         {title:"🗓️ الأعمال الأسبوعية", items: WEEKLY_DEFAULTS.map(d => ({id:d.id, name:d.name}))},
         {title:"🌙 الأعمال الشهرية", items: MONTHLY_DEFAULTS.map(d => ({id:d.id, name:d.name}))}
@@ -5079,7 +5214,7 @@
     function renderAll(){
       lazyTabs = {};
       $("#uiPoints").textContent = fmt(state.points);
-      renderPrayers(); renderWird(); renderCounters(); renderQuran(); renderCustom();
+      renderPrayers(); renderWird(); try{ renderAdhkar(); }catch(e){} renderCounters(); renderQuran(); renderCustom();
       if(state.user) renderWardYesterday();
       try{ renderDayStartLine(); }catch(e){}
       updateProgress();
