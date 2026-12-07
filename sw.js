@@ -1,6 +1,6 @@
-// App release 2026.12.07.08 (Ramadan banner garland & glow).
+// App release 2026.12.07.09 (Remove duplicate levels/badges card from middle of Reports).
 const CACHE_PREFIX = "alwird-v";
-const CACHE = CACHE_PREFIX + "39";
+const CACHE = CACHE_PREFIX + "40";
 const HOME = new URL("index.html", self.registration.scope).href;
 const CORE_ASSETS = ["manifest.webmanifest", "app.js", "wird-texts.json", "fonts/Amiri-Regular.ttf", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 const BACKGROUND_ASSETS = [
