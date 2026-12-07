@@ -37,6 +37,10 @@
       html[data-theme="layl"]{--bg:#0f1722;--surface:#172233;--surface2:#1f2d42;--ink:#eef2f7;--muted:#9fb0c7;--green:#c9a227;--green2:#dfb93b;--gold:#e6c24a;--gold-soft:#2b3648;--line:#2d3d54;color-scheme:dark}
       html[data-theme="rawdah"]{--bg:#edf4ef;--surface:#f8fcf9;--surface2:#dce9e0;--green:#0a422b;--green2:#115e3e;--gold:#b69121;--gold-soft:#e8e3c5;--line:#c3d6c8}
       html[data-theme="ramadan"]{--bg:#0d1324;--surface:#151e36;--surface2:#1e2947;--ink:#f3ecd8;--muted:#a7b2cc;--green:#278c66;--green2:#31a87b;--gold:#e4be52;--gold-soft:#302b1b;--line:#2d3a5c;--shadow:0 4px 16px rgba(0,0,0,.45);color-scheme:dark}
+      html[data-theme="ramadan"] .brand-profile{border-color:#e4be52;box-shadow:0 0 18px rgba(228,190,82,.25);background:linear-gradient(115deg,#121a33,#1e2a52 70%,#0b1021)}
+      html[data-theme="ramadan"] .brand-profile::after{content:"✨ 🌙 🏮 ✨ 🌙 🏮 ✨";position:absolute;top:4px;left:10px;right:10px;text-align:center;font-size:.78rem;letter-spacing:.35rem;pointer-events:none;text-shadow:0 0 8px rgba(228,190,82,.85);z-index:2}
+      .ramadan-only{display:none!important}
+      html[data-theme="ramadan"] .ramadan-only{display:block!important;color:#f9e7aa;font-weight:700;margin-top:.15rem}
       .ramadan-banner{background:linear-gradient(115deg,#182342,#24335c);border:1px solid var(--gold);color:#f9e7aa;border-radius:14px;padding:.55rem .8rem;margin-bottom:.75rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-weight:800}
       html{scroll-behavior:smooth;height:auto}
       body{margin:0;font-family:"Segoe UI",Tahoma,Arial,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.55;min-height:100dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -515,7 +519,7 @@
     <div id="app" class="hidden">
       <div class="brand-profile">
         <div class="portrait"><img id="bannerImg" src="data:," alt="فضيلة الشيخ صالح أبو خليل" /></div>
-        <div class="brand-copy"><small>الورد الخليلي</small><strong>مدد يا عم</strong></div>
+        <div class="brand-copy"><small>الورد الخليلي</small><strong>مدد يا عم</strong><small class="ramadan-only">🌙 رمضان كريم — شهر القرآن والذكر</small></div>
       </div>
       <header class="topbar">
         <div class="userrow">
