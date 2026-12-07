@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.07.17";
+const APP_RELEASE = "2026.12.07.18";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -1814,7 +1814,7 @@ const APP_RELEASE = "2026.12.07.17";
     }
     function renderPointsReview(){
       const today = todayKey(), total = rewardPointsToday();
-      const gam = state.gam, sums = new Map();
+      const gam = state.gam || {}, sums = new Map();
       function add(entry){
         if(!entry || !Number.isFinite(entry.p)) return;
         const label = String(entry.l || "مكافأة");
@@ -1834,10 +1834,12 @@ const APP_RELEASE = "2026.12.07.17";
       }
       if(!sums.size) $("#pointsSummary").textContent += " · لسه مفيش مكافآت مسجّلة النهارده.";
     }
-    $("#dayPoints").onclick = () => {
+    function openTodayPoints(){
       renderPointsReview();
       $("#pointsReview").showModal();
-    };
+    }
+    $("#dayPoints").onclick = openTodayPoints;
+    $("#reportTodayPoints").onclick = openTodayPoints;
     $("#activeDayLabel").onclick = $("#gtbPct").onclick = () => showDayReview(todayKey());
     $("#openYesterday").onclick = () => showDayReview(dkAddDays(todayKey(),-1));
     $("#reviewDate").onchange = e => showDayReview(e.target.value);
@@ -1972,6 +1974,7 @@ const APP_RELEASE = "2026.12.07.17";
       $("#uiPoints").textContent = fmt(state.points);
       renderWardFocus();
       renderGamification();
+      renderPointsReport();
       toast("اتحفظ تصحيح ورد امبارح");
     });
 
@@ -3520,6 +3523,7 @@ const APP_RELEASE = "2026.12.07.17";
     function renderReports(){
       if(!state.user) return;
       try{ logDhikr(); renderDhikrStats(); }catch(e){}
+      renderPointsReport();
       const period = $("#reportPeriod").value || "daily";
       fillReportWorkSelects();
       renderSingleWorkReport();
@@ -3611,6 +3615,44 @@ const APP_RELEASE = "2026.12.07.17";
         }).join("")}
       </svg><p class="hint" style="margin:0">الشرطة تعني إن اليوم بلا تسجيل.</p>`;
     }
+    function pointsReportModel(today, period, totals){
+      const first = period === "weekly" ? dkAddDays(today, -((dkParse(today).getDay() + 1) % 7)) : today.slice(0,7) + "-01";
+      const days = Array.from({length:dkDaysBetween(first,today) + 1}, (_,i) => {
+        const day = dkAddDays(first,i);
+        const raw = Object.hasOwn(totals,day) ? totals[day] : undefined;
+        return {day,points:Number.isFinite(raw) ? Math.max(0,raw) : day === today ? 0 : null};
+      });
+      const recorded = days.filter(row => row.points !== null);
+      const total = recorded.reduce((sum,row) => sum + row.points,0);
+      return {days,todayPoints:days.at(-1).points,total,recorded:recorded.length,average:total / recorded.length};
+    }
+    function renderPointsReport(){
+      const today = todayKey();
+      const period = $("#pointsReportPeriod").value;
+      const {days,todayPoints,total,average,recorded} = pointsReportModel(today,period,state.gam ? rewardDayTotals() : {});
+      const shortDate = day => dkParse(day).toLocaleDateString("ar-EG",{day:"numeric",month:"short"});
+      $("#pointsReportDates").textContent = days.length === 1 ? shortDate(today) : shortDate(days[0].day) + " — " + shortDate(today);
+      $("#pointsReportToday").textContent = fmt(todayPoints);
+      $("#pointsReportTotal").textContent = fmt(total);
+      $("#pointsReportAverage").textContent = fmt(Math.round(average * 10) / 10);
+      $("#pointsReportCoverage").textContent = "المتوسط محسوب على " + fmt(recorded) + " من أصل " + fmt(days.length) +
+        " يوم لحد النهارده. الشرطة معناها إن مفيش سجل نقاط لليوم.";
+      const top = Math.ceil(Math.max(1,...days.map(row => row.points || 0)) / 5) * 5;
+      $("#pointsChartMax").textContent = fmt(top);
+      const plot = $("#reportPointsPlot");
+      plot.style.setProperty("--points-days",days.length);
+      plot.setAttribute("aria-label", "تطوّر صافي النقاط خلال " + (period === "weekly" ? "الأسبوع" : "الشهر") + ". القيم موجودة في جدول النقاط بالأسفل.");
+      plot.innerHTML = days.map(({day,points},index) => {
+        const showDay = days.length <= 7 || index === 0 || index === days.length - 1 || ((index + 1) % 5 === 0 && days.length - index > 3);
+        const kind = points === null ? "unknown" : points === 0 ? "zero" : day === today ? "today" : "recorded";
+        const label = shortDate(day) + " · " + (points === null ? "بلا سجل" : fmt(points) + " نقطة");
+        return `<div class="points-plot-day" title="${esc(label)}"><div class="points-plot-track"><i data-kind="${kind}" style="--points-height:${(points || 0) / top * 100}%"></i></div>` +
+          `<span class="points-plot-tick">${showDay ? fmt(Number(day.slice(-2))) : ""}</span></div>`;
+      }).join("");
+      $("#pointsReportRows").innerHTML = [...days].reverse().map(({day,points}) =>
+        `<tr><th scope="row">${day === today ? "اليوم · " : ""}${esc(shortDate(day))}</th><td>${points === null ? "—" : fmt(points)}</td></tr>`).join("");
+    }
+    $("#pointsReportPeriod").addEventListener("change",renderPointsReport);
     function renderYearHeatmap(){
       const box = $("#yearHeatmap");
       if(!box || !state.user) return;

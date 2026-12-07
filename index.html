@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="alwird-release" content="2026.12.07.17" />
+    <meta name="alwird-release" content="2026.12.07.18" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0b4f3a" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -232,6 +232,27 @@
       section.page.active{display:block}
       #page-reports .card{overflow:visible}
       #trendChart svg{display:block;width:100%;height:auto}
+      .points-report-head{justify-content:space-between;align-items:center}
+      .points-report-head h2{margin:0}
+      .points-report-period{margin:.6rem 0 .4rem}
+      .points-report-period select{width:auto}
+      .points-report-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;margin:.55rem 0}
+      .points-report-totals .wk{min-width:0;padding:.5rem .25rem}
+      .points-report-totals .wkl{white-space:normal;font-size:.72rem}
+      .points-report-totals .wkv{margin:0;overflow-wrap:anywhere}
+      .points-plot{display:grid;direction:ltr;grid-template-columns:auto minmax(0,1fr);gap:.36rem;align-items:stretch;margin:.65rem 0}
+      .points-plot-scale{display:flex;flex-direction:column;justify-content:space-between;padding-bottom:1.25rem;font-size:.67rem;color:var(--muted)}
+      #reportPointsPlot{display:grid;grid-template-columns:repeat(var(--points-days,1),minmax(0,1fr))}
+      .points-plot-day{min-width:0;text-align:center}
+      .points-plot-track{height:6.4rem;border-bottom:1px solid var(--line);display:flex;align-items:end;justify-content:center}
+      .points-plot-track i{display:block;width:min(74%,1.5rem);height:var(--points-height);border-radius:3px 3px 0 0;background:var(--green2)}
+      .points-plot-track i[data-kind="today"]{background:var(--gold)}
+      .points-plot-track i[data-kind="zero"]{height:2px}
+      .points-plot-track i[data-kind="unknown"]{height:0;border-bottom:1px dashed var(--muted);background:none;margin-bottom:2px;opacity:.6}
+      .points-plot-tick{display:block;height:1.25rem;line-height:1.25rem;font-size:.65rem;color:var(--muted)}
+      .points-report-table{width:100%;border-collapse:collapse}
+      .points-report-table :is(th,td){padding:.4rem .25rem;border-bottom:1px solid var(--line);font-size:.85rem;text-align:start}
+      .points-report-table tbody th{font-weight:400}
       .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:1rem 1.05rem;margin-bottom:1rem;box-shadow:var(--shadow)}
       .card h2{margin:.1rem 0 .6rem;font-size:1.45rem;color:var(--green)}
       @media (prefers-color-scheme: dark){.card h2{color:var(--gold)}}
@@ -837,6 +858,30 @@
           <div style="height:.6rem"></div>
           <div id="reportBars"></div>
         </div>
+        <div class="card" id="pointsReportCard" aria-labelledby="pointsReportTitle">
+          <div class="rowflex points-report-head">
+            <h2 id="pointsReportTitle">تقرير النقاط</h2>
+            <button type="button" class="btn ghost small" id="reportTodayPoints" aria-haspopup="dialog" aria-controls="pointsReview">تفاصيل نقاط اليوم</button>
+          </div>
+          <div class="rowflex points-report-period">
+            <label for="pointsReportPeriod">فترة النقاط</label>
+            <select id="pointsReportPeriod"><option value="monthly">الشهر الحالي</option><option value="weekly">الأسبوع الحالي</option></select>
+            <span class="hint" id="pointsReportDates"></span>
+          </div>
+          <dl class="points-report-totals">
+            <div class="wk"><dt class="wkl">صافي نقاط اليوم</dt><dd class="wkv" id="pointsReportToday">٠</dd></div>
+            <div class="wk"><dt class="wkl">إجمالي الفترة</dt><dd class="wkv" id="pointsReportTotal">٠</dd></div>
+            <div class="wk"><dt class="wkl">متوسط النقاط يوميًا</dt><dd class="wkv" id="pointsReportAverage">٠</dd></div>
+          </dl>
+          <div class="points-plot">
+            <div class="points-plot-scale" aria-hidden="true"><span id="pointsChartMax"></span><span>٠</span></div>
+            <div id="reportPointsPlot" role="img"></div>
+          </div>
+          <p class="hint" id="pointsReportCoverage"></p>
+          <details><summary>جدول النقاط حسب اليوم</summary>
+            <table class="points-report-table" aria-label="صافي النقاط لكل يوم"><thead><tr><th scope="col">اليوم</th><th scope="col">النقاط</th></tr></thead><tbody id="pointsReportRows"></tbody></table>
+          </details>
+        </div>
         <div class="card">
           <h2>📈 تطوّر أدائي — آخر ٧ أيام</h2>
           <div id="trendChart"></div>
@@ -972,7 +1017,7 @@
         </div>
         <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.07.17</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.07.18</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -1345,7 +1390,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=2026.12.07.17" defer></script>
+    <script src="app.js?v=2026.12.07.18" defer></script>
   </body>
 </html>
 

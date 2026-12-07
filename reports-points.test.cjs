@@ -92,6 +92,26 @@ test("default daily plan has 27 equal-weight items", () => {
   const f = progressFixture();
   assert.equal(f.progressParts().total, 27);
 });
+test("points reports show the calendar week or month through today and keep gaps separate from zero", () => {
+  const source = section("    function pointsReportModel(", "    function renderPointsReport(");
+  const plus = (key,n) => new Date(Date.parse(key) + n * 86400000).toISOString().slice(0,10);
+  const between = (a,b) => (Date.parse(b) - Date.parse(a)) / 86400000;
+  const parse = key => new Date(Number(key.slice(0,4)),Number(key.slice(5,7))-1,Number(key.slice(8,10)));
+  const build = new Function("dkParse","dkAddDays","dkDaysBetween",source + ";return pointsReportModel;")(parse,plus,between);
+  const report = build("2026-12-07", "monthly", {
+    "2026-11-30":40,"2026-12-01":12,"2026-12-02":0,"2026-12-04":-5,"2026-12-07":5,"2026-12-08":40
+  });
+  assert.deepEqual(report.days.map(day => day.points),[12,0,null,0,null,null,5]);
+  assert.deepEqual([report.todayPoints,report.total,report.average,report.recorded],[5,17,4.25,4]);
+  assert.equal(build("2026-02-01", "monthly", {}).days.length,1);
+  assert.equal(build("2026-02-01", "monthly", {}).todayPoints,0);
+  assert.equal(build("2026-01-31", "monthly", {}).days.length,31);
+  const week = build("2026-12-02", "weekly", {"2026-11-27":99,"2026-11-29":30,"2026-11-30":10,"2026-12-02":8});
+  assert.deepEqual(week.days,[{day:"2026-11-28",points:null},{day:"2026-11-29",points:30},{day:"2026-11-30",points:10},{day:"2026-12-01",points:null},{day:"2026-12-02",points:8}]);
+  assert.deepEqual([week.total,week.average],[48,16]);
+  assert.equal(build("2026-12-05", "weekly", {}).days.length,1);
+  assert.equal(build("2026-12-11", "weekly", {}).days.length,7);
+});
 test("combined Quran goals stay one work and show both counts in the report", () => {
   const f = progressFixture();
   Object.assign(f.state.quran,{unit:"ayah",readMode:"both",readTarget:10,dailySurahs:[1,112],surahProgress:{1:{status:"done",verses:7}}});
