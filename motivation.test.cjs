@@ -2,8 +2,9 @@
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
 const html = fs.readFileSync(__dirname+"/index.html","utf8");
-for(const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)) new Function(match[1]);
-const modelSource=html.slice(html.indexOf("    function motivationModel("),html.indexOf("    let motivationContext"));
+const appJs = fs.readFileSync(__dirname+"/app.js","utf8");
+new Function(appJs);
+const modelSource=appJs.slice(appJs.indexOf("    function motivationModel("),appJs.indexOf("    let motivationContext"));
 function fixture(){
   const state={user:{},userId:"a",wird:{},quran:{read:0},counters:[],night:{today:0,target:100},
     custom:[],wardPrefs:{focus:"morning"},finishedDays:[],wardHistory:{},gam:{}};
@@ -31,10 +32,10 @@ test("yesterday activity is not a gap",()=>{const f=fixture();f.state.finishedDa
 test("pause is gentle",()=>{const f=fixture();f.state.gam.paused=true;assert(f.run(9).message.includes("طاقتك"));});
 test("model does not change saved data",()=>{const f=fixture();const before=JSON.stringify(f.state);f.run(9);assert.equal(JSON.stringify(f.state),before);});
 test("message opens only from its button",()=>{
- assert.deepEqual(html.split("\n").filter(line=>line.includes('gamiOpenSheet("msg")')).map(line=>line.trim()),['on("btnMsg", () => gamiOpenSheet("msg"));']);
+ assert.deepEqual(appJs.split("\n").filter(line=>line.includes('gamiOpenSheet("msg")')).map(line=>line.trim()),['on("btnMsg", () => gamiOpenSheet("msg"));']);
 });
 test("unread badge follows the active account and day",()=>{
- const src=html.slice(html.indexOf('      const dm = $("#dotMsg");'),html.indexOf("\n    }",html.indexOf('      const dm = $("#dotMsg");')));
+ const src=appJs.slice(appJs.indexOf('      const dm = $("#dotMsg");'),appJs.indexOf("\n    }",appJs.indexOf('      const dm = $("#dotMsg");')));
  const button={setAttribute(){}}, badge={classList:{toggle:(name,hidden)=>badge.hidden=hidden}};
  const draw=new Function("$","g","todayKey",src);
  for(const [seen,hidden] of [[undefined,false],["today",true],["yesterday",false]]){

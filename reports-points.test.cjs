@@ -2,13 +2,14 @@ const fs = require("node:fs");
 const assert = require("node:assert/strict");
 
 const html = fs.readFileSync(__dirname + "/index.html", "utf8");
-for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)) new Function(match[1]);
+const appJs = fs.readFileSync(__dirname + "/app.js", "utf8");
+new Function(appJs);
 
 function section(start, end) {
-  const a = html.indexOf(start);
-  const b = html.indexOf(end, a);
+  const a = appJs.indexOf(start);
+  const b = appJs.indexOf(end, a);
   assert(a >= 0 && b > a, `Missing source section: ${start}`);
-  return html.slice(a, b);
+  return appJs.slice(a, b);
 }
 
 const prayerSource = section("    function quranWholeNumber(", "    function quranDailyStatus(") + section("    function resultPercent(", "    function matrixPctCalc(");
@@ -280,14 +281,11 @@ test("evening wird correction adds the missing ya and spacing", () => {
   assert(poem.includes("الـلاَّهِفَــــاتِ\r\nإِلَيْكَ يَدِي"));
 });
 test("bundled morning and evening wird contain the four corrected passages", () => {
-  function bundledWird(kind) {
-    const declaration = new RegExp('const DEFAULT_WIRD_' + kind + ' = ("(?:\\\\.|[^"\\\\])*");');
-    const match = html.match(declaration);
-    assert(match, "Missing bundled " + kind + " wird");
-    return JSON.parse(match[1]);
-  }
-  const morning = bundledWird("MORNING");
-  const evening = bundledWird("EVENING");
+  const wirdTexts = JSON.parse(fs.readFileSync(__dirname + "/wird-texts.json", "utf8"));
+  const morning = wirdTexts.morning;
+  const evening = wirdTexts.evening;
+  assert(typeof morning === "string" && morning.length > 5000, "Missing bundled MORNING wird");
+  assert(typeof evening === "string" && evening.length > 5000, "Missing bundled EVENING wird");
   assert(morning.includes("غَيْرَ مُتَكَبِّرِينَ"));
   assert(evening.includes("لِنَحْمِلَ عَلَيْهِمْ\nفَلَا يَسْتَثْنُونَ وَإِنْ نَشَأْ\nنُغْرِقْهُمْ"));
   assert(evening.includes("تَحْمِلُنِي بِهِ إِلَى عِلِّيِّينَ"));
@@ -296,6 +294,6 @@ test("bundled morning and evening wird contain the four corrected passages", () 
 test("morning and evening reader uses justified paragraphs with spacing", () => {
   assert.match(html, /ward-reader-body\.formula\{[^}]*text-align:justify/);
   assert.match(html, /ward-reader-body\.formula p\{[^}]*text-align:justify[^}]*margin:0 0 \.9rem/);
-  assert(html.includes('paragraphs.map(paragraph => `<p>${esc(paragraph.trim()).replace'));
+  assert(appJs.includes('paragraphs.map(paragraph => `<p>${esc(paragraph.trim()).replace'));
 });
 console.log(`${passed} report and points tests passed`);

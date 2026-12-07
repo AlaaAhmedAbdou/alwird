@@ -2,17 +2,20 @@ const fs = require("node:fs");
 const assert = require("node:assert/strict");
 
 const html = fs.readFileSync(__dirname + "/index.html", "utf8");
+const appJs = fs.readFileSync(__dirname + "/app.js", "utf8");
 const sw = fs.readFileSync(__dirname + "/sw.js", "utf8");
 
-// Validate JS syntax in index.html and sw.js
-for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)) new Function(match[1]);
+// Validate JS syntax in app.js, index.html, and sw.js
+new Function(appJs);
+for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)) if(match[1].trim()) new Function(match[1]);
 new Function(sw);
 
 function section(start, end) {
-  const a = html.indexOf(start);
-  const b = html.indexOf(end, a);
+  const src = appJs.includes(start) ? appJs : html;
+  const a = src.indexOf(start);
+  const b = src.indexOf(end, a);
   assert(a >= 0 && b > a, `Missing section: ${start}`);
-  return html.slice(a, b);
+  return src.slice(a, b);
 }
 
 let passed = 0;
@@ -42,7 +45,7 @@ test("sw.js caches quran-simple.txt in background rather than blocking CORE_ASSE
   assert.match(sw, /\bfor\s*\(\s*const\s+path\s+of\s+BACKGROUND_ASSETS\s*\)/);
   assert.match(sw, /event\.data\?\.type\s*!==\s*"CACHE_BACKGROUND_ASSETS"/);
   assert.match(sw, /\bbackgroundCaching\s*=\s*cacheBackgroundAssets\s*\(/);
-  assert.match(html, /postMessage\s*\(\s*\{\s*type:\s*"CACHE_BACKGROUND_ASSETS"\s*\}\s*\)/);
+  assert.match(appJs, /postMessage\s*\(\s*\{\s*type:\s*"CACHE_BACKGROUND_ASSETS"\s*\}\s*\)/);
 });
 
 test("evening wird OCR repairs fix Quranic and dua typos", () => {
@@ -129,7 +132,7 @@ test("calcPrayerTimes computes accurate ordered times for Cairo, Makkah, and Lon
 });
 
 test("read totals use the shared Quran count in reports", () => {
-  assert(html.includes('k === "read" ? quranReadAmount(q) : q[k]'));
+  assert(appJs.includes('k === "read" ? quranReadAmount(q) : q[k]'));
 });
 
 test("renderDhikrStats uses todayKey() rather than raw new Date()", () => {
@@ -165,6 +168,16 @@ test("page migration preserves old progress separately and leaves memorization a
   assert.equal(quranEntryUnit({counted:true,key:"q_read"}),"صفحة");
   assert.equal(quranEntryUnit({counted:true,key:"q_read",unit:"ayah"}),"آية");
   assert.equal(quranEntryUnit({counted:true,key:"q_mem"}),"آية");
+});
+
+test("wird-texts.json is bundled in CORE_ASSETS and contains all formulas", () => {
+  const coreBlock = sw.slice(sw.indexOf("const CORE_ASSETS ="), sw.indexOf("const BACKGROUND_ASSETS ="));
+  assert(coreBlock.includes('"wird-texts.json"'), "wird-texts.json must be in CORE_ASSETS for offline first-load");
+  const wt = JSON.parse(fs.readFileSync(__dirname + "/wird-texts.json", "utf8"));
+  assert(typeof wt.morning === "string" && wt.morning.length > 5000);
+  assert(typeof wt.evening === "string" && wt.evening.length > 5000);
+  assert(typeof wt.fawatih === "string" && wt.fawatih.length > 200);
+  assert(typeof wt.khatam === "string" && wt.khatam.length > 200);
 });
 
 console.log(`${passed} new feature & regression tests passed`);
