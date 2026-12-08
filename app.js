@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.07.18";
+const APP_RELEASE = "2026.12.08.01";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -3587,7 +3587,7 @@ const APP_RELEASE = "2026.12.07.18";
           return '<h3 style="margin:1.1rem 0 .5rem">📅 سجل الأيام المسجّلة</h3>' + rows + note;
         })() +
         '<h3 style="margin:1rem 0 .5rem">نسب اليوم الحالي</h3>' +
-        visibleCats.map(([label, v]) => `<div style="margin-bottom:.7rem"><div class="rowflex" style="justify-content:space-between"><span>${label}</span><b>${v}%</b></div><div class="progress"><i style="width:${v}%"></i></div></div>`).join("");
+        visibleCats.map(([label, v]) => `<div style="margin-bottom:.7rem"><div class="rowflex" style="justify-content:space-between"><span>${label}</span><b>${fmt(v)}٪</b></div><div class="progress"><i style="width:${v}%"></i></div></div>`).join("");
       const byDay = {};
       (state.finishedDays || []).forEach(d => { if(d && d.key) byDay[d.key] = Math.max(Number(byDay[d.key]) || 0, Number(d.pct) || 0); });
       const hideOzr = !!(state.gam && state.gam.ozr && state.gam.ozr.hideCalendar);
@@ -4433,7 +4433,9 @@ const APP_RELEASE = "2026.12.07.18";
       {name:"يقين", min:18000, e:"☀️"},
       {name:"خشوع", min:25000, e:"🤲"},
       {name:"إحسان", min:35000, e:"💎"},
-      {name:"سلام", min:50000, e:"🕊️"}
+      {name:"سلام", min:50000, e:"🕊️"},
+      {name:"رضوان", min:75000, e:"🌟"},
+      {name:"أُنس", min:100000, e:"🤍"}
     ];
     const THEMES = [
       {id:"emerald", name:"الزمردي (الافتراضي)", req:() => true},
@@ -4471,6 +4473,7 @@ const APP_RELEASE = "2026.12.07.18";
       {id:"streak3", emoji:"✨", name:"٣ أيام موصولة", desc:"٣ أيام متتابعة"},
       {id:"streak7", emoji:"🔥", name:"أسبوع موصول", desc:"٧ أيام متتابعة"},
       {id:"streak30", emoji:"🏅", name:"شهر موصول", desc:"٣٠ يوم متتابع"},
+      {id:"streak365", emoji:"👑", name:"حول كامل", desc:"٣٦٥ يوم متتابع"},
       {id:"streak100", emoji:"💯", name:"مية يوم", desc:"١٠٠ يوم متتابع"},
       {id:"khatma", emoji:"📖", name:"ختمة", desc:"إتمام ختمة قرآن كاملة (٣٠ جزء)"},
       {id:"dhikr1000", emoji:"📿", name:"ألف ذكر في يوم", desc:"١٠٠٠ استغفار وصلاة على النبي في يوم واحد"},
@@ -4666,9 +4669,10 @@ const APP_RELEASE = "2026.12.07.18";
         const lv = $("#gtbLevel");
         if(lv){
           const lbl = lv.querySelector(".gtb-lbl");
-          const txt = (li.cur.e ? li.cur.e + " " : "") + li.cur.name;
+          const nearNext = li.next && li.pct >= 90;
+          const txt = (li.cur.e ? li.cur.e + " " : "") + li.cur.name + (nearNext ? " · قربت من التالي" : "");
           if(lbl) lbl.textContent = txt; else lv.textContent = txt;
-          lv.setAttribute("aria-label", "مستواك الحالي: " + li.cur.name + " (" + fmt(state.points) + " نقطة) — اضغط للشرح");
+          lv.setAttribute("aria-label", "مستواك الحالي: " + li.cur.name + " (" + fmt(state.points) + " نقطة)" + (nearNext ? " — قربت من المستوى التالي" : "") + " — اضغط للشرح");
         }
         const sk = $("#gtbStreak");
         if(sk){
@@ -5256,13 +5260,18 @@ const APP_RELEASE = "2026.12.07.18";
       const p = Number(points) || 0;
       let idx = 0;
       LEVELS.forEach((l, i) => { if(p >= l.min) idx = i; });
+      if(typeof state !== "undefined" && state && state.gam){
+        const best = Number(state.gam.levelBest) || 0;
+        if(idx > best) state.gam.levelBest = idx;
+        else if(best > idx) idx = Math.min(LEVELS.length - 1, best);
+      }
       const cur = LEVELS[idx], next = LEVELS[idx + 1] || null;
-      const stars = p > 50000 ? Math.floor((p - 50000) / 25000) : 0;
+      const stars = p > 100000 ? Math.floor((p - 100000) / 25000) : 0;
       const starText = stars > 0 ? " " + "⭐".repeat(Math.min(5, stars)) + (stars > 5 ? "×" + fmt(stars) : "") : "";
-      const nextStarAt = 50000 + (stars + 1) * 25000;
+      const nextStarAt = 100000 + (stars + 1) * 25000;
       const pct = next
-        ? Math.min(100, Math.round((p - cur.min) / Math.max(1, next.min - cur.min) * 100))
-        : Math.min(100, Math.round(((p - (50000 + stars * 25000)) / 25000) * 100));
+        ? Math.min(100, Math.max(0, Math.round((p - cur.min) / Math.max(1, next.min - cur.min) * 100)))
+        : Math.min(100, Math.max(0, Math.round(((p - (100000 + stars * 25000)) / 25000) * 100)));
       return {idx, cur, next, stars, starText, pct, remaining: next ? Math.max(0, next.min - p) : Math.max(0, nextStarAt - p)};
     }
     function gamBand(pct){ return pct >= 100 ? "done" : pct >= 70 ? "close" : pct >= 30 ? "mid" : "start"; }
@@ -5329,6 +5338,7 @@ const APP_RELEASE = "2026.12.07.18";
         streak3: streak >= 3,
         streak7: streak >= 7,
         streak30: streak >= 30,
+        streak365: streak >= 365,
         streak100: streak >= 100,
         khatma: (Number(state.monthlyDone && state.monthlyDone.khatma) || 0) >= 30,
         dhikr1000: dhikrToday >= 1000,

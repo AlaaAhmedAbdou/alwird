@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="alwird-release" content="2026.12.07.18" />
+    <meta name="alwird-release" content="2026.12.08.01" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0b4f3a" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -152,7 +152,7 @@
       .now-step-card{border-inline-start:4px solid var(--gold);padding:.45rem .65rem}
       .now-step-row,.today-message-head{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
       .today-message-head b{flex:none}
-      #todayMessageSource{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #todayMessageSource{white-space:normal;line-height:1.4}
       .now-step-toggle{display:flex;align-items:center;justify-content:space-between;gap:.45rem;min-width:0;flex:1;padding:.15rem 0;text-align:start}
       .now-step-copy{display:grid;gap:.05rem;min-width:0;line-height:1.4}
       #nowStepHeadline{font-size:.83rem;color:var(--muted)}
@@ -224,7 +224,7 @@
       nav.tabs button.active{color:var(--green);border-top-color:var(--gold)}
       @media (prefers-color-scheme: dark){nav.tabs button.active{color:var(--gold)}}
       @media (min-width:820px){
-        nav.tabs{position:sticky;top:92px;bottom:auto;left:auto;right:auto;border:1px solid var(--line);border-radius:14px;margin-top:.8rem;box-shadow:var(--shadow);padding-bottom:0}
+        nav.tabs{position:sticky;top:92px;bottom:auto;left:auto;right:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-top:.8rem;box-shadow:0 0 0 8px var(--bg),var(--shadow);padding-bottom:0;z-index:35}
         #app{padding-bottom:2rem}
       }
 
@@ -342,10 +342,10 @@
       @media (prefers-color-scheme: dark){.countnum{color:var(--gold)}}
       .tasbih-btn{display:inline-flex;align-items:center;justify-content:center;background:var(--gold-soft);border:1.5px solid var(--gold);color:#7a5c07;border-radius:7px;padding:.12rem .35rem;font-weight:800;min-height:2rem;font-size:.82rem;white-space:nowrap;flex:none}
       @media (prefers-color-scheme: dark){.tasbih-btn{color:var(--gold)}}
-      .deed .btn.small{min-height:2rem;padding:.12rem .38rem;font-size:.76rem;border-radius:7px;white-space:nowrap}
+      .deed .btn.small,.deed .donebtn{min-height:44px;padding:.2rem .55rem;font-size:.78rem;border:1px solid var(--line);border-radius:9px;white-space:nowrap}
       .night-target-row,.night-tools{gap:.25rem}
       .night-tools{display:inline-flex;align-items:center;flex:none}
-      .night-target-row #nightTarget{width:48px}
+      .night-target-row #nightTarget{width:74px}
       .night-name-progress{display:flex;align-items:baseline;gap:.25rem .45rem;margin:.35rem 0 0;font-size:.75rem;line-height:1.4}
       .night-name-position{flex:none;font-weight:700}
       .night-name-stage{min-width:0}
@@ -533,7 +533,7 @@
       .brand-copy small{display:block;color:#ead7a0;margin-bottom:.25rem}
       .history-nav,.daily-wird-row,.day-dialog header{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
       .history-nav{margin:.35rem 0}.history-nav button{min-height:44px}
-      .history-nav #activeDayLabel{display:block;flex:1;min-width:0;font-size:clamp(.68rem,3.05vw,.84rem);margin:0;padding-inline:.4rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .history-nav #activeDayLabel{display:block;flex:1;min-width:0;font-size:clamp(.72rem,3.05vw,.84rem);margin:0;padding-inline:.4rem;white-space:normal;line-height:1.35}
       .history-nav #openYesterday{flex:none}
 
 
@@ -1017,7 +1017,7 @@
         </div>
         <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.07.18</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.08.01</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -1390,7 +1390,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=2026.12.07.18" defer></script>
+    <script src="app.js?v=2026.12.08.01" defer></script>
   </body>
 </html>
 

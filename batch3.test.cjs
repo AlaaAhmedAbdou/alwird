@@ -16,18 +16,20 @@ function section(start, end) {
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log("PASS " + name); }
 
-test("LEVELS has 12 levels up to 50,000 and levelInfo grants stars every 25,000 above 50,000", () => {
+test("LEVELS has 14 levels up to 100,000 and levelInfo grants stars every 25,000 above 100,000", () => {
   const lvlConst = section("    const LEVELS =", "    const THEMES =");
   const lvlFn = section("    function levelInfo(", "    function gamBand(");
   const { LEVELS, levelInfo } = new Function("fmt", `${lvlConst}\n${lvlFn}\nreturn {LEVELS, levelInfo};`)(n => String(n));
 
-  assert.equal(LEVELS.length, 12);
+  assert.equal(LEVELS.length, 14);
   assert.equal(LEVELS[11].name, "سلام");
   assert.equal(LEVELS[11].min, 50000);
+  assert.equal(LEVELS[13].name, "أُنس");
+  assert.equal(LEVELS[13].min, 100000);
   assert.equal(levelInfo(26000).cur.name, "خشوع");
-  assert.equal(levelInfo(50000).stars, 0);
-  assert.equal(levelInfo(75000).stars, 1);
-  assert.equal(levelInfo(100000).stars, 2);
+  assert.equal(levelInfo(100000).stars, 0);
+  assert.equal(levelInfo(125000).stars, 1);
+  assert.equal(levelInfo(150000).stars, 2);
 });
 
 test("himma badges (3x, 10x, 30x) and 5 unlockable themes exist", () => {
