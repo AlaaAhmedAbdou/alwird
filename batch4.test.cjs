@@ -90,4 +90,73 @@ test("Sheikh portrait uses centered 3-column reader grid and Night Dhikr card is
   assert(html.includes("#nightDhikrCard .nmeaning"));
 });
 
+test("Mood feature (حال القلب اليوم) is optional, local-only, sanitized, and computes 7-day threshold & adherence averages", () => {
+  assert(html.includes('id="moodDailyWrap"'));
+  assert(html.includes('id="moodReportCard"'));
+  assert(html.includes('id="secMood"'));
+  assert(html.includes('id="clearMoodLogBtn"'));
+
+  const mStart = appJs.indexOf("    const MOOD_STATES = [");
+  const mEnd = appJs.indexOf("    function cleanWardHistory(", mStart);
+  assert(mStart >= 0 && mEnd > mStart, "Missing MOOD_STATES/cleanMoodLog");
+  const rStart = appJs.indexOf("    function moodReportModel(");
+  const rEnd = appJs.indexOf("    function renderMoodDaily()", rStart);
+  assert(rStart >= 0 && rEnd > rStart, "Missing moodReportModel");
+
+  const dataDate = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const dataRecord = v => !!v && typeof v === "object" && !Array.isArray(v);
+  const dkAddDays = (key, delta) => {
+    const [y, m, d] = key.split("-").map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + delta));
+    return dt.toISOString().slice(0, 10);
+  };
+  const { cleanMoodLog, moodReportModel } = new Function(
+    "dataDate", "dataRecord", "dkAddDays",
+    `${appJs.slice(mStart, mEnd)}\n${appJs.slice(rStart, rEnd)}; return {cleanMoodLog, moodReportModel};`
+  )(dataDate, dataRecord, dkAddDays);
+
+  // Sanitization drops invalid dates/moods and trims note to 120 chars
+  const cleaned = cleanMoodLog({
+    "2026-12-08": { mood: "sakina", note: "  يوم طيب  ", ts: 123 },
+    "bad-date": { mood: "sakina" },
+    "2026-12-07": { mood: "invalid_mood" }
+  });
+  assert.deepEqual(Object.keys(cleaned), ["2026-12-08"]);
+  assert.equal(cleaned["2026-12-08"].note, "يوم طيب");
+
+  // Report model requires 7 days before showing adherence breakdown
+  const today = "2026-12-08";
+  const under7 = moodReportModel(today, { "2026-12-08": { mood: "sakina" } }, [], 80);
+  assert.equal(under7.strip.length, 14);
+  assert.equal(under7.ready, false);
+  assert.equal(under7.totalMoodDays, 1);
+
+  const log7 = {
+    "2026-12-02": { mood: "sakina" },
+    "2026-12-03": { mood: "sakina" },
+    "2026-12-04": { mood: "tired" },
+    "2026-12-05": { mood: "tired" },
+    "2026-12-06": { mood: "steady" },
+    "2026-12-07": { mood: "gratitude" },
+    "2026-12-08": { mood: "sakina" }
+  };
+  const finished = [
+    { key: "2026-12-02", pct: 90 },
+    { key: "2026-12-03", pct: 80 },
+    { key: "2026-12-04", pct: 50 },
+    { key: "2026-12-05", pct: 60 },
+    { key: "2026-12-06", pct: 70 },
+    { key: "2026-12-07", pct: 85 }
+  ];
+  const full = moodReportModel(today, log7, finished, 100);
+  assert.equal(full.ready, true);
+  assert.equal(full.totalMoodDays, 7);
+  const sakina = full.summary.find(s => s.id === "sakina");
+  const tired = full.summary.find(s => s.id === "tired");
+  assert.equal(sakina.count, 3);
+  assert.equal(sakina.avgPct, 90); // (90+80+100)/3
+  assert.equal(tired.count, 2);
+  assert.equal(tired.avgPct, 55); // (50+60)/2
+});
+
 console.log(`${passed} Batch 4 tests passed`);

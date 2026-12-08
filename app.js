@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.08.03";
+const APP_RELEASE = "2026.12.08.04";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -156,7 +156,7 @@ const APP_RELEASE = "2026.12.08.03";
       quran:{unit:"ayah", readMode:"ayah", read:0, readTarget:5, mem:0, memTarget:5, rev:0, revTarget:5, totalKhatmas:0},
       custom:[], weeklyDone:{}, monthlyDone:{}, itemsOff:{},
       notifs:[], notifSettings:{channel:"none", reminders:false, cats:{prayers:true, dhikr:true, deeds:true, agenda:true}},
-      finishedDays:[], dhikrLog:{}, sections:{quran:true, weekly:true, monthly:true}, gam:null,
+      finishedDays:[], dhikrLog:{}, moodLog:{}, sections:{quran:true, weekly:true, monthly:true, mood:true}, gam:null,
       wardHistory:{}, wardPrefs:{focus:"none", readerSize:"normal"}, wardReader:{},
       prayerPrefs:{city:"zagazig", lat:30.5877, lng:31.5020, method:"egypt", madhab:"shafii", hijriAdjust:0, offsets:{fajr:0,dhuhr:0,asr:0,maghrib:0,isha:0}},
       dayStart:4, dayStartMode:"fajr"
@@ -508,7 +508,7 @@ const APP_RELEASE = "2026.12.08.03";
         agenda:state.agenda, prayers:state.prayers, nawafil:state.nawafil, wird:state.wird, adhkar:state.adhkar,
         counters:state.counters, night:state.night, quran:state.quran, custom:state.custom,
         weeklyDone:state.weeklyDone, monthlyDone:state.monthlyDone, itemsOff:state.itemsOff,
-        notifs:state.notifs.slice(0, 30), notifSettings:state.notifSettings, sections:state.sections, finishedDays:state.finishedDays, dhikrLog:state.dhikrLog, gam:state.gam,
+        notifs:state.notifs.slice(0, 30), notifSettings:state.notifSettings, sections:state.sections, finishedDays:state.finishedDays, dhikrLog:state.dhikrLog, moodLog:state.moodLog, gam:state.gam,
         dayStart:dayStartHour(), dayStartMode:dayStartMode(), wardHistory:state.wardHistory, wardTrackingStart:state.wardTrackingStart, wardPrefs:state.wardPrefs, wardReader:state.wardReader, prayerPrefs:state.prayerPrefs };
     }
     function snapshotSignature(s){ return JSON.stringify({...s, savedAt:0}); }
@@ -668,7 +668,7 @@ const APP_RELEASE = "2026.12.08.03";
         !dataRecord(s.user) || typeof s.user.name !== "string" || !s.user.name.trim()) return false;
       if(!s.prayers && !s.wird && !s.counters && !s.quran && s.points == null) return false;
       const records = ["images", "formulas", "notifSettings", "sections", "itemsOff", "prayers", "nawafil",
-        "wird", "adhkar", "night", "quran", "weeklyDone", "monthlyDone", "dhikrLog", "gam", "meta", "wardHistory", "wardPrefs", "wardReader", "prayerPrefs"];
+        "wird", "adhkar", "night", "quran", "weeklyDone", "monthlyDone", "dhikrLog", "moodLog", "gam", "meta", "wardHistory", "wardPrefs", "wardReader", "prayerPrefs"];
       if(records.some(k => s[k] != null && !dataRecord(s[k]))) return false;
       if(s.dayStartMode != null && !["fajr", "fixed"].includes(s.dayStartMode)) return false;
       if(["agenda", "counters", "custom", "notifs", "finishedDays"].some(k =>
@@ -708,6 +708,26 @@ const APP_RELEASE = "2026.12.08.03";
       return true;
     }
     const PROFILE_WARD_IDS = ["morning", "evening", "quran"];
+    const MOOD_STATES = [
+      {id:"sakina", label:"سكينة وإقبال", color:"#2d8a5e", msg:"اللهم ثبّت هذا الإقبال وزدنا منه."},
+      {id:"gratitude", label:"حمد وانشراح", color:"#c79a2b", msg:"لئن شكرتم لأزيدنكم — أدام الله عليك نعمته."},
+      {id:"steady", label:"هدوء عادي", color:"#8c9a92", msg:"الثبات في الأيام العادية هو أصل المداومة."},
+      {id:"tired", label:"تعب أو انشغال", color:"#6c8aa6", msg:"في أيام التعب، أيسر الذكر يكفي — قليلٌ دائم خيرٌ من كثيرٍ منقطع."},
+      {id:"heavy", label:"ضيق أو فتور", color:"#8d7399", msg:"مرّ على القلوب أوقات ثقل — لا لوم عليك، يكفيك اليوم ما تيسّر ولو القليل."}
+    ];
+    const MOOD_MAP = Object.fromEntries(MOOD_STATES.map(m => [m.id, m]));
+    function cleanMoodLog(value){
+      const out = {};
+      Object.keys(value || {}).forEach(day => {
+        if(!dataDate(day) || !dataRecord(value[day])) return;
+        const mood = String(value[day].mood || "");
+        if(!MOOD_MAP[mood]) return;
+        const note = typeof value[day].note === "string" ? value[day].note.trim().slice(0, 120) : "";
+        const ts = typeof value[day].ts === "number" && Number.isFinite(value[day].ts) ? value[day].ts : Date.now();
+        out[day] = note ? {mood, note, ts} : {mood, ts};
+      });
+      return out;
+    }
     function cleanWardHistory(value){
       const history = {};
       Object.keys(value || {}).forEach(day => {
@@ -751,11 +771,13 @@ const APP_RELEASE = "2026.12.08.03";
     function applySnapshotData(s){
       const hadRewardLedger = !!(s.gam && s.gam.ledger && typeof s.gam.ledger === "object" && !Array.isArray(s.gam.ledger));
       state.dhikrLog = (s.dhikrLog && typeof s.dhikrLog === "object" && !Array.isArray(s.dhikrLog)) ? s.dhikrLog : {};
+      state.moodLog = cleanMoodLog(s.moodLog);
       state.gam = Object.assign(gamDefaults(), (s.gam && typeof s.gam === "object" && !Array.isArray(s.gam)) ? s.gam : {});
       state.gam.badges = (state.gam.badges && typeof state.gam.badges === "object") ? state.gam.badges : {};
       if(s.user && s.user.name) state.user = {name:String(s.user.name), id:state.userId || s.user.id || null};
       if(typeof s.points === "number") state.points = s.points;
       ["images", "formulas", "notifSettings", "sections", "itemsOff"].forEach(k => { if(s[k] && typeof s[k] === "object") Object.assign(state[k], s[k]); });
+      if(state.sections.mood === undefined) state.sections.mood = true;
         /* التذكيرات اختيارية: النسخ القديمة اللي كانت مختارة تنبيهات المتصفح بتفضل شغالة،
            وغيرها بيبدأ مقفول */
         if(!s.notifSettings || s.notifSettings.reminders === undefined) state.notifSettings.reminders = state.notifSettings.channel === "browser";
@@ -3625,8 +3647,90 @@ const APP_RELEASE = "2026.12.08.03";
       </svg>`;
       if(note) note.textContent = activeDays ? `أيام مسجّلة هذا الشهر: ${fmt(activeDays)} من ${fmt(daysInMonth)} يوم · متوسط الإنجاز: ${fmt(avgPct)}٪` : "تُلوّن الشجرة تلقائياً مع كل يوم تُسجّله هذا الشهر.";
     }
+    function moodReportModel(today, moodLog, finishedDays, livePct){
+      const byDay = {};
+      (finishedDays || []).forEach(d => { if(d && d.key) byDay[d.key] = Math.max(Number(byDay[d.key]) || 0, Number(d.pct) || 0); });
+      if(typeof livePct === "number" && livePct > 0) byDay[today] = Math.max(Number(byDay[today]) || 0, livePct);
+      const log = moodLog || {};
+      const strip = Array.from({length:14}, (_, i) => {
+        const day = dkAddDays(today, i - 13);
+        const rec = log[day];
+        const info = rec && MOOD_MAP[rec.mood] ? MOOD_MAP[rec.mood] : null;
+        return {day, mood:info ? info.id : null, label:info ? info.label : "بلا تسجيل", color:info ? info.color : "", pct:byDay[day] != null ? byDay[day] : null, note:rec?.note || ""};
+      });
+      const start30 = dkAddDays(today, -29);
+      const buckets = {};
+      let totalMoodDays = 0;
+      Object.keys(log).forEach(day => {
+        if(day < start30 || day > today) return;
+        const rec = log[day];
+        if(!rec || !MOOD_MAP[rec.mood]) return;
+        totalMoodDays++;
+        const b = buckets[rec.mood] || (buckets[rec.mood] = {id:rec.mood, count:0, pctSum:0, pctDays:0});
+        b.count++;
+        if(byDay[day] != null){ b.pctSum += byDay[day]; b.pctDays++; }
+      });
+      const summary = MOOD_STATES.map(m => {
+        const b = buckets[m.id];
+        if(!b || b.count < 1) return null;
+        return {id:m.id, label:m.label, color:m.color, count:b.count, avgPct:b.pctDays ? Math.round(b.pctSum / b.pctDays) : null};
+      }).filter(Boolean);
+      return {strip, summary, totalMoodDays, ready:totalMoodDays >= 7};
+    }
+    function renderMoodDaily(){
+      const wrap = $("#moodDailyWrap"), chips = $("#moodChips"), msg = $("#moodMsg"), noteRow = $("#moodNoteRow"), noteInput = $("#moodNoteInput");
+      if(!wrap || !chips) return;
+      wrap.classList.toggle("hidden", !secOn("mood"));
+      if(!secOn("mood")) return;
+      const day = todayKey();
+      const rec = (state.moodLog && state.moodLog[day]) || null;
+      const active = rec && MOOD_MAP[rec.mood] ? MOOD_MAP[rec.mood] : null;
+      chips.innerHTML = MOOD_STATES.map(m =>
+        `<button type="button" class="mood-chip" data-mood-pick="${m.id}" aria-pressed="${active?.id === m.id}"><span class="mdot" style="background:${m.color}" aria-hidden="true"></span>${m.label}</button>`
+      ).join("");
+      if(msg){
+        msg.textContent = active ? active.msg : "";
+        msg.classList.toggle("hidden", !active);
+      }
+      if(noteRow) noteRow.classList.toggle("hidden", !active);
+      if(noteInput && document.activeElement !== noteInput) noteInput.value = active ? (rec.note || "") : "";
+    }
+    function renderMoodReport(){
+      const card = $("#moodReportCard"), body = $("#moodReportBody");
+      if(!card || !body) return;
+      card.classList.toggle("hidden", !secOn("mood"));
+      if(!secOn("mood")) return;
+      const today = todayKey();
+      let livePct = 0;
+      try{ livePct = Number(progressParts().pct) || 0; }catch(e){}
+      const model = moodReportModel(today, state.moodLog, state.finishedDays, livePct);
+      const anyStrip = model.strip.some(d => d.mood);
+      if(!anyStrip && model.totalMoodDays === 0){
+        body.innerHTML = '<p class="hint" style="margin:0">لو سجّلت حال قلبك اليوم (اختياريًا في آخر صفحة «يومي»)، هتظهر هنا قراءة هادئة لتطور حال قلبك وعلاقته بمداومتك على الورد.</p>';
+        return;
+      }
+      const stripHTML = '<div class="mood-strip" role="list" aria-label="حال القلب خلال آخر ١٤ يومًا">' + model.strip.map(d => {
+        const dayNum = fmt(Number(d.day.slice(-2)));
+        const tip = d.day + " · " + d.label + (d.pct != null ? " · إنجاز " + fmt(d.pct) + "٪" : "") + (d.note ? " · " + d.note : "");
+        return `<div class="mood-day-dot" role="listitem" title="${esc(tip)}"><i style="${d.color ? "background:" + d.color + ";border-color:" + d.color : ""}"></i><span>${dayNum}</span></div>`;
+      }).join("") + '</div>';
+      let statsHTML = "";
+      if(!model.ready){
+        const left = 7 - model.totalMoodDays;
+        statsHTML = `<p class="hint" style="margin:.4rem 0 0">سجّلت ${fmt(model.totalMoodDays)} يوم في آخر ٣٠ يومًا. ملخص العلاقة بين حال القلب والالتزام يظهر بعد إكمال ٧ أيام تسجيل (متبقي ${fmt(left)} يوم) عشان تكون الصورة صادقة ومتزنة.</p>`;
+      } else {
+        statsHTML = '<div style="margin-top:.45rem">' + model.summary.map(row => {
+          const pctTxt = row.avgPct != null ? fmt(row.avgPct) + "٪" : "—";
+          const gentle = (row.id === "tired" || row.id === "heavy") && row.avgPct != null && row.avgPct > 0
+            ? ` <span class="hint" style="font-size:.74rem">(ثباتٌ يُحمد)</span>` : "";
+          return `<div class="mood-stat-row"><span><span style="display:inline-block;width:.55rem;height:.55rem;border-radius:50%;background:${row.color};margin-inline-end:.35rem"></span><b>${row.label}</b> <span class="hint">(${fmt(row.count)} يوم)</span></span><span>متوسط الإنجاز: <b>${pctTxt}</b>${gentle}</span></div>`;
+        }).join("") + '</div>';
+      }
+      body.innerHTML = stripHTML + statsHTML;
+    }
     function renderReports(){
       try{ renderMonthlyTree(); }catch(e){}
+      try{ renderMoodReport(); }catch(e){}
       if(!state.user) return;
       try{ logDhikr(); renderDhikrStats(); }catch(e){}
       renderPointsReport();
@@ -5001,10 +5105,14 @@ const APP_RELEASE = "2026.12.08.03";
       const wo = $("#weeklyOffHint"), mo = $("#monthlyOffHint");
       if(wo) wo.classList.toggle("hidden", secOn("weekly"));
       if(mo) mo.classList.toggle("hidden", secOn("monthly"));
-      const cq = $("#secQuran"), cw = $("#secWeekly"), cm = $("#secMonthly");
+      const cq = $("#secQuran"), cw = $("#secWeekly"), cm = $("#secMonthly"), cmd = $("#secMood");
       if(cq) cq.checked = secOn("quran");
       if(cw) cw.checked = secOn("weekly");
       if(cm) cm.checked = secOn("monthly");
+      if(cmd) cmd.checked = secOn("mood");
+      const md = $("#moodDailyWrap"), mr = $("#moodReportCard");
+      if(md) md.classList.toggle("hidden", !secOn("mood"));
+      if(mr) mr.classList.toggle("hidden", !secOn("mood"));
     }
     document.addEventListener("change", e => {
       const a = e.target.closest ? e.target.closest("[data-act]") : null;
@@ -5171,17 +5279,55 @@ const APP_RELEASE = "2026.12.08.03";
         renderGamification();
         toast(pz.checked ? "السلسلة موقوفة مؤقتًا — ترجع تكمل من مكانك" : "السلسلة رجعت شغالة");
       });
-      [["secQuran","quran"],["secWeekly","weekly"],["secMonthly","monthly"]].forEach(([id,key]) => {
+      [["secQuran","quran"],["secWeekly","weekly"],["secMonthly","monthly"],["secMood","mood"]].forEach(([id,key]) => {
         const el = $("#" + id);
         if(!el) return;
         el.addEventListener("change", () => {
-          state.sections = state.sections || {quran:true, weekly:true, monthly:true};
+          state.sections = state.sections || {quran:true, weekly:true, monthly:true, mood:true};
           state.sections[key] = !!el.checked;
           saveDataSoon();
           applySections();
-          renderQuests(); renderWeekly(); renderMonthly(); updateProgress();
+          renderQuests(); renderWeekly(); renderMonthly(); try{ renderMoodDaily(); renderMoodReport(); }catch(e){} updateProgress();
           toast(el.checked ? "القسم رجع ظاهر" : "القسم اتقفل — بياناته محفوظة");
         });
+      });
+      const clearMoodBtn = $("#clearMoodLogBtn");
+      if(clearMoodBtn) clearMoodBtn.addEventListener("click", () => {
+        if(!state.user) return;
+        if(!confirm("مسح سجل حال القلب فقط؟ باقي تسجيلات الورد والصلوات لن تتأثر.")) return;
+        state.moodLog = {};
+        saveData();
+        renderMoodDaily();
+        renderMoodReport();
+        toast("تم مسح سجل حال القلب");
+      });
+      document.addEventListener("click", e => {
+        const mp = e.target.closest ? e.target.closest("[data-mood-pick]") : null;
+        if(!mp || !state.user) return;
+        const mood = mp.dataset.moodPick;
+        if(!MOOD_MAP[mood]) return;
+        const day = todayKey();
+        state.moodLog = state.moodLog || {};
+        if(state.moodLog[day]?.mood === mood){
+          delete state.moodLog[day];
+        } else {
+          const prevNote = state.moodLog[day]?.note || "";
+          state.moodLog[day] = prevNote ? {mood, note:prevNote, ts:Date.now()} : {mood, ts:Date.now()};
+        }
+        saveDataSoon();
+        renderMoodDaily();
+        try{ renderMoodReport(); }catch(err){}
+      });
+      const moodNoteEl = $("#moodNoteInput");
+      if(moodNoteEl) moodNoteEl.addEventListener("input", () => {
+        if(!state.user) return;
+        const day = todayKey();
+        if(!state.moodLog || !state.moodLog[day]) return;
+        const txt = moodNoteEl.value.trim().slice(0, 120);
+        if(txt) state.moodLog[day].note = txt;
+        else delete state.moodLog[day].note;
+        state.moodLog[day].ts = Date.now();
+        saveDataSoon();
       });
       const fx = $("#gamiFx");
       if(fx) fx.addEventListener("change", () => {
@@ -5847,6 +5993,7 @@ const APP_RELEASE = "2026.12.08.03";
       lazyTabs = {};
       $("#uiPoints").textContent = fmt(state.points);
       renderPrayers(); renderWird(); try{ renderAdhkar(); }catch(e){} renderCounters(); renderQuran(); renderCustom();
+      try{ renderMoodDaily(); }catch(e){}
       if(state.user) renderWardYesterday();
       try{ renderDayStartLine(); }catch(e){}
       updateProgress();
