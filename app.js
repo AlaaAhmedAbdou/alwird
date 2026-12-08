@@ -408,7 +408,24 @@ const APP_RELEASE = "2026.12.08.01";
       try{ dayTxt = dkParse(tk).toLocaleDateString("ar-EG", {weekday:"long", day:"numeric", month:"long"}); }catch(e){}
       const hijri = typeof getHijriInfo === "function" ? getHijriInfo(dkParse(tk)) : {text:""};
       const dateButton = $("#activeDayLabel");
-      dateButton.textContent = "يوم التسجيل: " + dayTxt + (hijri.text ? " · " + hijri.text : "");
+      let sunnahTag = "";
+      try{
+        const dObj = dkParse(tk);
+        const dow = dObj.getDay();
+        const adj = Number(state.prayerPrefs?.hijriAdjust) || 0;
+        const adjD = new Date(dObj.getFullYear(), dObj.getMonth(), dObj.getDate() + adj);
+        const hDay = parseInt(new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {day:"numeric"}).format(adjD), 10) || 0;
+        const isWhite = hDay === 13 || hDay === 14 || hDay === 15;
+        const isMonThu = dow === 1 || dow === 4;
+        if(isWhite && isMonThu) sunnahTag = " · الأيام البيض وسُنة";
+        else if(isWhite) sunnahTag = " · الأيام البيض";
+        else if(isMonThu) sunnahTag = " · صيام سُنة";
+        if(dateButton){
+          dateButton.style.borderColor = sunnahTag ? "var(--gold)" : "";
+          dateButton.style.background = sunnahTag ? "var(--gold-soft)" : "";
+        }
+      }catch(e){}
+      dateButton.textContent = "يوم التسجيل: " + dayTxt + (hijri.text ? " · " + hijri.text : "") + sunnahTag;
       dateButton.title = dateButton.textContent;
       if(mode === "fixed"){
         el.textContent = "دلوقتي: يومك الحالي " + dayTxt + "، وبيخلص الساعة " + (HOUR_TXT[dayStartHour()] || "٤ الفجر") + ".";
@@ -5670,6 +5687,17 @@ const APP_RELEASE = "2026.12.08.01";
           else if(m === 12 && day >= 1 && day <= 9) season = {t:"✨ العشر الأوائل من ذي الحجة · اليوم " + fmt(day), s: day === 9 ? "يوم عرفة — صيامه يكفّر سنتين" : "خير أيام الدنيا — أكثروا من التكبير والذكر"};
           else if(day === 1) season = {t:"🌙 هلال شهر " + mName, s:"اللهم أهله علينا باليُمن والإيمان والسلامة والإسلام"};
           else if(m === 1 || m === 7 || m === 11 || m === 12) season = {t:"🌿 من الأشهر الحُرُم (" + mName + ")", s:"فاجتهد في الطاعة واجتنب الظلم"};
+          if(!season){
+            const dow = d.getDay();
+            let afterMaghrib = false;
+            try{
+              const pt = calcPrayerTimes(d);
+              if(pt && pt.maghrib != null) afterMaghrib = (d.getHours() * 60 + d.getMinutes()) >= pt.maghrib;
+            }catch(err){}
+            if((dow === 4 && afterMaghrib) || dow === 5){
+              season = {t:"🌿 ليلة الجمعة المباركة", s:"أكثروا من الصلاة على النبي ﷺ"};
+            }
+          }
         }catch(e){}
         banner.classList.toggle("hidden", !season);
         if(season){

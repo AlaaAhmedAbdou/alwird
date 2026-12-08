@@ -343,9 +343,11 @@
       .tasbih-btn{display:inline-flex;align-items:center;justify-content:center;background:var(--gold-soft);border:1.5px solid var(--gold);color:#7a5c07;border-radius:7px;padding:.12rem .35rem;font-weight:800;min-height:2rem;font-size:.82rem;white-space:nowrap;flex:none}
       @media (prefers-color-scheme: dark){.tasbih-btn{color:var(--gold)}}
       .deed .btn.small,.deed .donebtn{min-height:44px;padding:.2rem .55rem;font-size:.78rem;border:1px solid var(--line);border-radius:9px;white-space:nowrap}
-      .night-target-row,.night-tools{gap:.25rem}
+      .night-target-row,.night-tools{gap:.22rem}
+      .night-target-row{flex-wrap:nowrap}
       .night-tools{display:inline-flex;align-items:center;flex:none}
-      .night-target-row #nightTarget{width:74px}
+      .night-target-row #nightTarget{width:62px}
+      #nightDhikrCard{padding-block:.6rem}
       .night-name-progress{display:flex;align-items:baseline;gap:.25rem .45rem;margin:.35rem 0 0;font-size:.75rem;line-height:1.4}
       .night-name-position{flex:none;font-weight:700}
       .night-name-stage{min-width:0}
@@ -1340,6 +1342,7 @@
     <dialog class="ward-reader" id="wardReader" aria-labelledby="wardReaderTitle">
       <div class="ward-reader-head">
         <h2 id="wardReaderTitle">قراءة الورد</h2>
+        <img src="images/sheikh-dua.jpg" alt="فضيلة الشيخ صالح أبو خليل" style="width:42px;height:42px;border-radius:10px;object-fit:cover;border:1px solid var(--line);flex:none" loading="lazy" decoding="async" />
         <button class="btn ghost" id="wardReaderSize" type="button" aria-pressed="false" disabled>خط أكبر</button>
         <button class="btn ghost" id="wardReaderClose" type="button">إغلاق</button>
       </div>
