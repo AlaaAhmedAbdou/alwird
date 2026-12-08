@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.08.29";
+const APP_RELEASE = "2026.12.08.31";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -150,6 +150,7 @@ const APP_RELEASE = "2026.12.08.29";
       personalFormulas:[],
       wirdFormulaVersion:WIRD_FORMULA_VERSION,
       agenda:[{title:"مراجعة ورد الأسبوع", date:"", time:"20:00", note:""}],
+      occasions:{hidden:[], mawlids:[]},
       prayers:{}, nawafil:{}, wird:{morning:false, evening:false, fawatihMorning:false, fawatihEvening:false},
       adhkar:{morning:false, evening:false},
       ramadan:{tarawih:false, tahajjud:false},
@@ -508,7 +509,7 @@ const APP_RELEASE = "2026.12.08.29";
       return { v:3, savedAt:Date.now(), meta:{day:state._loadedDay || todayKey(), week:state._loadedWeek || weekKey(), month:state._loadedMonth || monthKey()},
         user:state.user, points:state.points, images:state.images, formulas:state.formulas, wirdFormulaVersion:state.wirdFormulaVersion,
         personalFormulas:state.personalFormulas,
-        agenda:state.agenda, prayers:state.prayers, nawafil:state.nawafil, wird:state.wird, adhkar:state.adhkar,
+        agenda:state.agenda, occasions:state.occasions, prayers:state.prayers, nawafil:state.nawafil, wird:state.wird, adhkar:state.adhkar,
         counters:state.counters, night:state.night, quran:state.quran, custom:state.custom,
         weeklyDone:state.weeklyDone, monthlyDone:state.monthlyDone, itemsOff:state.itemsOff,
         notifs:state.notifs.slice(0, 30), notifSettings:state.notifSettings, sections:state.sections, finishedDays:state.finishedDays, dhikrLog:state.dhikrLog, moodLog:state.moodLog, gam:state.gam,
@@ -683,6 +684,7 @@ const APP_RELEASE = "2026.12.08.29";
           typeof f.name !== "string" || !f.name.trim() || typeof f.text !== "string" || !f.text.trim() ||
           !Object.hasOwn(PERSONAL_FORMULA_PLACES, f.place)) ||
         new Set(s.personalFormulas.map(f => f.id)).size !== s.personalFormulas.length)) return false;
+      if(s.occasions != null && !validOccasionSettings(s.occasions)) return false;
       if(s.dayStartMode != null && !["fajr", "fixed"].includes(s.dayStartMode)) return false;
       if(["agenda", "counters", "custom", "notifs", "finishedDays"].some(k =>
         s[k] != null && (!Array.isArray(s[k]) || !s[k].every(dataRecord)))) return false;
@@ -791,6 +793,7 @@ const APP_RELEASE = "2026.12.08.29";
       if(typeof s.points === "number") state.points = s.points;
       ["images", "formulas", "notifSettings", "sections", "itemsOff"].forEach(k => { if(s[k] && typeof s[k] === "object") Object.assign(state[k], s[k]); });
       state.personalFormulas = s.personalFormulas || [];
+      if(s.occasions) state.occasions = s.occasions;
       if(state.sections.mood === undefined) state.sections.mood = true;
         /* التذكيرات اختيارية: النسخ القديمة اللي كانت مختارة تنبيهات المتصفح بتفضل شغالة،
            وغيرها بيبدأ مقفول */
@@ -955,7 +958,7 @@ const APP_RELEASE = "2026.12.08.29";
       const list = $("#notifList");
       list.innerHTML = state.notifs.length ? state.notifs.map(n =>
         `<div class="notif-item"><b>${esc(n.title)}</b><div>${esc(n.body)}</div><div class="hint">${esc(n.time)}</div></div>`).join("")
-        : '<p class="hint">لا توجد إشعارات بعد.</p>';
+        : '<p class="hint">مفيش إشعارات لسه.</p>';
       const unread = state.notifs.reduce((count, notification) => count + (notification.read === true ? 0 : 1), 0);
       const badge = $("#bellBadge");
       badge.textContent = fmt(unread);
@@ -1038,6 +1041,7 @@ const APP_RELEASE = "2026.12.08.29";
       $("#uiName").textContent = rec.name;
       $("#avatarInit").textContent = rec.name.charAt(0);
       resetPersonalFormulaForm();
+      resetMawlidForm();
       const migratedFormulas = migratePersonalFormulas(state, DEFAULT_ADHKAR_MORNING, DEFAULT_ADHKAR_EVENING);
       applyImages(); renderAll(); renderNotifs();
       if(loaded){
@@ -1046,7 +1050,7 @@ const APP_RELEASE = "2026.12.08.29";
         if(!state._rolledOnLoad && !migratedFormulas) lastSavedSignature = snapshotSignature(snapshot());
       }
       void syncSystemNotifications(true);
-      if(!silent) addNotif("أهلا بك في الورد الخليلى", "يوم مبارك — ابدأ بتسجيل صلواتك وأورادك.", "deeds");
+      if(!silent) addNotif("أهلا بك في الورد الخليلي", "يوم مبارك — ابدأ سجّل صلواتك وأورادك.", "deeds");
       saveData();
       checkWardReminder();
       checkReminders(new Date(), true);
@@ -1075,11 +1079,11 @@ const APP_RELEASE = "2026.12.08.29";
           if(r.error){ $("#loginErr").textContent = r.error; return; }
           $("#loginErr").textContent = "";
           enterUser(r.rec);
-          toast("تم إنشاء حسابك على هذا الهاتف ✓");
+          toast("حسابك اتعمل على الموبايل ده ✓");
           return;
         }
         const rec = findUserByName(name);
-        if(!rec){ $("#loginErr").textContent = "الحساب ده مش موجود على الهاتف ده — اختر حسابك من القائمة، أو أنشئ حسابًا جديدًا من الزر اللي تحت."; return; }
+        if(!rec){ $("#loginErr").textContent = "الحساب ده مش موجود على الموبايل ده. اختار حسابك من القائمة أو اعمل حساب جديد من الزر اللي تحت."; return; }
         try{
           if(!(await matchesLock(rec, pass))){
             pinAttempts++;
@@ -1176,6 +1180,8 @@ const APP_RELEASE = "2026.12.08.29";
       });
       return activate;
     }
+    const selectPeriodTab = bindSectionTabs("#periodTabs");
+    bindSectionTabs("#agendaTabs");
     const selectReportTab = bindSectionTabs("#reportTabs", () => renderReports());
     const selectSettingsTab = bindSectionTabs("#settingsTabs");
     function openSettingsSection(tabId){
@@ -1811,7 +1817,7 @@ const APP_RELEASE = "2026.12.08.29";
         toast("تم حفظ إحداثيات موقعك محليًا على الجهاز ✓");
         ptLocate.disabled = false;
       }, () => {
-        toast("تعذّر تحديد الموقع — يمكنك اختيار أقرب مدينة من القائمة");
+        toast("ما قدرناش نحدد موقعك. اختار أقرب مدينة من القائمة");
         ptLocate.disabled = false;
       }, {timeout:8000});
     });
@@ -2267,7 +2273,7 @@ const APP_RELEASE = "2026.12.08.29";
     function renderWird(){
       const mk = (key, title, windowTxt, fwKey) => `
         <div class="deed-line">
-          <button class="sunnah-chip ${state.wird[fwKey] ? "done" : ""}" data-fawatih="${fwKey}" title="الفواتح — اضغط لما تخلصها">فواتح${state.wird[fwKey] ? " ✓" : ""}</button>
+          <button class="sunnah-chip ${state.wird[fwKey] ? "done" : ""}" data-fawatih="${fwKey}" title="الفواتح — دوس لما تخلصها">فواتح${state.wird[fwKey] ? " ✓" : ""}</button>
           <div style="flex:1 1 auto;min-width:0"><span class="dname">${title}</span><span class="dmeta">${windowTxt}${wardDayStatus(todayKey(), key) === "partial" ? " · قراءة جزئية" : ""}</span></div>
           <button class="donebtn ${state.wird[key] ? "done" : ""}" data-wird="${key}" aria-pressed="${!!state.wird[key]}">${state.wird[key] ? "تم ✓" : "تم"}</button>
           <button class="btn ghost small" data-ward-read="${key}" aria-label="قراءة ${title}">${wardDayStatus(todayKey(),key) === "partial" ? "كمّل" : "اقرأ"}</button>
@@ -3077,7 +3083,10 @@ const APP_RELEASE = "2026.12.08.29";
       if(!d.name) return;
       state.custom.push(d); e.target.reset(); $("#ndTarget").value = 100;
       renderCustom(); updateProgress(); toast("تمت إضافة العمل «" + d.name + "»");
-      if(d.period === "weekly") gotoTab("weekly"); if(d.period === "monthly") gotoTab("monthly");
+      if(d.period !== "daily"){
+        selectPeriodTab($(d.period === "weekly" ? "#periodTabWeekly" : "#periodTabMonthly"));
+        gotoTab("periods");
+      }
     });
 
     /* ---------- weekly / monthly ---------- */
@@ -3494,7 +3503,6 @@ const APP_RELEASE = "2026.12.08.29";
       const {pct, done, total} = progressParts(null, entryDetails);
       try{ autoRecordDay(pct, entryDetails); }catch(e){}
       $("#matrixPct").textContent = isOzrActive() ? "راحة" : fmt(matrixPctCalc()) + "٪";
-      $("#dayPct").textContent = pct >= 100 ? fmt(pct) + "٪ · تم بحمد الله" : fmt(pct) + "٪"; $("#dayBar").style.width = pct + "%";
       applySections(); gamiUpdateBar();
       renderWardFocus();
       try{ renderNowStepCard(); }catch(e){}
@@ -3592,7 +3600,7 @@ const APP_RELEASE = "2026.12.08.29";
       const fraction = saved.counted ? Math.max(0,Math.min(1,(Number(saved.value)||0)/Math.max(1,Number(saved.target)||1))) : (saved.value ? 1 : 0);
       return {status:fraction >= 1 ? "done" : fraction > 0 ? "partial" : "missed",fraction,value:Number(saved.value)||0,target:Number(saved.target)||1,counted:!!saved.counted,unit};
     }
-    const REPORT_STATUS_LABELS = {done:"مكتمل",partial:"جزئي",missed:"لم يُسجَّل",unknown:"لا توجد بيانات"};
+    const REPORT_STATUS_LABELS = {done:"مكتمل",partial:"جزئي",missed:"ما اتسجّلش",unknown:"مفيش بيانات"};
     function reportRangeDays(from,to){
       if(!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to || to > todayKey()) return null;
       const length = dkDaysBetween(from,to)+1;
@@ -3688,7 +3696,7 @@ const APP_RELEASE = "2026.12.08.29";
         });
       }
       function formatCommitment({done,total}){
-        if(!total) return '<span class="wkv">لا توجد بيانات مسجّلة</span>';
+        if(!total) return '<span class="wkv">مفيش بيانات مسجّلة</span>';
         const rate = fmt(Math.round(done * 100 / total)) + "٪";
         return '<span class="wkv">المسجّل ' + fmt(done) + " من " + fmt(total) + '</span>' +
           '<span class="wkl">نسبة البند ' + rate + '</span>';
@@ -3700,7 +3708,7 @@ const APP_RELEASE = "2026.12.08.29";
         ["النوافل", totals.nawafil]
       ];
       $("#prayerCommitmentReport").innerHTML =
-        '<p class="hint">كل نسبة هنا تخص البند نفسه في الفترة المختارة. نسب التقرير منفصلة عن نسبة الإنجاز اليومية والنقاط. نسبة الجماعة تُحسب من الفروض المكتملة اللي اخترت لها طريقة أداء.</p>' +
+        '<p class="hint">كل نسبة هنا تخص البند نفسه في الفترة المختارة. نسب التقرير منفصلة عن نسبة الإنجاز اليومية والنقاط. نسبة الجماعة بتتحسب من الفروض اللي سجّلتها وحددت طريقة أدائها.</p>' +
         '<div class="week-grid">' + cards.map(([label,value]) => '<div class="wk"><span class="wkl">' + label + '</span>' + formatCommitment(value) + '</div>').join("") + '</div>' +
         '<p class="hint" style="margin:.5rem 0 0">أيام بها تفاصيل محفوظة: ' + fmt(savedDays) + '.</p>' +
         (totals.group.unknown ? '<p class="hint">فروض مكتملة من غير طريقة أداء مؤكدة: ' + fmt(totals.group.unknown) + '.</p>' : "");
@@ -3806,7 +3814,7 @@ const APP_RELEASE = "2026.12.08.29";
         <text x="210" y="528" text-anchor="middle" font-size="10.5" fill="#69766b">كل غصن يومٌ — ٥ أوراق للصلاة · ثمرة للورد · زهرة للقرآن والأذكار</text>
         ${clusters}
       </svg>`;
-      if(note) note.textContent = activeDays ? `أيام مسجّلة هذا الشهر: ${fmt(activeDays)} من ${fmt(daysInMonth)} يوم · متوسط الإنجاز: ${fmt(avgPct)}٪` : "تُلوّن الشجرة تلقائياً مع كل يوم تُسجّله هذا الشهر.";
+      if(note) note.textContent = activeDays ? `أيام سجّلتها الشهر ده: ${fmt(activeDays)} من ${fmt(daysInMonth)} يوم · متوسط الإنجاز: ${fmt(avgPct)}٪` : "الشجرة بتتلوّن تلقائيًا مع كل يوم بتسجّله الشهر ده.";
     }
     function moodReportModel(today, moodLog, finishedDays, livePct){
       const byDay = {};
@@ -4298,16 +4306,186 @@ const APP_RELEASE = "2026.12.08.29";
       renderDhikrStats();
     });
 
+    /* ---------- religious occasions ---------- */
+    const HIJRI_OCCASION_MONTHS = ["المحرّم","صفر","ربيع الأول","ربيع الآخر","جمادى الأولى","جمادى الآخرة",
+      "رجب","شعبان","رمضان","شوّال","ذو القعدة","ذو الحجة"];
+    const RELIGIOUS_OCCASIONS = [
+      {id:"hijri-year", name:"رأس السنة الهجرية", month:1, day:1},
+      {id:"ashura", name:"يوم عاشوراء", month:1, day:10},
+      {id:"mawlid-nabawi", name:"المولد النبوي الشريف", month:3, day:12},
+      {id:"isra", name:"ليلة الإسراء والمعراج", month:7, day:27, night:true},
+      {id:"nisf-shaban", name:"ليلة النصف من شعبان", month:8, day:15, night:true}
+    ];
+    let occasionCalendar;
+    function validMawlid(item){
+      if(!item || typeof item !== "object" || typeof item.id !== "string" || !/^[\w-]+$/.test(item.id) ||
+        typeof item.name !== "string" || !item.name.trim() || item.name.length > 120 || typeof item.show !== "boolean") return false;
+      if(item.calendar === "gregorian") return dataDate(item.date);
+      return item.calendar === "hijri" && Number.isInteger(item.month) && item.month >= 1 && item.month <= 12 &&
+        Number.isInteger(item.day) && item.day >= 1 && item.day <= 30;
+    }
+    function validOccasionSettings(settings){
+      return dataRecord(settings) && Array.isArray(settings.hidden) && settings.hidden.every(id => typeof id === "string") &&
+        Array.isArray(settings.mawlids) && settings.mawlids.every(validMawlid) &&
+        new Set(settings.mawlids.map(item => item.id)).size === settings.mawlids.length;
+    }
+    function readOccasionHijriDay(date, adjustment){
+      try{
+        occasionCalendar ||= new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {month:"numeric", day:"numeric"});
+        const adjusted = new Date(date.getFullYear(), date.getMonth(), date.getDate() + adjustment, 12);
+        const parts = occasionCalendar.formatToParts(adjusted);
+        return {month:Number(parts.find(part => part.type === "month")?.value),
+          day:Number(parts.find(part => part.type === "day")?.value)};
+      }catch(e){ return {}; }
+    }
+    function occasionNotices(date, minutes, adjustment, times, settings){
+      const afterMaghrib = minutes >= (times.maghrib ?? 1080);
+      const beforeFajr = minutes < (times.fajr ?? 240);
+      const hijri = readOccasionHijriDay(date, adjustment);
+      const night = afterMaghrib ? readOccasionHijriDay(date, adjustment + 1) : beforeFajr ? hijri : {};
+      const matches = (item, day) => item.month === day.month && item.day === day.day;
+      const selected = RELIGIOUS_OCCASIONS.filter(item => !settings.hidden.includes(item.id) &&
+        matches(item, item.night ? night : hijri));
+      const today = dayKey(date);
+      return selected.concat(settings.mawlids.filter(item => item.show &&
+        (item.calendar === "hijri" ? matches(item, hijri) : item.date === today)));
+    }
+    function renderOccasionBanner(now = new Date()){
+      const banner = $("#ramadanBanner"), list = $("#occasionBannerNotices");
+      const wall = cityWallParts(now);
+      const date = new Date(wall.year, wall.month - 1, wall.day, 12);
+      const minutes = wall.hour * 60 + wall.minute;
+      const adjustment = Number(state.prayerPrefs?.hijriAdjust) || 0;
+      const notices = occasionNotices(date, minutes, adjustment, getTodayPrayerTimes(now), state.occasions);
+      const names = notices.map(item => item.name);
+      if(list.children.length !== names.length || names.some((name, i) => list.children[i].textContent !== name)){
+        list.replaceChildren(...names.map(name => {
+          const line = document.createElement("li");
+          line.textContent = name;
+          return line;
+        }));
+      }
+      list.hidden = !names.length;
+      banner.classList.toggle("hidden", list.hidden && $("#seasonBannerCopy").hidden);
+    }
+    function renderOccasionSettings(){
+      const settings = state.occasions;
+      $("#religiousOccasions").querySelectorAll("input").forEach(input => {
+        input.checked = !settings.hidden.includes(input.value);
+      });
+      $("#mawlidList").innerHTML = settings.mawlids.length ? settings.mawlids.map(item => {
+        const date = item.calendar === "hijri" ?
+          fmt(item.day) + " " + HIJRI_OCCASION_MONTHS[item.month - 1] + " · كل سنة هجرية" :
+          dkParse(item.date).toLocaleDateString("ar-EG", {calendar:"gregory", day:"numeric", month:"long", year:"numeric"});
+        return `<div class="list-item mawlid-item">
+          <div><span class="dname">${esc(item.name)}</span><span class="dmeta">${esc(date)}${item.show ? " · هيظهر في البانر" : ""}</span></div>
+          <div class="rowflex">
+            <button class="btn ghost small" type="button" data-mawlid-edit="${item.id}" aria-label="تعديل ${esc(item.name)}">تعديل</button>
+            <button class="btn ghost small" type="button" data-mawlid-remove="${item.id}" aria-label="حذف ${esc(item.name)}">حذف</button>
+          </div></div>`;
+      }).join("") : '<p class="hint">لسه ما سجّلتش موالد.</p>';
+    }
+    function saveOccasionSettings(settings){
+      const previous = state.occasions;
+      state.occasions = settings;
+      if(!saveData()){
+        state.occasions = previous;
+        renderOccasionSettings();
+        toast("ما قدرناش نحفظ التغيير.");
+        return false;
+      }
+      renderOccasionSettings();
+      renderOccasionBanner();
+      return true;
+    }
+    function showMawlidDateFields(){
+      const hijri = $("#mawlidCalendar").value === "hijri";
+      $("#mawlidGregorianField").hidden = hijri;
+      $("#mawlidDate").disabled = hijri;
+      $("#mawlidHijriFields").hidden = !hijri;
+      $("#mawlidMonth").disabled = !hijri;
+      $("#mawlidDay").disabled = !hijri;
+    }
+    function resetMawlidForm(){
+      const form = $("#mawlidForm");
+      form.reset();
+      delete form.dataset.editId;
+      $("#mawlidSubmit").textContent = "إضافة المولد";
+      $("#mawlidCancel").hidden = true;
+      showMawlidDateFields();
+    }
+    $("#religiousOccasions").innerHTML = RELIGIOUS_OCCASIONS.map(item =>
+      `<label class="occasion-choice">
+        <input type="checkbox" value="${item.id}" checked />
+        <span>${item.name} <small class="hint">${fmt(item.day)} ${HIJRI_OCCASION_MONTHS[item.month - 1]}</small></span>
+      </label>`).join("");
+    $("#mawlidMonth").innerHTML = HIJRI_OCCASION_MONTHS.map((month, i) =>
+      `<option value="${i + 1}">${month}</option>`).join("");
+    $("#religiousOccasions").addEventListener("change", () => {
+      if(!state.user) return;
+      const hidden = Array.from($("#religiousOccasions").querySelectorAll("input:not(:checked)"), input => input.value);
+      saveOccasionSettings({...state.occasions, hidden});
+    });
+    $("#mawlidCalendar").addEventListener("change", showMawlidDateFields);
+    $("#mawlidCancel").addEventListener("click", () => { resetMawlidForm(); $("#mawlidName").focus(); });
+    $("#mawlidForm").addEventListener("submit", event => {
+      event.preventDefault();
+      if(!state.user) return;
+      const form = event.currentTarget, editId = form.dataset.editId;
+      const calendar = $("#mawlidCalendar").value;
+      const item = {
+        id:editId || agendaId(), name:$("#mawlidName").value.trim(), calendar, show:$("#mawlidShow").checked,
+        ...(calendar === "hijri" ? {month:Number($("#mawlidMonth").value), day:Number($("#mawlidDay").value)} :
+          {date:$("#mawlidDate").value})
+      };
+      if(!validMawlid(item)){ toast("اكتب اسم المولد واختار تاريخ صحيح."); return; }
+      const previous = state.occasions.mawlids;
+      const mawlids = editId ? previous.map(entry => entry.id === editId ? item : entry) : [...previous, item];
+      if(saveOccasionSettings({...state.occasions, mawlids})){
+        resetMawlidForm();
+        $("#mawlidName").focus();
+        toast(editId ? "اتحفظ تعديل المولد" : "اتسجّل المولد");
+      }
+    });
+    $("#mawlidList").addEventListener("click", event => {
+      const button = event.target.closest("[data-mawlid-edit],[data-mawlid-remove]");
+      if(!button || !state.user) return;
+      const item = state.occasions.mawlids.find(entry => entry.id === (button.dataset.mawlidEdit || button.dataset.mawlidRemove));
+      if(!item) return;
+      const form = $("#mawlidForm");
+      if(button.dataset.mawlidRemove){
+        if(window.confirm("تحذف مولد «" + item.name + "» من أجندتك؟") &&
+          saveOccasionSettings({...state.occasions, mawlids:state.occasions.mawlids.filter(entry => entry.id !== item.id)})){
+          if(form.dataset.editId === item.id) resetMawlidForm();
+          $("#mawlidName").focus();
+        }
+        return;
+      }
+      resetMawlidForm();
+      form.dataset.editId = item.id;
+      $("#mawlidName").value = item.name;
+      $("#mawlidCalendar").value = item.calendar;
+      $("#mawlidDate").value = item.date || "";
+      $("#mawlidMonth").value = item.month || 1;
+      $("#mawlidDay").value = item.day || "";
+      $("#mawlidShow").checked = item.show;
+      $("#mawlidSubmit").textContent = "حفظ التعديل";
+      $("#mawlidCancel").hidden = false;
+      showMawlidDateFields();
+      $("#mawlidName").focus();
+    });
+
     /* ---------- personal agenda ---------- */
     let agendaUndo = null;
     function agendaId(){ return "a" + Date.now().toString(36) + Math.random().toString(36).slice(2); }
     function renderAgenda(){
+      renderOccasionSettings();
       if(agendaUndo && (agendaUndo.list !== state.agenda || agendaUndo.userId !== state.userId)) agendaUndo = null;
       $("#agendaUndoRow").hidden = !agendaUndo;
       $("#agendaList").innerHTML = state.agenda.length ? state.agenda.map((a, i) =>
         `<div class="list-item"><span style="font-size:1rem;flex:none">📌</span><div style="flex:1 1 auto;min-width:0"><span class="dname">${esc(a.title)}</span><span class="dmeta">${esc(a.date || "بدون تاريخ")} ${esc(a.time || "")}${a.note ? " — " + esc(a.note) : ""}</span></div>
         <button class="iconbtn" type="button" data-agenda-del="${i}" aria-label="حذف موعد ${esc(a.title)}">🗑</button></div>`).join("")
-        : '<p class="hint">لا توجد عناصر في أجندتك بعد.</p>';
+        : '<p class="hint">أجندتك لسه فاضية.</p>';
     }
     $("#agendaForm").addEventListener("submit", e => {
       e.preventDefault();
@@ -4359,7 +4537,7 @@ const APP_RELEASE = "2026.12.08.29";
           ${cur ? "" : `<button class="btn ghost small" type="button" data-acct-switch="${u.id}">تبديل لهذا الحساب</button>`}
           <button class="btn ghost small" type="button" data-acct-del="${u.id}" style="color:var(--danger);border-color:var(--danger)">حذف</button>
         </div>`;
-      }).join("") || '<p class="hint">لا توجد حسابات بعد.</p>';
+      }).join("") || '<p class="hint">مفيش حسابات لسه.</p>';
     }
     document.addEventListener("click", e => {
       const sw = e.target.closest("[data-acct-switch]");
@@ -4396,7 +4574,7 @@ const APP_RELEASE = "2026.12.08.29";
           toast("ما قدرناش نحذف البيانات من مساحة التخزين.");
           return;
         }
-        toast("تم حذف حساب «" + rec.name + "» وبياناته من هذا الهاتف");
+        toast("اتمسح حساب «" + rec.name + "» وبياناته من الموبايل ده");
         if(wasCurrent){ state.user = null; state.userId = null; logoutToLogin(""); }
         else { renderAccounts(); renderSavedUsers(); }
       }
@@ -4541,13 +4719,13 @@ const APP_RELEASE = "2026.12.08.29";
         addNotif(title, body, cat);
       };
       state.counters.filter(c => actOn("c_" + c.id) && c.count < c.target).forEach(c =>
-        check("counter:" + c.id, c.time, "تذكير: " + c.name, `حان وقت ${c.name} — هدفك اليوم ${fmt(c.target)}.`, "dhikr"));
+        check("counter:" + c.id, c.time, "تذكير: " + c.name, `ده وقت ${c.name} — هدفك النهارده ${fmt(c.target)}.`, "dhikr"));
       state.custom.filter(d => d.time && (d.type === "count" ? d.count < d.target : !d.done)
         && (d.period !== "weekly" || secOn("weekly")) && (d.period !== "monthly" || secOn("monthly"))).forEach(d =>
-        check("deed:" + d.id, d.time, "تذكير: " + d.name, "حان وقت العمل المسجل في جدولك.", "deeds"));
+        check("deed:" + d.id, d.time, "تذكير: " + d.name, "ده وقت العمل اللي سجّلته في جدولك.", "deeds"));
       state.agenda.filter(a => a && a.time && todayKey(new Date(a.date + "T" + a.time + ":00")) === day).forEach(a => {
         if(!a.id) a.id = agendaId();
-        check("agenda:" + a.id, a.time, "موعد في أجندتك: " + a.title, a.note || "حان وقت الموعد المسجل في أجندتك.", "agenda", a.date);
+        check("agenda:" + a.id, a.time, "موعد في أجندتك: " + a.title, a.note || "ده وقت الموعد اللي سجّلته في أجندتك.", "agenda", a.date);
       });
       if(pending.length){
         for(const entry of pending) sent[entry.id] = entry.due;
@@ -4742,7 +4920,7 @@ const APP_RELEASE = "2026.12.08.29";
       const text = $("#personalFormulaText").value.trim();
       const place = $("#personalFormulaPlace").value;
       if(!name || !text || !Object.hasOwn(PERSONAL_FORMULA_PLACES, place)){
-        toast("اكتب اسم الصيغة ونصها واختر مكان ظهورها");
+        toast("اكتب اسم الصيغة ونصها واختار مكان ظهورها");
         return;
       }
       const editing = e.currentTarget.dataset.editing;
@@ -4821,19 +4999,19 @@ const APP_RELEASE = "2026.12.08.29";
       let html = "";
       if(ctx.inApp){
         html += "<p style=\"margin:0 0 .4rem\"><b>⚠ انت فاتح التطبيق من متصفح داخلي (واتساب أو غيره)، والتثبيت مش بيشتغل من هنا.</b></p>"
-          + "<ol><li>دوس قائمة <b>⋮</b> اللي فوق واختر <b>«الفتح في المتصفح»</b>، عشان اللينك يفتح في متصفح جهازك نفسه (كروم على أندرويد، أو سفاري على آيفون).</li>"
+          + "<ol><li>دوس قائمة <b>⋮</b> اللي فوق واختار <b>«الفتح في المتصفح»</b>، عشان اللينك يفتح في متصفح جهازك نفسه (كروم على أندرويد، أو سفاري على آيفون).</li>"
           + "<li>بعد ما يفتح في المتصفح، دوس زرار <b>«تثبيت التطبيق على الشاشة الرئيسية»</b> تاني، أو كمّل بخطوات التثبيت اللي تحت.</li></ol>";
       }
       if(ctx.isIOS){
         html += "<b>التثبيت من سفاري (آيفون):</b><ol>"
           + "<li>دوس زرار <b>المشاركة</b> (المربع اللي طالع منه سهم لفوق) تحت في سفاري.</li>"
-          + "<li>انزل في القائمة واختر <b>«إضافة إلى الشاشة الرئيسية»</b>.</li>"
-          + "<li>دوس <b>«إضافة»</b> — هتلاقي أيقونة «الورد الخليلى» على شاشتك الرئيسية وتفتح منها على طول.</li></ol>";
+          + "<li>انزل في القائمة واختار <b>«إضافة إلى الشاشة الرئيسية»</b>.</li>"
+          + "<li>دوس <b>«إضافة»</b> — هتلاقي أيقونة «الورد الخليلي» على شاشتك الرئيسية وتفتح منها على طول.</li></ol>";
       } else {
         html += "<b>التثبيت من كروم (أندرويد):</b><ol>"
           + "<li>دوس قائمة <b>⋮</b> اللي فوق في كروم.</li>"
-          + "<li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</li>"
-          + "<li>دوس <b>«تثبيت»</b> — هتلاقي أيقونة «الورد الخليلى» على شاشتك الرئيسية وتفتح منها على طول.</li></ol>";
+          + "<li>اختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</li>"
+          + "<li>دوس <b>«تثبيت»</b> — هتلاقي أيقونة «الورد الخليلي» على شاشتك الرئيسية وتفتح منها على طول.</li></ol>";
       }
       return html;
     }
@@ -4891,7 +5069,7 @@ const APP_RELEASE = "2026.12.08.29";
         const btn = $("#reqPersistBtn");
         if(btn) btn.addEventListener("click", () => {
           navigator.storage.persist?.().then(granted => {
-            toast(granted ? "تم تفعيل حماية التخزين الدائم ✓" : "المتصفح لم يمنح التثبيت الدائم — احرص على النسخ الاحتياطي");
+            toast(granted ? "تم تفعيل حماية التخزين الدائم ✓" : "المتصفح ما فعّلش التخزين الدائم. احفظ نسخة احتياطية من بياناتك.");
             renderPersistStatus();
           }).catch(() => {});
         });
@@ -4914,7 +5092,7 @@ const APP_RELEASE = "2026.12.08.29";
       } else {
         status.textContent = newDays ? "لسه ما عملتش نسخة احتياطية · عندك " + fmt(newDays) + " أيام مسجّلة." : "لسه مفيش تاريخ نسخة محفوظ.";
       }
-      if(interval > 0 && backupDue()) status.textContent += " ⚠ حان وقت حفظ نسخة احتياطية.";
+      if(interval > 0 && backupDue()) status.textContent += " ⚠ جه وقت حفظ نسخة احتياطية.";
       const size = $("#profileStorageSize");
       if(size && state.userId){
         const bytes = new TextEncoder().encode(lastStoredRaw || JSON.stringify(snapshot())).length;
@@ -4942,7 +5120,7 @@ const APP_RELEASE = "2026.12.08.29";
       if(dataDate(g.backupReminded) && dkAddDays(g.backupReminded, cool) > day) return;
       g.backupReminded = day;
       addNotif("تذكير بالنسخة الاحتياطية", "شارك أو نزّل نسخة احتياطية من الإعدادات عشان تحفظ تسجيلاتك.", "backup");
-      toast("💾 حان وقت حفظ نسخة احتياطية من بياناتك");
+      toast("💾 جه وقت حفظ نسخة احتياطية من بياناتك");
       saveDataSoon();
     }
     $("#backupIntervalDays").addEventListener("change", event => {
@@ -5015,7 +5193,7 @@ const APP_RELEASE = "2026.12.08.29";
         toast(payload.corrupt ? "تمت مشاركة ملف الحفظ القديم زي ما هو" : "تمت مشاركة النسخة الاحتياطية ✓");
         return;
       }
-      downloadPreparedBackup(payload, "بدأ تنزيل النسخة الاحتياطية (تعذّرت المشاركة المباشرة)");
+      downloadPreparedBackup(payload, "بدأ تنزيل النسخة الاحتياطية (المشاركة المباشرة ما اشتغلتش)");
     });
     $("#importFile").addEventListener("change", e => {
       const f = e.target.files && e.target.files[0];
@@ -5047,6 +5225,7 @@ const APP_RELEASE = "2026.12.08.29";
         }
         downloadSnapshot(recovery, "alwird-before-restore-" + todayKey() + ".json");
         resetPersonalFormulaForm();
+        resetMawlidForm();
         applyImages(); renderAll(); renderNotifs();
         renderPersonalFormulaSettings();
         toast("تم استرجاع النسخة الاحتياطية ✓");
@@ -5089,7 +5268,7 @@ const APP_RELEASE = "2026.12.08.29";
     }
     document.addEventListener("visibilitychange", () => {
       if(document.visibilityState === "hidden") flushSave();
-      else refreshProfilePeriods();
+      else if(!refreshProfilePeriods() && state.user) renderOccasionBanner();
     });
     window.addEventListener("pageshow", refreshProfilePeriods);
     ["click", "change", "submit"].forEach(type => document.addEventListener(type, e => {
@@ -5098,7 +5277,9 @@ const APP_RELEASE = "2026.12.08.29";
       e.stopImmediatePropagation();
       toast("بدأ يوم جديد ولسه تسجيلاتك السابقة محفوظة. سجّل العمل مرة تانية في يومك الجديد.");
     }, true));
-    setInterval(refreshProfilePeriods, 15000);
+    setInterval(() => {
+      if(!refreshProfilePeriods() && state.user && document.visibilityState === "visible") renderOccasionBanner();
+    }, 15000);
 
 
     /* ================= التشجيع: مستويات وسلسلة وشارات ورسالة اليوم =================
@@ -5354,7 +5535,7 @@ const APP_RELEASE = "2026.12.08.29";
           const nearNext = li.next && li.pct >= 90;
           lv.querySelector(".gtb-level-icon").textContent = li.cur.e || "🌱";
           lv.querySelector(".gtb-lbl").textContent = li.cur.name + (nearNext ? " · قربت من التالي" : "");
-          lv.setAttribute("aria-label", "مستواك الحالي: " + li.cur.name + " (" + fmt(state.points) + " نقطة)" + (nearNext ? " — قربت من المستوى التالي" : "") + " — اضغط للشرح");
+          lv.setAttribute("aria-label", "مستواك الحالي: " + li.cur.name + " (" + fmt(state.points) + " نقطة)" + (nearNext ? " — قربت من المستوى التالي" : "") + " — دوس للشرح");
         }
         const sk = $("#gtbStreak");
         if(sk){
@@ -5366,21 +5547,21 @@ const APP_RELEASE = "2026.12.08.29";
           if(ozr){
             sk.innerHTML = (hideOzr ? "🌿" : "🌸") + (now > 0 ? " " + fmt(now) : "");
             sk.title = hideOzr ? "السلسلة محفوظة" : "فترة راحة — السلسلة محفوظة";
-            sk.setAttribute("aria-label", "حالة السلسلة الحالية — اضغط للشرح");
+            sk.setAttribute("aria-label", "حالة السلسلة الحالية — دوس للشرح");
           } else if(g0.paused){
             sk.innerHTML = "⏸"; sk.title = "السلسلة موقوفة مؤقتًا";
-            sk.setAttribute("aria-label", "السلسلة موقوفة مؤقتًا — اضغط للشرح");
+            sk.setAttribute("aria-label", "السلسلة موقوفة مؤقتًا — دوس للشرح");
           } else if(now > 0){
             sk.innerHTML = "🔥 " + fmt(now) + '<span class="gtb-u"> يوم</span>';
             sk.title = fmt(now) + " يوم متتابع" + (best > now ? " · أطول سلسلة " + fmt(best) : "");
-            sk.setAttribute("aria-label", "سلسلتك " + fmt(now) + " يوم — اضغط للشرح");
+            sk.setAttribute("aria-label", "سلسلتك " + fmt(now) + " يوم — دوس للشرح");
           } else if(best > 0){
             sk.innerHTML = "🌱 " + fmt(best) + '<span class="gtb-u"> أطول</span>';
             sk.title = "أطول سلسلة " + fmt(best) + " يوم — النهاردة بداية";
-            sk.setAttribute("aria-label", "أطول سلسلة " + fmt(best) + " يوم — اضغط للشرح");
+            sk.setAttribute("aria-label", "أطول سلسلة " + fmt(best) + " يوم — دوس للشرح");
           } else {
             sk.textContent = "🔥"; sk.title = "بداية السلسلة";
-            sk.setAttribute("aria-label", "بداية السلسلة — اضغط للشرح");
+            sk.setAttribute("aria-label", "بداية السلسلة — دوس للشرح");
           }
         }
       }catch(e){}
@@ -5399,7 +5580,7 @@ const APP_RELEASE = "2026.12.08.29";
       const unread = g.msgSeen !== todayKey();
       if(dm) dm.classList.toggle("hidden", !unread);
       const messageButton = $("#btnMsg");
-      const label = unread ? "رسالة اليوم الجديدة، اضغط لقراءتها" : "رسالة اليوم";
+      const label = unread ? "رسالة اليوم الجديدة، دوس عشان تقراها" : "رسالة اليوم";
       messageButton.setAttribute("aria-label", label);
       messageButton.title = label;
     }
@@ -5436,7 +5617,7 @@ const APP_RELEASE = "2026.12.08.29";
         }).join("") +
         '<p class="hint" style="margin:.35rem 0 0">بعد ١٠٠٬٠٠٠ نقطة: نجمة ⭐ كل ٢٥٬٠٠٠ نقطة.</p></div></details>';
       h += '<h3 style="margin:1.1rem 0 .5rem">سجل الإنجازات</h3>';
-      h += '<p id="badgeTapDesc" class="hint" style="margin:0 0 .45rem">اضغط على أي شارة لعرض شرحها.</p>';
+      h += '<p id="badgeTapDesc" class="hint" style="margin:0 0 .45rem">دوس على أي شارة عشان تشوف شرحها.</p>';
       h += '<div class="badge-grid">' + BADGES.map(b => {
         const got = g.badges && g.badges[b.id];
         const when = got ? ' · <span dir="ltr">' + got.slice(8, 10).replace(/^0/, "") + "/" + got.slice(5, 7).replace(/^0/, "") + '</span>' : "";
@@ -5736,7 +5917,7 @@ const APP_RELEASE = "2026.12.08.29";
       const clearMoodBtn = $("#clearMoodLogBtn");
       if(clearMoodBtn) clearMoodBtn.addEventListener("click", () => {
         if(!state.user) return;
-        if(!confirm("مسح سجل حال القلب فقط؟ باقي تسجيلات الورد والصلوات لن تتأثر.")) return;
+        if(!confirm("مسح سجل حال القلب فقط؟ باقي تسجيلات الورد والصلوات مش هتتأثر.")) return;
         state.moodLog = {};
         saveData();
         renderMoodDaily();
@@ -5926,7 +6107,7 @@ const APP_RELEASE = "2026.12.08.29";
       }
       renderPrayers(); renderQuran(); renderGamification();
       saveData();
-      toast("تم تفعيل فترة الراحة — الصلاة والقرآن متوقفان مؤقتًا والأذكار مستمرة");
+      toast("فترة الراحة بدأت. الصلاة والقرآن متوقفين مؤقتًا، والأذكار شغّالة");
       return true;
     }
     function endOzr(){
@@ -6380,21 +6561,16 @@ const APP_RELEASE = "2026.12.08.29";
     }
     function renderRamadan(){
       const info = getRamadanInfo();
-      const banner = $("#ramadanBanner"), card = $("#ramadanCard");
-      if(card) card.classList.toggle("hidden", !info.isRamadan);
-      if(!info.isRamadan){
-        if(!banner) return;
-        const season = resolveSeasonBanner();
-        banner.classList.toggle("hidden", !season);
-        if(season){
-          if($("#ramadanBannerText")) $("#ramadanBannerText").textContent = season.t;
-          if($("#ramadanBannerSub")) $("#ramadanBannerSub").textContent = season.s;
-        }
-        return;
-      }
-      if(banner) banner.classList.remove("hidden");
-      if($("#ramadanBannerText")) $("#ramadanBannerText").textContent = "🌙 رمضان مبارك · اليوم " + fmt(info.day) + " من ٣٠";
-      if($("#ramadanBannerSub")) $("#ramadanBannerSub").textContent = info.isLastTen ? "العشر الأواخر" : (info.preview ? "معاينة" : "");
+      $("#ramadanCard").classList.toggle("hidden", !info.isRamadan);
+      const season = info.isRamadan ?
+        {t:"🌙 رمضان مبارك · اليوم " + fmt(info.day) + " من ٣٠", s:info.isLastTen ? "العشر الأواخر" : (info.preview ? "معاينة" : "")} :
+        resolveSeasonBanner();
+      $("#seasonBannerCopy").hidden = !season;
+      const title = $("#ramadanBannerText"), sub = $("#ramadanBannerSub");
+      if(title.textContent !== (season?.t || "")) title.textContent = season?.t || "";
+      if(sub.textContent !== (season?.s || "")) sub.textContent = season?.s || "";
+      renderOccasionBanner();
+      if(!info.isRamadan) return;
       const r = state.ramadan || (state.ramadan = {tarawih:false, tahajjud:false});
       const items = [["tarawih", "صلاة التراويح", "بعد صلاة العشاء"]];
       if(info.isLastTen || info.preview) items.push(["tahajjud", "صلاة التهجد (العشر الأواخر)", "قيام الثلث الأخير من الليل"]);
@@ -6419,6 +6595,7 @@ const APP_RELEASE = "2026.12.08.29";
       lazyTabs = {};
       $("#uiPoints").textContent = fmt(state.points);
       renderPrayers(); renderWird(); try{ renderAdhkar(); }catch(e){} renderCounters(); renderQuran(); renderCustom();
+      if($("#page-agenda").classList.contains("active")) renderAgenda();
       try{ renderMoodDaily(); }catch(e){}
       if(state.user) renderWardYesterday();
       try{ renderDayStartLine(); }catch(e){}
