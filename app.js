@@ -4746,12 +4746,25 @@ const APP_RELEASE = "2026.12.08.01";
             return '<div class="quest"><span class="qt">' + esc(e.l || "") + (when ? ' <span class="hint" style="font-size:.7rem">' + when + '</span>' : '') + '</span><span class="qxp">' + (Number(e.p) > 0 ? "+" : "") + fmt(Number(e.p) || 0) + '</span></div>';
           }).join("")
         : '<p class="hint">لسه مفيش مكافآت مسجّلة النهاردة.</p>';
+      h += '<details style="margin-top:.75rem"><summary style="cursor:pointer;font-weight:700;color:var(--green2)">🌟 قائمة المستويات (' + fmt(LEVELS.length) + ')</summary><div style="display:grid;gap:.35rem;margin-top:.5rem">' +
+        LEVELS.map((l, idx) => {
+          const isCur = idx === li.idx;
+          const reached = state.points >= l.min || idx <= (Number(g.levelBest) || 0);
+          return '<div class="quest ' + (reached ? "done" : "") + '" style="' + (isCur ? "border-color:var(--gold);background:var(--gold-soft)" : "") + '"><span class="qmark">' + (l.e || "○") + '</span><span class="qt">' + l.name + (isCur ? " (حالي)" : "") + '</span><span class="qxp">' + fmt(l.min) + '</span></div>';
+        }).join("") +
+        '<p class="hint" style="margin:.35rem 0 0">بعد ١٠٠٬٠٠٠ نقطة: نجمة ⭐ كل ٢٥٬٠٠٠ نقطة.</p></div></details>';
       h += '<h3 style="margin:1.1rem 0 .5rem">سجل الإنجازات</h3>';
+      h += '<p id="badgeTapDesc" class="hint" style="margin:0 0 .45rem">اضغط على أي شارة لعرض شرحها.</p>';
       h += '<div class="badge-grid">' + BADGES.map(b => {
         const got = g.badges && g.badges[b.id];
         const when = got ? ' · <span dir="ltr">' + got.slice(8, 10).replace(/^0/, "") + "/" + got.slice(5, 7).replace(/^0/, "") + '</span>' : "";
-        return '<div class="badge-item ' + (got ? "" : "locked") + '" title="' + b.desc + '"><span class="be">' + b.emoji + '</span><span class="bn">' + b.name + when + '</span></div>';
+        return '<button type="button" class="badge-item ' + (got ? "" : "locked") + '" title="' + esc(b.desc) + '" onclick="const d=document.getElementById(\'badgeTapDesc\');if(d)d.textContent=\'' + esc(b.emoji + ' ' + b.name + ': ' + b.desc) + '\'"><span class="be">' + b.emoji + '</span><span class="bn">' + b.name + when + '</span></button>';
       }).join("") + '</div>';
+      const milestones = BADGES.filter(b => g.badges && g.badges[b.id]).map(b => ({ name: b.name, emoji: b.emoji, date: g.badges[b.id] })).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      h += '<h3 style="margin:1.1rem 0 .4rem">✨ محطات النور</h3>';
+      h += milestones.length
+        ? '<div style="display:grid;gap:.35rem">' + milestones.map(m => '<div class="quest done"><span class="qmark">' + m.emoji + '</span><span class="qt">' + m.name + '</span><span class="qxp" dir="ltr">' + esc(m.date) + '</span></div>').join("") + '</div>'
+        : '<p class="hint">ستُسجّل هنا محطاتك الكبرى تلقائياً عند تحقيقها.</p>';
       return h;
     }
     function gamiSheetHideHead(card, hide){
