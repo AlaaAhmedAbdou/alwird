@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.08.01";
+const APP_RELEASE = "2026.12.08.02";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
