@@ -28,6 +28,46 @@ test("all files declare the same release", () => {
   assert(html.includes('dir="ltr">' + version + "</bdi>"));
 });
 
+test("legacy account migration preserves saved PINs and unlocked accounts without changing their records", async () => {
+  const legacyPin = "synthetic-migration-fixture";
+  const layout = "data__u_";
+  const seededUsers = {users:[
+    {id:"uabcdefgh", name:"Legacy with PIN", password:legacyPin},
+    {id:"uijklmnop", name:"Legacy without PIN", password:""},
+    {id:"modern", name:"Already migrated", lock:null}
+  ],lastUserId:"uabcdefgh",sessionUserId:"uijklmnop"};
+  const store = new Map([
+    ["users",JSON.stringify(seededUsers)],
+    [layout+"uabcdefgh",'{"points":17}'],
+    [layout+"uijklmnop",'{"points":22}'],
+    [layout+"modern",'{"points":45}']
+  ]);
+  const context = vm.createContext({
+    USERS_KEY:"users", STORAGE_KEY:"data", PREVIEW_USERS_KEY:"preview-users", PREVIEW_STORAGE_KEY:"preview-data",
+    DEFAULT_PASS:legacyPin, usersIndex:null, usersIndexRaw:null, storageOK:true, crypto:webcrypto, TextEncoder,
+    localStorage:{
+      getItem:key=>store.get(key) ?? null,
+      setItem:(key,value)=>store.set(key,value)
+    }
+  });
+  vm.runInContext(appSection("userStorageKey", "    async function createUserRec"),context);
+  await context.loadUsersIndex();
+  const saved = JSON.parse(store.get("users"));
+  assert.equal(saved.sessionUserId,"uijklmnop");
+  assert.equal(saved.lastUserId,"uabcdefgh");
+  assert.equal(store.get(layout+"uabcdefgh"),'{"points":17}');
+  assert.equal(store.get(layout+"uijklmnop"),'{"points":22}');
+  assert.equal(store.get(layout+"modern"),'{"points":45}');
+  assert(saved.users.every(rec => !Object.hasOwn(rec,"password")));
+  assert.equal(await context.matchesLock(saved.users[0],legacyPin),true);
+  assert.equal(await context.matchesLock(saved.users[0],""),false);
+  assert.equal(await context.matchesLock(saved.users[0],"different-test-pin"),false);
+  assert.equal(await context.matchesLock(saved.users[1],""),true);
+  assert.equal(await context.matchesLock(saved.users[2],""),true);
+  await context.loadUsersIndex();
+  assert.deepEqual(JSON.parse(store.get("users")),saved);
+});
+
 test("past profiles retain fixed hours unless they explicitly chose Fajr", () => {
   const src = appSection("savedDayStartMode", "    function dayStartInfo");
   const mode = vm.runInNewContext(src + "; savedDayStartMode;");
@@ -92,6 +132,74 @@ test("reader has a retry path and completion is guarded while text is absent", a
   assert.equal($("#wardReaderDone").disabled,false);
   ctx.submitReaderStatus("done");
   assert.deepEqual(completed,[["morning","done"]]);
+});
+
+function backupHarness(share){
+  const handlers = {};
+  const profile = {userId:"first",gam:{lastBackup:"2026-12-01"}};
+  const downloads = [], saves = [];
+  const context = vm.createContext({
+    state:profile, storageCorrupt:false, lastStoredRaw:null,
+    todayKey:()=>"2026-12-08", refreshProfilePeriods(){},
+    snapshot:()=>({gam:context.state.gam}),
+    saveData:()=>saves.push({...context.state.gam}),
+    renderBackupStatus(){}, evalBadges(){}, toast(){},
+    $:selector=>({addEventListener:(_,handler)=>{handlers[selector]=handler;}}),
+    navigator:{canShare:()=>true,share}, File, Blob,
+    URL:{createObjectURL:blob=>blob,revokeObjectURL(){}},
+    document:{body:{appendChild(){}},createElement:()=>({
+      click(){ downloads.push({file:this.download,blob:this.href}); }, remove(){}
+    })},
+    setTimeout(){}
+  });
+  vm.runInContext(appSection("downloadSnapshot", '    $("#importFile")'), context);
+  return {context, profile, handlers, downloads, saves};
+}
+
+test("cancelled backup sharing preserves the date and does not award a backup", async () => {
+  const {handlers, profile, downloads, saves} = backupHarness(async () => {
+    throw new DOMException("Cancelled", "AbortError");
+  });
+  await handlers["#shareBackupBtn"]();
+  assert.equal(profile.gam.lastBackup,"2026-12-01");
+  assert.equal(profile.gam.backedUp,undefined);
+  assert.equal(saves.length,0);
+  assert.equal(downloads.length,0);
+});
+
+test("backup sharing records the date only after the share promise resolves", async () => {
+  let complete;
+  const {handlers, profile, downloads, saves} = backupHarness(() => new Promise(resolve => {complete = resolve;}));
+  const sharing = handlers["#shareBackupBtn"]();
+  assert.equal(profile.gam.lastBackup,"2026-12-01");
+  complete();
+  await sharing;
+  assert.equal(saves[0].lastBackup,"2026-12-08");
+  assert.equal(saves[0].backedUp,true);
+  assert.equal(downloads.length,0);
+});
+
+test("backup downloads update the date and contain the dated snapshot", async () => {
+  const direct = backupHarness();
+  await direct.handlers["#exportBtn"]();
+  const fallback = backupHarness(async () => { throw new Error("Share unavailable"); });
+  await fallback.handlers["#shareBackupBtn"]();
+  for(const {downloads,saves} of [direct,fallback]){
+    assert.equal(downloads[0].file,"alwird-khalili-backup-2026-12-08.json");
+    assert.equal(JSON.parse(await downloads[0].blob.text()).gam.lastBackup,"2026-12-08");
+    assert.equal(saves[0].lastBackup,"2026-12-08");
+  }
+});
+
+test("a pending share cannot mark a different active account as backed up", async () => {
+  let complete;
+  const {context, handlers, saves} = backupHarness(() => new Promise(resolve => {complete = resolve;}));
+  const sharing = handlers["#shareBackupBtn"]();
+  context.state = {userId:"second",gam:{}};
+  complete();
+  await sharing;
+  assert.equal(context.state.gam.lastBackup,undefined);
+  assert.equal(saves.length,0);
 });
 
 function workerHarness(fetcher, clients = {}){

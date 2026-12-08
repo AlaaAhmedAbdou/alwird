@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.08.04";
+const APP_RELEASE = "2026.12.08.15";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -134,8 +134,6 @@ const APP_RELEASE = "2026.12.08.04";
       }
       return wirdTextsPromise;
     }
-    const PERSONAL_PASS = "1234";
-    const DEFAULT_PASS = PERSONAL_PASS;
 
     let state = {
       user:null,
@@ -187,9 +185,9 @@ const APP_RELEASE = "2026.12.08.04";
     /* ---------- حفظ البيانات على الموبايل (تخزين محلي دائم على الجهاز) ---------- */
     const STORAGE_KEY = "alwird_khalili_phone_v1";
     /* ---------- حسابات متعددة على نفس الهاتف ----------
-       فهرس الحسابات محفوظ في USERS_KEY: [{id, name, password}] لكل حساب،
+       فهرس الحسابات محفوظ في USERS_KEY: [{id, name, lock}] لكل حساب،
        وبيانات كل حساب محفوظة في مفتاح خاص بيه (userStorageKey) عشان حسابات
-       نفس الهاتف تفضل منفصلة داخل التطبيق. DEFAULT_PASS لترحيل النسخة القديمة فقط. */
+       نفس الهاتف تفضل منفصلة داخل التطبيق. */
     const USERS_KEY = "alwird_khalili_users_v2";
     const PREVIEW_USERS_KEY = "alwird_preview_khalili_users_v2";
     const PREVIEW_STORAGE_KEY = "alwird_preview_khalili_phone_v1";
@@ -229,7 +227,6 @@ const APP_RELEASE = "2026.12.08.04";
       return {salt:hex(salt), hash:await deriveLock(pin, salt)};
     }
     async function matchesLock(rec, pin){
-      if(typeof rec.password === "string") return pin === rec.password;
       if(!rec.lock) return pin === "";
       if(!pin || !/^[a-f0-9]{32}$/.test(rec.lock.salt || "")) return false;
       const salt = Uint8Array.from(rec.lock.salt.match(/../g), b => parseInt(b, 16));
@@ -301,9 +298,7 @@ const APP_RELEASE = "2026.12.08.04";
       }
       await Promise.all(usersIndex.users.map(async rec => {
         if(typeof rec.password !== "string") return;
-        // The previous single-profile migration set a public default on these IDs.
-        const inheritedDefault = rec.password === DEFAULT_PASS && /^(preview-)?u[a-z0-9]{8}$/i.test(rec.id);
-        rec.lock = inheritedDefault ? null : await makeLock(rec.password);
+        rec.lock = await makeLock(rec.password);
         delete rec.password;
       }));
       if(JSON.stringify(usersIndex) !== previous && !saveUsersIndex()) throw new Error("Account migration conflict");
@@ -2520,7 +2515,7 @@ const APP_RELEASE = "2026.12.08.04";
 
     /* ---------- Quran (no tasbih) ---------- */
     const SURAH_NAMES = ("الفاتحة|البقرة|آل عمران|النساء|المائدة|الأنعام|الأعراف|الأنفال|التوبة|يونس|هود|يوسف|الرعد|إبراهيم|الحجر|النحل|الإسراء|الكهف|مريم|طه|الأنبياء|الحج|المؤمنون|النور|الفرقان|الشعراء|النمل|القصص|العنكبوت|الروم|لقمان|السجدة|الأحزاب|سبأ|فاطر|يس|الصافات|ص|الزمر|غافر|فصلت|الشورى|الزخرف|الدخان|الجاثية|الأحقاف|محمد|الفتح|الحجرات|ق|الذاريات|الطور|النجم|القمر|الرحمن|الواقعة|الحديد|المجادلة|الحشر|الممتحنة|الصف|الجمعة|المنافقون|التغابن|الطلاق|التحريم|الملك|القلم|الحاقة|المعارج|نوح|الجن|المزمل|المدثر|القيامة|الإنسان|المرسلات|النبأ|النازعات|عبس|التكوير|الانفطار|المطففين|الانشقاق|البروج|الطارق|الأعلى|الغاشية|الفجر|البلد|الشمس|الليل|الضحى|الشرح|التين|العلق|القدر|البينة|الزلزلة|العاديات|القارعة|التكاثر|العصر|الهمزة|الفيل|قريش|الماعون|الكوثر|الكافرون|النصر|المسد|الإخلاص|الفلق|الناس").split("|");
-    let quranData, quranReaderMode, openSurah = 0, quranReaderRequest = 0, quranReaderProfile;
+    let quranData, quranReaderMode, openSurah = 0, quranReaderRequest = 0, quranReaderProfile, quranShortcutSurah;
     const quranDialog = $("#quranReader");
     const quranText = $("#quranText");
 
@@ -2724,15 +2719,16 @@ const APP_RELEASE = "2026.12.08.04";
       renderQuranReaderSize();
       saveDataSoon();
     });
-    function openQuranReader(daily, requested){
+    function openQuranReader(daily, shortcutSurah){
       if(!state.user || quranDialog.open) return;
       const list = dailySurahs();
       const restricted = daily && quranReadingProgress(state.quran).mode !== "ayah";
       if(restricted && !list.length){ openQuranWardSettings(); return; }
       quranReaderProfile = state;
       quranReaderMode = daily;
+      quranShortcutSurah = daily && list.includes(shortcutSurah) ? shortcutSurah : null;
       const pending = daily && list.find(n => quranSurahResult(state.quran,n) !== "done");
-      const first = list.includes(requested) ? requested : pending || list[0] || 1;
+      const first = quranShortcutSurah || pending || list[0] || 1;
       $("#surahSearch").value = "";
       $("#surahSelect").innerHTML = surahOptions();
       $("#surahSelect").value = first;
@@ -2742,9 +2738,11 @@ const APP_RELEASE = "2026.12.08.04";
       const tabs = $("#quranSurahTabs");
       if(tabs){
         tabs.classList.toggle("hidden", !quranReaderMode || list.length < 2);
-        tabs.innerHTML = quranReaderMode && list.length > 1 ? list.map(n =>
-          `<button type="button" class="user-chip ${n === first ? "sel" : ""}" aria-pressed="${n === first}" data-quran-tab="${n}">${esc(SURAH_NAMES[n - 1])}</button>`
-        ).join("") : "";
+        tabs.innerHTML = quranReaderMode && list.length > 1 ? list.map(n => {
+          const status = quranSurahResult(state.quran, n);
+          const label = status === "done" ? " · تمت ✓" : status === "partial" ? " · قراءة جزئية" : "";
+          return `<button type="button" class="user-chip ${n === first ? "sel" : ""}" aria-pressed="${n === first}" data-quran-tab="${n}">${esc(SURAH_NAMES[n - 1] + label)}</button>`;
+        }).join("") : "";
       }
       renderQuranReaderSize();
       quranDialog.showModal();
@@ -2793,8 +2791,8 @@ const APP_RELEASE = "2026.12.08.04";
         state.quran.dailySurah = next[0] || 0;
         saveQuranWardSettings();
       }
-      const dailyLink = e.target.closest("[data-open-daily-surah]");
-      if(dailyLink) openQuranReader(true, Number(dailyLink.dataset.openDailySurah));
+      const shortcut = e.target.closest("[data-open-daily-surah]");
+      if(shortcut) openQuranReader(true, Number(shortcut.dataset.openDailySurah));
       const qt = e.target.closest("[data-quran-tab]");
       if(qt){
         const n = Number(qt.dataset.quranTab);
@@ -2819,10 +2817,17 @@ const APP_RELEASE = "2026.12.08.04";
     quranDialog.addEventListener("close", () => {
       openSurah = 0;
       quranReaderRequest++;
+      if(quranShortcutSurah && state === quranReaderProfile){
+        $(`#quranDailySurahs [data-open-daily-surah="${quranShortcutSurah}"]`)?.focus({preventScroll:true});
+      }
+      quranShortcutSurah = null;
     });
     function renderQuran(){
       const ozr = typeof isOzrActive === "function" && isOzrActive();
       const ozrNote = $("#quranOzrNote"), wrap = $("#quranBodyWrap");
+      const readingOn = actOn("q_read");
+      $("#quranOpenSettings").classList.toggle("hidden", ozr || !readingOn);
+      $("#quranBrowse").classList.toggle("hidden", ozr);
       if(ozrNote) ozrNote.classList.toggle("hidden", !ozr);
       if(wrap) wrap.classList.toggle("hidden", ozr);
       if(ozr) return;
@@ -2838,24 +2843,19 @@ const APP_RELEASE = "2026.12.08.04";
           (previous.surahStatus === "done" ? " · السورة كانت مكتملة" : previous.surahStatus === "partial" ? " · قراءة جزئية من السورة" : "") +
           ". التسجيل ده محفوظ، ومش بيتحسب كآيات."
         : "";
-      const button = $("#quranDailyOpen");
-      const readingOn = actOn("q_read");
-      button.classList.toggle("hidden", !readingOn);
-      $("#quranOpenSettings").classList.toggle("hidden", !readingOn);
-      button.textContent = goal.mode === "ayah" ? "اقرأ ورد القرآن" : next ?
-        (goal.surahDone || quranSurahResult(q,next) ? "كمّل سورة " : "ابدأ بسورة ") + SURAH_NAMES[next - 1] :
+      $("#quranReadingRow").classList.toggle("hidden", !readingOn);
+      $("#quranDailyOpen").textContent = goal.mode === "ayah" ? "اقرأ ورد القرآن" : next ?
+        (quranSurahResult(q,next) === "partial" ? "كمّل سورة " : "اقرأ سورة ") + SURAH_NAMES[next - 1] :
         selected.length ? "راجع السور المختارة" : "اختار سور ورد القرآن";
-      const details = $("#quranDailyStatus");
-      details.hidden = !readingOn || (goal.mode === "ayah" && goal.status !== "done");
-      const surahProgress = goal.surahTarget ? fmt(goal.surahDone) + " من " + fmt(goal.surahTarget) + " سورة" : "اختار السور من إعدادات ورد القرآن";
-      details.textContent = (goal.mode === "ayah" ? "" : surahProgress) +
-        (goal.status === "done" ? (goal.mode === "ayah" ? "" : " · ") + "ورد القراءة مكتمل ✓" : "");
-      const surahLinks = $("#quranDailySurahs");
-      surahLinks.hidden = !readingOn || goal.mode === "ayah" || !selected.length;
-      surahLinks.innerHTML = surahLinks.hidden ? "" : selected.map(number => {
-        const status = quranSurahResult(q,number);
-        const label = {done:" · تمت ✓",partial:" · قراءة جزئية"}[status] || " · لسه";
-        return `<button type="button" class="user-chip" data-open-daily-surah="${number}" data-status="${status}">${esc(SURAH_NAMES[number - 1] + label)}</button>`;
+      $("#quranDailyStatus").textContent = quranGoalText(goal) + (goal.status === "done" ? " · مكتمل ✓" : "");
+      const shortcuts = $("#quranDailySurahs");
+      shortcuts.hidden = !readingOn || goal.mode === "ayah" || !selected.length;
+      shortcuts.innerHTML = shortcuts.hidden ? "" : selected.map(n => {
+        const name = SURAH_NAMES[n - 1];
+        const status = quranSurahResult(q, n);
+        const detail = status === "done" ? " · تمت" : status === "partial" ? " · قراءة جزئية" : "";
+        const indicator = status === "done" ? " ✓" : status === "partial" ? " · جزئي" : "";
+        return `<button type="button" class="user-chip" data-open-daily-surah="${n}" data-status="${status}" aria-label="${esc("افتح سورة " + name + detail)}">${esc(name + indicator)}</button>`;
       }).join("");
       const row = (key, label, unit, val, target) => `
         <div class="deed">
@@ -4468,7 +4468,8 @@ const APP_RELEASE = "2026.12.08.04";
       if(dataDate(lastBackup)){
         const age = Math.max(0, dkDaysBetween(lastBackup, todayKey()));
         const ageTxt = age === 0 ? "اليوم" : age === 1 ? "منذ يوم" : "منذ " + fmt(age) + " أيام";
-        status.textContent = "آخر نسخة: " + dkParse(lastBackup).toLocaleDateString("ar-EG") + " (" + ageTxt + ")" +
+        const label = g.lastBackupMethod === "download" ? "آخر تنزيل بدأ" : "آخر نسخة";
+        status.textContent = label + ": " + dkParse(lastBackup).toLocaleDateString("ar-EG") + " (" + ageTxt + ")" +
           (newDays ? " · " + fmt(newDays) + " أيام مسجّلة بعدها" : "") + ".";
       } else {
         status.textContent = newDays ? "لسه ما عملتش نسخة احتياطية · عندك " + fmt(newDays) + " أيام مسجّلة." : "لسه مفيش تاريخ نسخة محفوظ.";
@@ -4518,34 +4519,54 @@ const APP_RELEASE = "2026.12.08.04";
         return {data:lastStoredRaw, filename:"alwird-unreadable-" + todayKey() + ".json", corrupt:true};
       }
       refreshProfilePeriods();
-      state.gam = state.gam || gamDefaults();
-      state.gam.backedUp = true;
-      state.gam.lastBackup = todayKey();
+      const day = todayKey();
+      const backup = snapshot();
+      backup.gam = {...backup.gam, backedUp:true, lastBackup:day, lastBackupMethod:undefined};
+      return {data:JSON.stringify(backup), filename:"alwird-khalili-backup-" + day + ".json", day, profile:state};
+    }
+    function recordBackup(payload, method){
+      if(payload.corrupt || payload.profile !== state) return;
+      const g = state.gam || (state.gam = gamDefaults());
+      if(g.lastBackup > payload.day) return;
+      g.backedUp = true;
+      g.lastBackup = payload.day;
+      g.lastBackupMethod = method;
       renderBackupStatus();
       try{ evalBadges(false); }catch(e){}
-      const data = JSON.stringify(snapshot());
       saveData();
-      return {data, filename:"alwird-khalili-backup-" + todayKey() + ".json", corrupt:false};
+    }
+    function downloadPreparedBackup(payload, message){
+      try{
+        downloadSnapshot(payload.data, payload.filename);
+      }catch(err){
+        toast("ما قدرناش نبدأ تنزيل النسخة الاحتياطية");
+        return;
+      }
+      recordBackup(payload, "download");
+      toast(payload.corrupt ? "بدأ تنزيل ملف الحفظ القديم زي ما هو" : message);
     }
     $("#exportBtn").addEventListener("click", () => {
-      const {data, filename, corrupt} = prepareBackupPayload();
-      downloadSnapshot(data, filename);
-      toast(corrupt ? "تم تنزيل ملف الحفظ القديم زي ما هو" : "تم تنزيل النسخة الاحتياطية من بياناتك ✓");
+      downloadPreparedBackup(prepareBackupPayload(), "بدأ تنزيل النسخة الاحتياطية ✓");
     });
     $("#shareBackupBtn").addEventListener("click", async () => {
-      const {data, filename, corrupt} = prepareBackupPayload();
+      const payload = prepareBackupPayload();
+      const {data, filename} = payload;
+      let shared = false;
       try{
         const file = new File([data], filename, {type:"application/json"});
         if(navigator.canShare && navigator.canShare({files:[file]}) && navigator.share){
           await navigator.share({files:[file], title:"نسخة احتياطية — الورد الخليلي", text:"نسخة احتياطية من بيانات تطبيق الورد (" + todayKey() + ")"});
-          toast("تمت مشاركة النسخة الاحتياطية ✓");
-          return;
+          shared = true;
         }
       }catch(err){
         if(err && err.name === "AbortError") return;
       }
-      downloadSnapshot(data, filename);
-      toast(corrupt ? "تم تنزيل ملف الحفظ القديم زي ما هو" : "تم تنزيل النسخة الاحتياطية (المشاركة المباشرة غير مدعومة هنا)");
+      if(shared){
+        recordBackup(payload, "share");
+        toast(payload.corrupt ? "تمت مشاركة ملف الحفظ القديم زي ما هو" : "تمت مشاركة النسخة الاحتياطية ✓");
+        return;
+      }
+      downloadPreparedBackup(payload, "بدأ تنزيل النسخة الاحتياطية (تعذّرت المشاركة المباشرة)");
     });
     $("#importFile").addEventListener("change", e => {
       const f = e.target.files && e.target.files[0];

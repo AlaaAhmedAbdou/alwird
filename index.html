@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="alwird-release" content="2026.12.08.04" />
+    <meta name="alwird-release" content="2026.12.08.15" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0b4f3a" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -363,14 +363,21 @@
       .night-names-hint{margin:.25rem .35rem .45rem;color:var(--green2);font-weight:700}
       .quran-ward-settings{scroll-margin-top:calc(var(--hdr,0px) + .65rem)}
       .quran-mode-options{border:0;padding:0;margin:0 0 .6rem;min-width:0}
-      .quran-ward-actions{margin:.35rem 0}
-      #quranDailyStatus{margin:.3rem 0 .45rem}
-      #quranDailySurahs:not([hidden]){display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0}
-      #quranDailySurahs .user-chip{max-inline-size:100%;white-space:normal;text-align:start}
+      .quran-card-head{display:flex;align-items:center;justify-content:space-between;gap:.4rem}
+      .card .quran-card-head h2{margin:0;white-space:nowrap}
+      .quran-card-tools{display:flex;align-items:center;gap:.25rem;flex:none}
+      .quran-reading-row{display:flex;align-items:center;justify-content:space-between;gap:.4rem;margin:.2rem 0 .15rem}
+      #quranDailyOpen{flex:none;max-width:55%;white-space:normal;overflow-wrap:anywhere;text-align:center}
+      #quranDailyStatus{margin:0;font-size:.75rem;line-height:1.4;overflow-wrap:anywhere}
+      #quranDailySurahs{gap:.25rem;margin:.25rem 0 .1rem}
+      #quranDailySurahs[hidden]{display:none}
+      #quranDailySurahs .user-chip{min-height:1.875rem;min-width:1.875rem;max-width:100%;padding:.12rem .55rem;font-size:.75rem;line-height:1.3;text-align:start;overflow-wrap:anywhere}
       #quranDailySurahs .user-chip[data-status="done"]{border-color:var(--green2)}
+      #quranBrowse,#quranOpenSettings{flex:none;white-space:nowrap}
       @media (max-width:600px){
-        .quran-ward-actions{gap:.35rem}
-        .quran-ward-actions .btn.small,#quranDailySurahs .user-chip{min-height:2.125rem;padding:.22rem .5rem;font-size:.77rem;line-height:1.35}
+        .card .quran-card-head h2{font-size:clamp(1rem,5vw,1.25rem)}
+        #quranDailyOpen.btn.small{min-height:2.125rem;padding:.22rem .5rem;font-size:.77rem;line-height:1.3}
+        .quran-card-tools .btn.small{min-height:1.875rem;padding:.18rem .45rem;font-size:.75rem;line-height:1.3}
       }
       .deed .donebtn{min-height:2rem;padding:.12rem .42rem;font-size:.78rem;border-radius:7px;white-space:nowrap}
       .deed .iconbtn{width:2rem;height:2rem;min-height:2rem;font-size:.82rem;border-radius:7px;padding:0}
@@ -420,6 +427,10 @@
       .modal.open{display:flex}
       .modal-box{background:var(--surface);border-radius:18px;max-width:560px;width:100%;max-height:88dvh;overflow:auto;padding:1.2rem;border-top:5px solid var(--gold)}
       .modal-box img{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin:.5rem 0}
+      :is(#fawatihModal,#adhkarModal) .modal-box{display:flex;flex-direction:column}
+      :is(#fawatihModal,#adhkarModal) .modal-box > :not(.formula){flex:none}
+      :is(#fawatihImgView,#adhkarImgView){align-self:center;width:auto;height:auto;max-width:min(46%,9rem);max-height:min(6rem,16dvh);object-fit:contain;margin:.25rem 0 .4rem}
+      :is(#fawatihTextView,#adhkarTextView){min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain}
 
       /* notifications pop */
       #notifPop{position:fixed;top:70px;inset-inline-start:.8rem;z-index:120;width:min(360px,calc(100vw - 1.6rem));background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.25);padding:.9rem;display:none}
@@ -795,17 +806,21 @@
           <div id="ramadanDeeds"></div>
         </div>
         <div class="card" id="quranCard">
-          <h2>📖 القرآن الكريم</h2>
+          <div class="quran-card-head">
+            <h2>📖 القرآن الكريم</h2>
+            <div class="quran-card-tools">
+              <button class="btn ghost small" type="button" id="quranBrowse">تصفّح القرآن</button>
+              <button class="btn ghost small" type="button" id="quranOpenSettings" aria-label="إعدادات ورد القرآن">الإعدادات</button>
+            </div>
+          </div>
           <div class="ozr-note hidden" id="quranOzrNote">القرآن متوقف مؤقتًا خلال فترة الراحة، وعدّاد الختمات محفوظ كما هو ويعود تلقائيًا عند الإنهاء.</div>
           <div id="quranBodyWrap">
+            <div class="user-chips" id="quranDailySurahs" role="group" aria-label="سور ورد القراءة" hidden></div>
             <p class="hint" id="quranPreviousPages" hidden></p>
-            <div class="rowflex quran-ward-actions">
-              <button class="btn ghost small" type="button" id="quranDailyOpen">اقرأ ورد القرآن</button>
-              <button class="btn ghost small" type="button" id="quranBrowse">تصفّح القرآن</button>
-              <button class="btn ghost small" type="button" id="quranOpenSettings">إعدادات ورد القرآن</button>
+            <div class="quran-reading-row" id="quranReadingRow">
+              <p class="hint" id="quranDailyStatus"></p>
+              <button class="btn ghost small" type="button" id="quranDailyOpen" aria-describedby="quranDailyStatus">اقرأ ورد القرآن</button>
             </div>
-            <p class="hint" id="quranDailyStatus"></p>
-            <div class="user-chips" id="quranDailySurahs" aria-label="سور ورد القراءة" hidden></div>
             <div id="quranBox"></div>
           </div>
         </div>
@@ -1066,7 +1081,7 @@
         </div>
         <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.08.04</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.08.15</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -1333,7 +1348,7 @@
           <button class="iconbtn" id="fawatihClose" aria-label="إغلاق">✕</button>
         </div>
         <img id="fawatihImgView" src="data:," alt="صورة فضيلة الشيخ صالح أبو خليل" />
-        <div class="formula" id="fawatihTextView" style="max-height:54dvh" tabindex="0"></div>
+        <div class="formula" id="fawatihTextView" tabindex="0"></div>
       </div>
     </dialog>
     <dialog id="adhkarModal" aria-labelledby="adhkarModalTitle">
@@ -1343,7 +1358,7 @@
           <button class="iconbtn" id="adhkarClose" aria-label="إغلاق">✕</button>
         </div>
         <img id="adhkarImgView" src="data:," alt="صورة فضيلة الشيخ صالح أبو خليل" />
-        <div class="formula" id="adhkarTextView" style="max-height:48dvh" tabindex="0"></div>
+        <div class="formula" id="adhkarTextView" tabindex="0"></div>
         <div class="rowflex" style="margin-top:.6rem;justify-content:flex-end">
            <button type="button" class="btn small" id="adhkarDoneBtn" disabled>أتممت الأذكار ✓</button>
         </div>
@@ -1381,7 +1396,7 @@
       </div>
       <div class="field"><label for="surahSearch">ابحث باسم السورة</label><input id="surahSearch" type="search" /></div>
       <div class="field"><label for="surahSelect">السورة</label><select id="surahSelect"></select></div>
-      <div class="user-chips hidden" id="quranSurahTabs" style="padding:.35rem .75rem"></div>
+      <div class="user-chips hidden" id="quranSurahTabs" role="group" aria-label="سور ورد القراءة" style="padding:.35rem .75rem"></div>
       <div class="ward-reader-body formula" id="quranText" tabindex="0" role="region" aria-label="آيات السورة" aria-live="polite"></div>
       <div class="ward-reader-foot" id="quranActions">
         <button type="button" class="btn ghost small" id="quranPartial">سجّل قراءة جزئية</button>
@@ -1448,7 +1463,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=2026.12.08.04" defer></script>
+    <script src="app.js?v=2026.12.08.15" defer></script>
   </body>
 </html>
 
