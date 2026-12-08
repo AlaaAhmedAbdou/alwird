@@ -5022,12 +5022,15 @@ const APP_RELEASE = "2026.12.08.01";
         ["متوسط إنجاز الأيام المسجّلة", pct(cur.avg), pct(prev.avg)],
         ["إجمالي الذكر", fmt(cur.dh), fmt(prev.dh)]
       ];
+      const mDone = wardWindow("morning").done, eDone = wardWindow("evening").done;
+      const topDeed = mDone === 0 && eDone === 0 ? "" : (mDone >= eDone ? "الورد الصباحي (" + fmt(mDone) + " يوم)" : "الورد المسائي (" + fmt(eDone) + " يوم)");
       el.innerHTML = '<div class="week-grid">' + rows.map(([label, value, prior]) =>
         '<div class="wk"><span class="wkl">' + label + '</span><span class="wkv">' + value +
         '</span>' + (comparable ? '<span class="hint" style="font-size:.75rem">الـ٧ أيام اللي قبلها: ' + prior + '</span>' : '') + '</div>'
       ).join("") + '</div>' +
       (!comparable ? '<p class="hint">سجل الورد بدأ يوم ' + dkParse(first).toLocaleDateString("ar-EG") + '. المقارنة هتظهر لما السجل يغطي ١٤ يوم.</p>' : '') +
-      '<p class="hint" style="margin:.6rem 0 0">' + weekMessage(cur, prev, observedDays, comparable) + '</p>';
+      '<p class="hint" style="margin:.6rem 0 0">' + weekMessage(cur, prev, observedDays, comparable) + '</p>' +
+      (topDeed ? '<p class="hint" style="margin:.35rem 0 0">🌿 أكثر ورد حافظت عليه هذا الأسبوع: <b>' + topDeed + '</b></p>' : '');
     }
     /* ---------- تقدّم الاسم الحالي في الذكر الليلي ---------- */
     function nightMilesHTML(){
