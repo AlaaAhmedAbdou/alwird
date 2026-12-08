@@ -3309,7 +3309,7 @@ const APP_RELEASE = "2026.12.08.01";
       const {pct, done, total} = progressParts(null, entryDetails);
       try{ autoRecordDay(pct, entryDetails); }catch(e){}
       $("#matrixPct").textContent = isOzrActive() ? "راحة" : fmt(matrixPctCalc()) + "٪";
-      $("#dayPct").textContent = pct + "%"; $("#dayBar").style.width = pct + "%";
+      $("#dayPct").textContent = pct >= 100 ? fmt(pct) + "٪ · تم بحمد الله" : fmt(pct) + "٪"; $("#dayBar").style.width = pct + "%";
       applySections(); gamiUpdateBar();
       renderWardFocus();
       try{ renderNowStepCard(); }catch(e){}
@@ -5653,9 +5653,32 @@ const APP_RELEASE = "2026.12.08.01";
     function renderRamadan(){
       const info = getRamadanInfo();
       const banner = $("#ramadanBanner"), card = $("#ramadanCard");
-      if(banner) banner.classList.toggle("hidden", !info.isRamadan);
       if(card) card.classList.toggle("hidden", !info.isRamadan);
-      if(!info.isRamadan) return;
+      if(!info.isRamadan){
+        if(!banner) return;
+        let season = null;
+        try{
+          const adj = Number(state.prayerPrefs?.hijriAdjust) || 0;
+          const d = new Date();
+          const adjD = new Date(d.getFullYear(), d.getMonth(), d.getDate() + adj);
+          const parts = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {month:"numeric", day:"numeric"}).formatToParts(adjD);
+          const m = parseInt(parts.find(p => p.type === "month")?.value, 10) || 0;
+          const day = parseInt(parts.find(p => p.type === "day")?.value, 10) || 0;
+          const mName = new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura", {month:"long"}).format(adjD);
+          if(m === 10 && day >= 1 && day <= 3) season = {t:"🎉 عيد فطر مبارك · تقبل الله منا ومنكم", s:"أيام فرح وبهجة — كل عام وأنتم بخير"};
+          else if(m === 12 && day >= 10 && day <= 13) season = {t:"🎉 عيد أضحى مبارك · تقبل الله منا ومنكم", s:"أيام عيد وتكبير — كل عام وأنتم بخير"};
+          else if(m === 12 && day >= 1 && day <= 9) season = {t:"✨ العشر الأوائل من ذي الحجة · اليوم " + fmt(day), s: day === 9 ? "يوم عرفة — صيامه يكفّر سنتين" : "خير أيام الدنيا — أكثروا من التكبير والذكر"};
+          else if(day === 1) season = {t:"🌙 هلال شهر " + mName, s:"اللهم أهله علينا باليُمن والإيمان والسلامة والإسلام"};
+          else if(m === 1 || m === 7 || m === 11 || m === 12) season = {t:"🌿 من الأشهر الحُرُم (" + mName + ")", s:"فاجتهد في الطاعة واجتنب الظلم"};
+        }catch(e){}
+        banner.classList.toggle("hidden", !season);
+        if(season){
+          if($("#ramadanBannerText")) $("#ramadanBannerText").textContent = season.t;
+          if($("#ramadanBannerSub")) $("#ramadanBannerSub").textContent = season.s;
+        }
+        return;
+      }
+      if(banner) banner.classList.remove("hidden");
       if($("#ramadanBannerText")) $("#ramadanBannerText").textContent = "🌙 رمضان مبارك · اليوم " + fmt(info.day) + " من ٣٠";
       if($("#ramadanBannerSub")) $("#ramadanBannerSub").textContent = info.isLastTen ? "العشر الأواخر" : (info.preview ? "معاينة" : "");
       const r = state.ramadan || (state.ramadan = {tarawih:false, tahajjud:false});
