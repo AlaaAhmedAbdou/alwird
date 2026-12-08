@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.08.02";
+const APP_RELEASE = "2026.12.08.03";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -2268,7 +2268,7 @@ const APP_RELEASE = "2026.12.08.02";
       card.innerHTML = `
         <div class="deed-main">
           <div class="who"><span class="dname">🌙 الذكر الليلي</span><span class="dmeta">مغرب→فجر · ${stage.label}${cyclesTxt} · دورة ${fmt(totalCycle)}/${fmt(NAME_TARGET * 13)}</span></div>
-          <span style="display:flex;flex-direction:column;align-items:flex-start"><span class="amiri" style="font-weight:700;color:var(--green);font-size:1.05rem">${cur}</span><span class="nmeaning">${NIGHT_MEANINGS[cur] || ""}</span></span>
+          <span class="night-name-box"><span class="amiri">${cur}</span><span class="nmeaning">${NIGHT_MEANINGS[cur] || ""}</span></span>
           <span class="countnum">${fmt(n.today)}/${fmt(n.target)}</span>
         </div>
         ${overTargetBadge("night", n.today, n.target, n.min)}
@@ -3541,15 +3541,22 @@ const APP_RELEASE = "2026.12.08.02";
       const wrap = $("#monthlyTreeWrap"), note = $("#monthlyTreeNote");
       if(!wrap) return;
       const today = todayKey(), ym = today.slice(0, 7);
+      const [yr, mo] = ym.split("-").map(Number);
+      const daysInMonth = (yr && mo) ? new Date(yr, mo, 0).getDate() : 30;
       const byDay = {};
       (state.finishedDays || []).forEach(d => { if(d && d.key && d.key.startsWith(ym)) byDay[d.key] = Math.max(Number(byDay[d.key]) || 0, Number(d.pct) || 0); });
+      try{
+        const livePct = Number(progressParts().pct) || 0;
+        if(livePct > 0) byDay[today] = Math.max(Number(byDay[today]) || 0, livePct);
+      }catch(e){}
       const hideOzr = !!(state.gam && state.gam.ozr && state.gam.ozr.hideCalendar);
       const coords = [
         [252,338],[288,322],[326,304],[352,276],[312,268],[274,284],[344,236],
         [256,216],[296,198],[334,174],[354,138],[310,132],[274,154],[244,104],
         [164,216],[124,198],[86,174],[66,138],[110,132],[146,154],[176,104],
-        [168,338],[132,322],[94,304],[68,276],[108,268],[146,284],[76,236]
-      ];
+        [168,338],[132,322],[94,304],[68,276],[108,268],[146,284],[76,236],
+        [194,86],[226,86],[210,134]
+      ].slice(0, daysInMonth);
       const leafSpots = [{x:-4,y:-4,a:-66},{x:4,y:-11,a:66},{x:-4,y:-18,a:-56},{x:4,y:-25,a:56},{x:0,y:-32,a:0}];
       let totalScore = 0, activeDays = 0;
       const clusters = coords.map(([cx, cy], idx) => {
@@ -3570,6 +3577,24 @@ const APP_RELEASE = "2026.12.08.02";
       }).join("");
       const avgPct = activeDays ? Math.round(totalScore / activeDays) : 0;
       const haloR = (28 + avgPct * 0.35).toFixed(1), haloOp = (0.15 + (avgPct / 100) * 0.45).toFixed(2);
+      let ptsAvg = 0, ptsTotal = 0, ptsRec = 0;
+      try{
+        const pm = pointsReportModel(today, "monthly", state.gam ? rewardDayTotals() : {});
+        ptsAvg = pm.average || 0; ptsTotal = pm.total || 0; ptsRec = pm.recorded || 0;
+      }catch(e){}
+      const dhLog = state.dhikrLog || {};
+      let dIst = 0, dSal = 0, dNight = 0, dDays = 0;
+      Object.keys(dhLog).forEach(k => {
+        if(!k.startsWith(ym)) return;
+        const e = dhLog[k] || {};
+        const i = Number(e.istighfar) || 0, s = Number(e.salat) || 0, n = Number(e.night) || 0;
+        if(i > 0 || s > 0 || n > 0){ dIst += i; dSal += s; dNight += n; dDays++; }
+      });
+      const avgIst = dDays ? fmt(Math.round(dIst / dDays)) : "—";
+      const avgSal = dDays ? fmt(Math.round(dSal / dDays)) : "—";
+      const avgNight = dDays ? fmt(Math.round(dNight / dDays)) : "—";
+      const ptsAvgTxt = ptsRec ? fmt(Math.round(ptsAvg * 10) / 10) : "—";
+      const ptsTotTxt = ptsRec ? fmt(ptsTotal) + " ن" : "—";
       wrap.innerHTML = `<svg viewBox="0 0 420 560" width="100%" style="display:block" aria-label="شجرة الورد الشهرية">
         <defs><linearGradient id="wtSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4e94d4"/><stop offset="70%" stop-color="#9ad0f5"/><stop offset="100%" stop-color="#e3f4fc"/></linearGradient>
         <linearGradient id="wtMdw" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6dbb47"/><stop offset="100%" stop-color="#2e7d32"/></linearGradient></defs>
@@ -3577,13 +3602,28 @@ const APP_RELEASE = "2026.12.08.02";
         <g transform="translate(345,62)"><circle cx="0" cy="0" r="${haloR}" fill="#ffe58f" opacity="${haloOp}"/><circle cx="0" cy="0" r="20" fill="#ffd24c" opacity="0.9"/></g>
         <ellipse cx="95" cy="78" rx="44" ry="14" fill="#fff" opacity="0.55"/><ellipse cx="290" cy="110" rx="38" ry="11" fill="#fff" opacity="0.4"/>
         <rect x="0" y="455" width="420" height="105" fill="url(#wtMdw)"/>
-        <image href="images/wird-tree-bg.jpg" x="0" y="0" width="420" height="490" preserveAspectRatio="xMidYMid slice" style="mix-blend-mode:multiply"/>
+        <path d="M196,472 Q204,415 202,350 L218,350 Q216,415 224,472 Z" fill="#8b6239" opacity="0.45"/>
+        <image href="images/wird-tree-bg.webp" x="0" y="0" width="420" height="490" preserveAspectRatio="xMidYMid slice" style="mix-blend-mode:multiply"/>
+        <g>
+          <rect x="266" y="382" width="140" height="90" rx="11" fill="#f7f0df" stroke="#cbbba0" stroke-width="1.3" opacity="0.93"/>
+          <text x="336" y="401" text-anchor="middle" font-size="10.5" fill="#4a2e16" font-weight="800">متوسط النقاط / يوم</text>
+          <text x="336" y="427" text-anchor="middle" font-size="18" fill="#0b4f3a" font-weight="900">${ptsAvgTxt}</text>
+          <text x="336" y="446" text-anchor="middle" font-size="9.5" fill="#5f6f66">إجمالي الشهر: ${ptsTotTxt}</text>
+          <text x="336" y="462" text-anchor="middle" font-size="9.5" fill="#5f6f66">متوسط الإنجاز: ${activeDays ? fmt(avgPct) + "٪" : "—"}</text>
+        </g>
+        <g>
+          <rect x="14" y="382" width="144" height="90" rx="11" fill="#f7f0df" stroke="#cbbba0" stroke-width="1.3" opacity="0.93"/>
+          <text x="86" y="401" text-anchor="middle" font-size="10.5" fill="#4a2e16" font-weight="800">متوسط الذكر / يوم</text>
+          <text x="148" y="422" text-anchor="end" font-size="9.8" fill="#20302a" font-weight="700">الاستغفار: ${avgIst}</text>
+          <text x="148" y="441" text-anchor="end" font-size="9.8" fill="#20302a" font-weight="700">الصلاة ﷺ: ${avgSal}</text>
+          <text x="148" y="460" text-anchor="end" font-size="9.8" fill="#20302a" font-weight="700">الذكر الليلي: ${avgNight}</text>
+        </g>
         <rect x="24" y="485" width="372" height="58" rx="12" fill="#efe7d4" stroke="#cbbba0" stroke-width="1.5" opacity="0.92"/>
         <text x="210" y="509" text-anchor="middle" font-size="13" fill="#4a2e16" font-weight="800">بُستان الورد الشهري</text>
         <text x="210" y="528" text-anchor="middle" font-size="10.5" fill="#69766b">كل غصن يومٌ — ٥ أوراق للصلاة · ثمرة للورد · زهرة للقرآن والأذكار</text>
         ${clusters}
       </svg>`;
-      if(note) note.textContent = activeDays ? `أيام مسجّلة هذا الشهر: ${fmt(activeDays)} يوم · متوسط الإنجاز: ${fmt(avgPct)}٪` : "تُلوّن الشجرة تلقائياً مع كل يوم تُسجّله هذا الشهر.";
+      if(note) note.textContent = activeDays ? `أيام مسجّلة هذا الشهر: ${fmt(activeDays)} من ${fmt(daysInMonth)} يوم · متوسط الإنجاز: ${fmt(avgPct)}٪` : "تُلوّن الشجرة تلقائياً مع كل يوم تُسجّله هذا الشهر.";
     }
     function renderReports(){
       try{ renderMonthlyTree(); }catch(e){}
@@ -5074,14 +5114,15 @@ const APP_RELEASE = "2026.12.08.02";
       const mDone = wardWindow("morning").done, eDone = wardWindow("evening").done;
       const topDeed = mDone === 0 && eDone === 0 ? "" : (mDone >= eDone ? "الورد الصباحي (" + fmt(mDone) + " يوم)" : "الورد المسائي (" + fmt(eDone) + " يوم)");
       const sirajPct = Math.max(0, Math.min(100, Number(cur.avg) || 0));
-      const sirajOp = (0.18 + (sirajPct / 100) * 0.82).toFixed(2);
+      const sirajOp = (0.24 + (sirajPct / 100) * 0.76).toFixed(2);
+      const flameOp = (sirajPct > 0 ? Math.max(0.45, sirajPct / 100) : 0.25).toFixed(2);
       const sirajHTML = '<div style="display:flex;align-items:center;gap:.75rem;margin:.6rem 0;padding:.55rem .75rem;border:1px solid var(--line);border-radius:12px;background:var(--surface2)">' +
         '<svg width="42" height="46" viewBox="0 0 42 46" aria-hidden="true" style="flex:none">' +
-        '<circle cx="21" cy="24" r="16" fill="#f3c669" opacity="' + (sirajPct > 0 ? (sirajPct / 100 * 0.28).toFixed(2) : "0") + '"/>' +
-        '<path d="M17,8 L25,8 L27,13 L15,13 Z" fill="var(--gold)" opacity="0.85"/>' +
-        '<rect x="13" y="13" width="16" height="22" rx="5" fill="#f7c860" fill-opacity="' + sirajOp + '" stroke="var(--gold)" stroke-width="1.6"/>' +
-        '<path d="M21,18 Q24,22 21,27 Q18,22 21,18 Z" fill="#fff7d6" opacity="' + sirajOp + '"/>' +
-        '<rect x="15" y="35" width="12" height="3.5" rx="1.5" fill="var(--gold)" opacity="0.85"/>' +
+        '<circle cx="21" cy="24" r="16" fill="#f3c669" opacity="' + (sirajPct > 0 ? (0.12 + sirajPct / 100 * 0.26).toFixed(2) : "0") + '"/>' +
+        '<path d="M17,8 L25,8 L27,13 L15,13 Z" fill="var(--gold)" opacity="0.9"/>' +
+        '<rect x="13" y="13" width="16" height="22" rx="5" fill="#f2bc49" fill-opacity="' + sirajOp + '" stroke="var(--gold)" stroke-width="1.6"/>' +
+        '<path d="M21,17.5 Q24.5,22 21,27.5 Q17.5,22 21,17.5 Z" fill="#fff7d6" stroke="#b58316" stroke-width="0.7" opacity="' + flameOp + '"/>' +
+        '<rect x="15" y="35" width="12" height="3.5" rx="1.5" fill="var(--gold)" opacity="0.9"/>' +
         '</svg>' +
         '<div><div style="font-weight:700;font-size:.88rem">🏮 سراج الأسبوع (' + pct(cur.avg) + ')</div>' +
         '<div class="hint" style="font-size:.78rem;margin:0">' + (sirajPct >= 80 ? "نورٌ على نور — ثبات مبارك." : sirajPct > 0 ? "يزداد نور السراج بمداومتك على الورد." : "يُضاء السراج مع أول يوم تُسجّله هذا الأسبوع.") + '</div></div></div>';
@@ -5731,38 +5772,47 @@ const APP_RELEASE = "2026.12.08.02";
         return {isRamadan: month === 9, day, isLastTen: month === 9 && day >= 21, preview:false};
       }catch(e){ return {isRamadan:false, day:0, isLastTen:false, preview:false}; }
     }
+    function resolveSeasonBanner(d = new Date(), adj = Number(state.prayerPrefs?.hijriAdjust) || 0, pt = null){
+      try{
+        const adjD = new Date(d.getFullYear(), d.getMonth(), d.getDate() + adj);
+        const parts = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {month:"numeric", day:"numeric"}).formatToParts(adjD);
+        const m = parseInt(parts.find(p => p.type === "month")?.value, 10) || 0;
+        const day = parseInt(parts.find(p => p.type === "day")?.value, 10) || 0;
+        const mName = new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura", {month:"long"}).format(adjD);
+        const isSacredMonth = (m === 1 || m === 7 || m === 11 || m === 12);
+        let season = null;
+        if(m === 10 && day >= 1 && day <= 3) season = {t:"🎉 عيد فطر مبارك · تقبل الله منا ومنكم", s:"أيام فرح وبهجة — كل عام وأنتم بخير"};
+        else if(m === 12 && day >= 10 && day <= 13) season = {t:"🎉 عيد أضحى مبارك · تقبل الله منا ومنكم", s:"أيام عيد وتكبير — كل عام وأنتم بخير"};
+        else if(m === 12 && day >= 1 && day <= 9) season = {t:"✨ العشر الأوائل من ذي الحجة · اليوم " + fmt(day), s: day === 9 ? "يوم عرفة — صيامه يكفّر سنتين" : "خير أيام الدنيا — أكثروا من التكبير والذكر"};
+        else if(day === 1) season = {t:"🌙 هلال شهر " + mName, s:"اللهم أهله علينا باليُمن والإيمان والسلامة والإسلام"};
+        if(!season){
+          const dow = d.getDay();
+          let afterMaghrib = false;
+          try{
+            const times = pt || calcPrayerTimes(d);
+            if(times && times.maghrib != null) afterMaghrib = (d.getHours() * 60 + d.getMinutes()) >= times.maghrib;
+          }catch(err){}
+          if((dow === 4 && afterMaghrib) || dow === 5){
+            season = {t:"🌿 ليلة الجمعة المباركة", s:"أكثروا من الصلاة على النبي ﷺ"};
+          }
+        }
+        if(isSacredMonth){
+          if(!season){
+            season = {t:"🌿 من الأشهر الحُرُم (" + mName + ")", s:"فاجتهد في الطاعة واجتنب الظلم"};
+          } else {
+            season = {t:season.t, s:season.s + " · من الأشهر الحُرُم (" + mName + ")"};
+          }
+        }
+        return season;
+      }catch(e){ return null; }
+    }
     function renderRamadan(){
       const info = getRamadanInfo();
       const banner = $("#ramadanBanner"), card = $("#ramadanCard");
       if(card) card.classList.toggle("hidden", !info.isRamadan);
       if(!info.isRamadan){
         if(!banner) return;
-        let season = null;
-        try{
-          const adj = Number(state.prayerPrefs?.hijriAdjust) || 0;
-          const d = new Date();
-          const adjD = new Date(d.getFullYear(), d.getMonth(), d.getDate() + adj);
-          const parts = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {month:"numeric", day:"numeric"}).formatToParts(adjD);
-          const m = parseInt(parts.find(p => p.type === "month")?.value, 10) || 0;
-          const day = parseInt(parts.find(p => p.type === "day")?.value, 10) || 0;
-          const mName = new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura", {month:"long"}).format(adjD);
-          if(m === 10 && day >= 1 && day <= 3) season = {t:"🎉 عيد فطر مبارك · تقبل الله منا ومنكم", s:"أيام فرح وبهجة — كل عام وأنتم بخير"};
-          else if(m === 12 && day >= 10 && day <= 13) season = {t:"🎉 عيد أضحى مبارك · تقبل الله منا ومنكم", s:"أيام عيد وتكبير — كل عام وأنتم بخير"};
-          else if(m === 12 && day >= 1 && day <= 9) season = {t:"✨ العشر الأوائل من ذي الحجة · اليوم " + fmt(day), s: day === 9 ? "يوم عرفة — صيامه يكفّر سنتين" : "خير أيام الدنيا — أكثروا من التكبير والذكر"};
-          else if(day === 1) season = {t:"🌙 هلال شهر " + mName, s:"اللهم أهله علينا باليُمن والإيمان والسلامة والإسلام"};
-          else if(m === 1 || m === 7 || m === 11 || m === 12) season = {t:"🌿 من الأشهر الحُرُم (" + mName + ")", s:"فاجتهد في الطاعة واجتنب الظلم"};
-          if(!season){
-            const dow = d.getDay();
-            let afterMaghrib = false;
-            try{
-              const pt = calcPrayerTimes(d);
-              if(pt && pt.maghrib != null) afterMaghrib = (d.getHours() * 60 + d.getMinutes()) >= pt.maghrib;
-            }catch(err){}
-            if((dow === 4 && afterMaghrib) || dow === 5){
-              season = {t:"🌿 ليلة الجمعة المباركة", s:"أكثروا من الصلاة على النبي ﷺ"};
-            }
-          }
-        }catch(e){}
+        const season = resolveSeasonBanner();
         banner.classList.toggle("hidden", !season);
         if(season){
           if($("#ramadanBannerText")) $("#ramadanBannerText").textContent = season.t;

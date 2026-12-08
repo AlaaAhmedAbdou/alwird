@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="alwird-release" content="2026.12.08.02" />
+    <meta name="alwird-release" content="2026.12.08.03" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0b4f3a" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -42,7 +42,7 @@
       html[data-theme="ramadan"] .brand-profile::after{content:"✨ 🌙 🏮 ✨ 🌙 🏮 ✨";position:absolute;top:4px;left:10px;right:10px;text-align:center;font-size:.78rem;letter-spacing:.35rem;pointer-events:none;text-shadow:0 0 8px rgba(228,190,82,.85);z-index:2}
       .ramadan-only{display:none!important}
       html[data-theme="ramadan"] .ramadan-only{display:block!important;color:#f9e7aa;font-weight:700;margin-top:.15rem}
-      .ramadan-banner{background:linear-gradient(115deg,#182342,#24335c);border:1px solid var(--gold);color:#f9e7aa;border-radius:14px;padding:.55rem .8rem;margin-bottom:.75rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-weight:800}
+      .ramadan-banner{background:linear-gradient(115deg,#182342,#24335c);border:1px solid var(--gold);color:#f9e7aa;border-radius:14px;padding:.55rem .8rem;margin-bottom:.75rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.35rem .5rem;font-weight:800}
       html{scroll-behavior:smooth;height:auto}
       body{margin:0;font-family:"Segoe UI",Tahoma,Arial,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.55;min-height:100dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
       h1,h2,h3,.amiri{font-family:Georgia,"Times New Roman",serif}
@@ -347,12 +347,19 @@
       .night-target-row{flex-wrap:nowrap}
       .night-tools{display:inline-flex;align-items:center;flex:none}
       .night-target-row #nightTarget{width:62px}
-      #nightDhikrCard{padding-block:.6rem}
-      .night-name-progress{display:flex;align-items:baseline;gap:.25rem .45rem;margin:.35rem 0 0;font-size:.75rem;line-height:1.4}
+      #nightDhikrCard{padding-block:.36rem}
+      #nightDhikrCard .deed-main{align-items:center;gap:.35rem}
+      #nightDhikrCard .night-name-box{display:flex;flex-direction:column;align-items:flex-start;min-width:0;max-width:46%}
+      #nightDhikrCard .night-name-box .amiri{font-weight:700;color:var(--green);font-size:.98rem;line-height:1.15}
+      @media (prefers-color-scheme: dark){#nightDhikrCard .night-name-box .amiri{color:var(--gold)}}
+      #nightDhikrCard .nmeaning{font-size:.66rem;line-height:1.25;margin-top:.04rem}
+      #nightDhikrCard .deed-ctrls{margin-top:.22rem}
+      #nightDhikrCard .progress{margin-top:.2rem!important}
+      .night-name-progress{display:flex;align-items:baseline;gap:.2rem .4rem;margin:.2rem 0 0;font-size:.71rem;line-height:1.3}
       .night-name-position{flex:none;font-weight:700}
       .night-name-stage{min-width:0}
-      .night-card-footer{display:flex;justify-content:flex-end}
-      #nightDhikrCard .night-yesterday{background:none;border-color:transparent;color:var(--green2);text-decoration:underline;text-underline-offset:.2rem}
+      .night-card-footer{display:flex;justify-content:flex-end;margin-top:.05rem}
+      #nightDhikrCard .night-yesterday{min-height:2.25rem;padding:.1rem .35rem;font-size:.74rem;background:none;border-color:transparent;color:var(--green2);text-decoration:underline;text-underline-offset:.2rem}
       .night-names-hint{margin:.25rem .35rem .45rem;color:var(--green2);font-weight:700}
       .quran-ward-settings{scroll-margin-top:calc(var(--hdr,0px) + .65rem)}
       .quran-mode-options{border:0;padding:0;margin:0 0 .6rem;min-width:0}
@@ -513,6 +520,11 @@
       .ward-reader-head,.ward-reader-foot{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;padding:.55rem .75rem;background:var(--surface)}
       .ward-reader-head{border-bottom:1px solid var(--line);padding-top:max(.55rem,env(safe-area-inset-top))}
       .ward-reader-head h2{font-size:1.15rem;margin:0;flex:1 0 10rem;color:var(--ink)}
+      .ward-reader-head.ward-reader-head-grid{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.45rem;padding:.5rem .75rem;padding-top:max(.5rem,env(safe-area-inset-top))}
+      .ward-reader-start{display:flex;flex-direction:column;align-items:flex-start;gap:.35rem;min-width:0}
+      .ward-reader-start h2{font-size:1.1rem;margin:0;flex:none;line-height:1.25}
+      .ward-reader-end{display:flex;justify-content:flex-end;align-self:start;min-width:0}
+      .ward-reader-portrait{width:clamp(88px,26vw,112px);height:clamp(88px,26vw,112px);border-radius:14px;object-fit:cover;object-position:50% 20%;border:1.5px solid var(--gold);box-shadow:var(--shadow);display:block}
       .ward-reader-foot{border-top:1px solid var(--line);padding-bottom:max(.55rem,env(safe-area-inset-bottom))}
       .ward-reader-foot button{flex:1 1 8rem}
       .ward-reader-foot p{width:100%;margin:0}
@@ -1025,7 +1037,7 @@
         </div>
         <div class="card">
           <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.08.02</bdi></p>
+          <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.08.03</bdi></p>
           <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>هذا الموبايل</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
           <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
           <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -1346,11 +1358,15 @@
       <p class="hint">مصدر النص: <a href="https://tanzil.net/" target="_blank" rel="noopener">Tanzil Project</a> · <a href="./quran-simple.txt">النص وإشعار الترخيص</a></p>
     </dialog>
     <dialog class="ward-reader" id="wardReader" aria-labelledby="wardReaderTitle">
-      <div class="ward-reader-head">
-        <h2 id="wardReaderTitle">قراءة الورد</h2>
-        <img src="images/sheikh-dua.jpg" alt="فضيلة الشيخ صالح أبو خليل" style="width:42px;height:42px;border-radius:10px;object-fit:cover;border:1px solid var(--line);flex:none" loading="lazy" decoding="async" />
-        <button class="btn ghost" id="wardReaderSize" type="button" aria-pressed="false" disabled>خط أكبر</button>
-        <button class="btn ghost" id="wardReaderClose" type="button">إغلاق</button>
+      <div class="ward-reader-head ward-reader-head-grid">
+        <div class="ward-reader-start">
+          <h2 id="wardReaderTitle">قراءة الورد</h2>
+          <button class="btn ghost" id="wardReaderClose" type="button">إغلاق</button>
+        </div>
+        <img class="ward-reader-portrait" src="images/sheikh-dua.jpg" alt="فضيلة الشيخ صالح أبو خليل" loading="lazy" decoding="async" />
+        <div class="ward-reader-end">
+          <button class="btn ghost" id="wardReaderSize" type="button" aria-pressed="false" disabled>خط أكبر</button>
+        </div>
       </div>
       <p class="hint" id="wardReaderStatus" role="status" style="margin:.5rem .75rem"></p>
       <div class="ward-reader-body formula" id="wardReaderText" tabindex="0" role="region" aria-label="نص الورد" hidden></div>
@@ -1399,7 +1415,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=2026.12.08.02" defer></script>
+    <script src="app.js?v=2026.12.08.03" defer></script>
   </body>
 </html>
 
