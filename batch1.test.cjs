@@ -134,6 +134,34 @@ function buildStreakOzrEnv(today = "2026-12-15") {
   return { state, ...api, setToday: d => { currentToday = d; } };
 }
 
+for(const {day, previous, elapsedHours} of [
+  {day:"2026-04-24", previous:"2026-04-23", elapsedHours:23},
+  {day:"2026-10-30", previous:"2026-10-29", elapsedHours:25}
+]){
+  test(`Cairo's ${elapsedHours}-hour transition preserves daily boundaries and streaks`, () => {
+    const env = buildTimeEnv();
+    function atLocalTime(key, minutes){
+      const date = env.dkParse(key);
+      date.setHours(Math.floor(minutes / 60), minutes % 60);
+      return date;
+    }
+    assert.equal((atLocalTime(day, 240) - atLocalTime(previous, 240)) / 3600000, elapsedHours);
+    assert.equal(env.dkAddDays(day, -1), previous);
+    assert.equal(env.dkDaysBetween(previous, day), 1);
+
+    for(const mode of ["fixed", "fajr"]){
+      env.state.dayStartMode = mode;
+      const boundary = env.dayStartMinutes(env.dkParse(day));
+      assert.equal(env.todayKey(atLocalTime(day, boundary - 1)), previous, mode);
+      assert.equal(env.todayKey(atLocalTime(day, boundary)), day, mode);
+    }
+
+    const streak = buildStreakOzrEnv(env.dkAddDays(day, 1));
+    streak.state.finishedDays.push({key:previous, pct:75}, {key:day, pct:75});
+    assert.equal(streak.computeStreak(), 2);
+  });
+}
+
 test("Jabr covers a single missed day only, never two consecutive days, and does not inflate streak", () => {
   const env = buildStreakOzrEnv("2026-12-20");
   // 14 consecutive saved days: Dec 3..16
