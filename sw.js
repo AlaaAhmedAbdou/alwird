@@ -7,6 +7,7 @@ const RELEASE_ASSETS = new Set(["app.js", "wird-texts.json"]);
 const releaseAssetURL = path => new URL(path + "?v=" + APP_RELEASE, self.registration.scope).href;
 const BACKGROUND_ASSETS = [
   "quran-simple.txt",
+  "images/wird-tree-bg.jpg",
   "images/library-1.jpg", "images/library-2.webp", "images/library-3.webp", "images/library-4.webp", "images/library-5.webp",
   "images/about-hadra.jpg", "images/hadra-art.jpg", "images/sheikh-dua.jpg", "images/sheikh-blue.jpg", "images/sheikh-portrait.jpg", "images/sheikh-mosque.jpg"
 ];

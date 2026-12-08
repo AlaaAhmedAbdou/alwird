@@ -3537,7 +3537,56 @@ const APP_RELEASE = "2026.12.08.01";
         '<p class="hint" style="margin:.5rem 0 0">أيام بها تفاصيل محفوظة: ' + fmt(savedDays) + '.</p>' +
         (totals.group.unknown ? '<p class="hint">فروض مكتملة من غير طريقة أداء مؤكدة: ' + fmt(totals.group.unknown) + '.</p>' : "");
     }
+    function renderMonthlyTree(){
+      const wrap = $("#monthlyTreeWrap"), note = $("#monthlyTreeNote");
+      if(!wrap) return;
+      const today = todayKey(), ym = today.slice(0, 7);
+      const byDay = {};
+      (state.finishedDays || []).forEach(d => { if(d && d.key && d.key.startsWith(ym)) byDay[d.key] = Math.max(Number(byDay[d.key]) || 0, Number(d.pct) || 0); });
+      const hideOzr = !!(state.gam && state.gam.ozr && state.gam.ozr.hideCalendar);
+      const coords = [
+        [252,338],[288,322],[326,304],[352,276],[312,268],[274,284],[344,236],
+        [256,216],[296,198],[334,174],[354,138],[310,132],[274,154],[244,104],
+        [164,216],[124,198],[86,174],[66,138],[110,132],[146,154],[176,104],
+        [168,338],[132,322],[94,304],[68,276],[108,268],[146,284],[76,236]
+      ];
+      const leafSpots = [{x:-4,y:-4,a:-66},{x:4,y:-11,a:66},{x:-4,y:-18,a:-56},{x:4,y:-25,a:56},{x:0,y:-32,a:0}];
+      let totalScore = 0, activeDays = 0;
+      const clusters = coords.map(([cx, cy], idx) => {
+        const k = ym + "-" + String(idx + 1).padStart(2, "0");
+        const pct = byDay[k] || 0;
+        const ozr = !hideOzr && typeof isOzrDay === "function" && isOzrDay(k);
+        const prayers = ozr ? 5 : Math.min(5, Math.round((pct / 100) * 5));
+        const wird = !ozr && pct >= 50;
+        const quran = !ozr && pct >= 80;
+        if(pct > 0 || ozr){ totalScore += ozr ? 100 : pct; activeDays++; }
+        const leaves = leafSpots.map((sp, p) => {
+          const on = ozr || p < prayers;
+          return `<path d="M0,0 C-4.5,-4 -4.5,-10 0,-13.5 C4.5,-10 4.5,-4 0,0 Z" transform="translate(${sp.x},${sp.y}) rotate(${sp.a})" fill="${ozr ? "#7cc6d6" : (on ? "#359457" : "#fffdf8")}" stroke="${ozr ? "#3b7685" : (on ? "#19522e" : "#c7bea9")}" stroke-width="0.9"/>`;
+        }).join("");
+        const fruit = `<circle cx="-6.5" cy="4.5" r="4.2" fill="${wird ? "#f0a92b" : "#fffdf8"}" stroke="${wird ? "#8c5108" : "#c7bea9"}" stroke-width="0.9"/>`;
+        const flower = `<g transform="translate(8,5.5)">${[0,72,144,216,288].map(r => `<ellipse cx="0" cy="-3.2" rx="2" ry="3.2" transform="rotate(${r})" fill="${quran ? "#d45d79" : "#fffdf8"}" stroke="${quran ? "#7d233a" : "#c7bea9"}" stroke-width="0.7"/>`).join("")}<circle cx="0" cy="0" r="1.6" fill="${quran ? "#ffd966" : "#e2d9c8"}"/></g>`;
+        return `<g transform="translate(${cx},${cy}) scale(1.1)"><path d="M0,12 Q-2,-8 0,-34" stroke="#6e4524" stroke-width="1.6" fill="none" stroke-linecap="round"/>${leaves}${fruit}${flower}</g>`;
+      }).join("");
+      const avgPct = activeDays ? Math.round(totalScore / activeDays) : 0;
+      const haloR = (28 + avgPct * 0.35).toFixed(1), haloOp = (0.15 + (avgPct / 100) * 0.45).toFixed(2);
+      wrap.innerHTML = `<svg viewBox="0 0 420 560" width="100%" style="display:block" aria-label="شجرة الورد الشهرية">
+        <defs><linearGradient id="wtSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4e94d4"/><stop offset="70%" stop-color="#9ad0f5"/><stop offset="100%" stop-color="#e3f4fc"/></linearGradient>
+        <linearGradient id="wtMdw" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6dbb47"/><stop offset="100%" stop-color="#2e7d32"/></linearGradient></defs>
+        <rect x="0" y="0" width="420" height="460" fill="url(#wtSky)"/>
+        <g transform="translate(345,62)"><circle cx="0" cy="0" r="${haloR}" fill="#ffe58f" opacity="${haloOp}"/><circle cx="0" cy="0" r="20" fill="#ffd24c" opacity="0.9"/></g>
+        <ellipse cx="95" cy="78" rx="44" ry="14" fill="#fff" opacity="0.55"/><ellipse cx="290" cy="110" rx="38" ry="11" fill="#fff" opacity="0.4"/>
+        <rect x="0" y="455" width="420" height="105" fill="url(#wtMdw)"/>
+        <image href="images/wird-tree-bg.jpg" x="0" y="0" width="420" height="490" preserveAspectRatio="xMidYMid slice" style="mix-blend-mode:multiply"/>
+        <rect x="24" y="485" width="372" height="58" rx="12" fill="#efe7d4" stroke="#cbbba0" stroke-width="1.5" opacity="0.92"/>
+        <text x="210" y="509" text-anchor="middle" font-size="13" fill="#4a2e16" font-weight="800">بُستان الورد الشهري</text>
+        <text x="210" y="528" text-anchor="middle" font-size="10.5" fill="#69766b">كل غصن يومٌ — ٥ أوراق للصلاة · ثمرة للورد · زهرة للقرآن والأذكار</text>
+        ${clusters}
+      </svg>`;
+      if(note) note.textContent = activeDays ? `أيام مسجّلة هذا الشهر: ${fmt(activeDays)} يوم · متوسط الإنجاز: ${fmt(avgPct)}٪` : "تُلوّن الشجرة تلقائياً مع كل يوم تُسجّله هذا الشهر.";
+    }
     function renderReports(){
+      try{ renderMonthlyTree(); }catch(e){}
       if(!state.user) return;
       try{ logDhikr(); renderDhikrStats(); }catch(e){}
       renderPointsReport();
