@@ -35,7 +35,7 @@ test("Asr sunnah is 2 rakahs (q2) and fawatihModal includes Sheikh image slot", 
 test("nightKey assigns pre-Fajr hours to the previous night", () => {
   const daySrc = section("    function dayKey(d){", "    function migrateActiveDayKey(");
   const ptSrc = section("    const PRAYER_CITIES =", "    function formatMinutes12(");
-  const dkSrc = section("    function dkParse(k){", "    function dkRows(");
+  const dkSrc = section("    function dkParse(k){", "    function reportDateRange(");
   const state = {
     dayStart: 4,
     dayStartMode: "fajr",

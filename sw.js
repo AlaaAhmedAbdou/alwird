@@ -1,6 +1,6 @@
-const APP_RELEASE = "2026.12.08.15";
+const APP_RELEASE = "2026.12.08.29";
 const CACHE_PREFIX = "alwird-v";
-const CACHE = CACHE_PREFIX + "64";
+const CACHE = CACHE_PREFIX + "78";
 const HOME = new URL("index.html", self.registration.scope).href;
 const CORE_ASSETS = ["manifest.webmanifest", "app.js", "wird-texts.json", "fonts/Amiri-Regular.ttf", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 const RELEASE_ASSETS = new Set(["app.js", "wird-texts.json"]);

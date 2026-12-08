@@ -20,7 +20,7 @@ function test(name, fn) { fn(); passed++; console.log("PASS " + name); }
 function buildTimeEnv() {
   const daySrc = section("    function dayKey(d){", "    function migrateActiveDayKey(");
   const ptSrc = section("    const PRAYER_CITIES =", "    function formatMinutes12(");
-  const dkSrc = section("    function dkParse(k){", "    function dkRows(");
+  const dkSrc = section("    function dkParse(k){", "    function reportDateRange(");
   const state = {
     dayStart: 4,
     dayStartMode: "fajr",
@@ -83,7 +83,7 @@ function buildStreakOzrEnv(today = "2026-12-15") {
   const gamiSrc = section("    function gamDefaults(){", "    function levelInfo(");
   const streakSrc = section("    function gamDayCounted(", "    function evalBadges(");
   const rollSrc = section("    function gamRollover(", "    (function bindGami()");
-  const dkSrc = section("    function dkParse(k){", "    function dkRows(");
+  const dkSrc = section("    function dkParse(k){", "    function reportDateRange(");
   const dayKeySrc = "function dayKey(d){ d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }";
   const progSrc = section("    function quranWholeNumber(", "    function quranDailyStatus(") + section("    function resultPercent(", "    function matrixPctCalc(");
 
@@ -216,7 +216,7 @@ test("Ozr pauses prayers and Quran without touching itemsOff, lets user reach 10
 test("snapshot validation and migration preserve archived keys and handle new Batch 1 fields", () => {
   const dataHelpers = section("    function dataRecord(", "    function safeSnapshotTree(");
   const valSrc = section("    function safeSnapshotTree(", "    const PROFILE_WARD_IDS =");
-  const dkSrc = section("    function dkParse(k){", "    function dkRows(");
+  const dkSrc = section("    function dkParse(k){", "    function reportDateRange(");
   const dayKeySrc = "function dayKey(d){ d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }";
   const { validateSnapshot } = new Function(
     `${dayKeySrc}\n${dkSrc}\n${dataHelpers}\n${valSrc}\nreturn {validateSnapshot};`

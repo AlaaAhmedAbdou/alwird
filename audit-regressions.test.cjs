@@ -28,6 +28,49 @@ test("all files declare the same release", () => {
   assert(html.includes('dir="ltr">' + version + "</bdi>"));
 });
 
+test("legacy adhkar migrate only after defaults load and keep customized text once", () => {
+  const start = app.indexOf("    const PERSONAL_FORMULA_PLACES =");
+  const end = app.indexOf("    let adhkarOpenKey", start);
+  assert(start >= 0 && end > start);
+  const profile = {formulas:{adhkarMorning:"دعاء محفوظ\nبنصه", adhkarEvening:textBundle.adhkarEvening}, personalFormulas:[]};
+  const context = vm.createContext({profile, morning:textBundle.adhkarMorning, evening:textBundle.adhkarEvening, crypto:webcrypto});
+  vm.runInContext(app.slice(start, end) + `
+    const pending = migratePersonalFormulas(profile, "", "");
+    const migrated = migratePersonalFormulas(profile, morning, evening);
+    const repeated = migratePersonalFormulas(profile, morning, evening);
+    result = JSON.stringify({pending, migrated, repeated});`, context);
+  assert.deepEqual(JSON.parse(context.result), {pending:false, migrated:true, repeated:false});
+  assert.deepEqual(profile.formulas, {});
+  assert.equal(profile.personalFormulas.length, 1);
+  assert.equal(profile.personalFormulas[0].place, "morning");
+  assert.equal(profile.personalFormulas[0].text, "دعاء محفوظ\nبنصه");
+});
+
+test("calendar reports compare matching portions and clamp short months", () => {
+  const dates = appSection("dkParse", "    function reportRangeLabel");
+  const context = vm.createContext({dayKey:d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-")});
+  vm.runInContext(dates, context);
+  const range = (...args) => JSON.parse(JSON.stringify(context.reportDateRange(...args)));
+  assert.deepEqual(range("weekly","2026-12-08"), {start:"2026-12-05", end:"2026-12-08"});
+  assert.deepEqual(range("weekly","2026-12-08",1), {start:"2026-11-28", end:"2026-12-01"});
+  assert.deepEqual(range("monthly","2026-03-31",1), {start:"2026-02-01", end:"2026-02-28"});
+  assert.deepEqual(range("yearly","2024-02-29",1), {start:"2023-01-01", end:"2023-02-28"});
+});
+
+test("dhikr totals include confirmed zero and exclude legacy placeholder zeros", () => {
+  const functions = appSection("recordedDhikr", "    function renderDhikrStats");
+  const context = vm.createContext({});
+  vm.runInContext(functions, context);
+  const log = {
+    "2026-12-01":{istighfar:10},
+    "2026-12-02":{istighfar:0},
+    "2026-12-03":{istighfar:0, tracked:{istighfar:true}},
+    "2026-12-04":{istighfar:6}
+  };
+  const totals = context.dhikrPeriodTotals(log, "istighfar", {start:"2026-12-01",end:"2026-12-03"});
+  assert.deepEqual({...totals}, {total:10, days:2, avg:5});
+});
+
 test("legacy account migration preserves saved PINs and unlocked accounts without changing their records", async () => {
   const legacyPin = "synthetic-migration-fixture";
   const layout = "data__u_";

@@ -137,7 +137,7 @@ test("reports use the same Quran reading goal as daily progress", () => {
 
 test("renderDhikrStats uses todayKey() rather than raw new Date()", () => {
   const dhikrSrc = section("    function renderDhikrStats(){", "    $(\"#dhikrPeriod\")");
-  assert(dhikrSrc.includes("const todayRef = dkParse(today);"));
+  assert(dhikrSrc.includes("const range = reportDateRange(period, end);"));
   assert(!dhikrSrc.includes("new Date().getFullYear()"));
 });
 
