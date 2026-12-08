@@ -5024,7 +5024,19 @@ const APP_RELEASE = "2026.12.08.01";
       ];
       const mDone = wardWindow("morning").done, eDone = wardWindow("evening").done;
       const topDeed = mDone === 0 && eDone === 0 ? "" : (mDone >= eDone ? "الورد الصباحي (" + fmt(mDone) + " يوم)" : "الورد المسائي (" + fmt(eDone) + " يوم)");
-      el.innerHTML = '<div class="week-grid">' + rows.map(([label, value, prior]) =>
+      const sirajPct = Math.max(0, Math.min(100, Number(cur.avg) || 0));
+      const sirajOp = (0.18 + (sirajPct / 100) * 0.82).toFixed(2);
+      const sirajHTML = '<div style="display:flex;align-items:center;gap:.75rem;margin:.6rem 0;padding:.55rem .75rem;border:1px solid var(--line);border-radius:12px;background:var(--surface2)">' +
+        '<svg width="42" height="46" viewBox="0 0 42 46" aria-hidden="true" style="flex:none">' +
+        '<circle cx="21" cy="24" r="16" fill="#f3c669" opacity="' + (sirajPct > 0 ? (sirajPct / 100 * 0.28).toFixed(2) : "0") + '"/>' +
+        '<path d="M17,8 L25,8 L27,13 L15,13 Z" fill="var(--gold)" opacity="0.85"/>' +
+        '<rect x="13" y="13" width="16" height="22" rx="5" fill="#f7c860" fill-opacity="' + sirajOp + '" stroke="var(--gold)" stroke-width="1.6"/>' +
+        '<path d="M21,18 Q24,22 21,27 Q18,22 21,18 Z" fill="#fff7d6" opacity="' + sirajOp + '"/>' +
+        '<rect x="15" y="35" width="12" height="3.5" rx="1.5" fill="var(--gold)" opacity="0.85"/>' +
+        '</svg>' +
+        '<div><div style="font-weight:700;font-size:.88rem">🏮 سراج الأسبوع (' + pct(cur.avg) + ')</div>' +
+        '<div class="hint" style="font-size:.78rem;margin:0">' + (sirajPct >= 80 ? "نورٌ على نور — ثبات مبارك." : sirajPct > 0 ? "يزداد نور السراج بمداومتك على الورد." : "يُضاء السراج مع أول يوم تُسجّله هذا الأسبوع.") + '</div></div></div>';
+      el.innerHTML = sirajHTML + '<div class="week-grid">' + rows.map(([label, value, prior]) =>
         '<div class="wk"><span class="wkl">' + label + '</span><span class="wkv">' + value +
         '</span>' + (comparable ? '<span class="hint" style="font-size:.75rem">الـ٧ أيام اللي قبلها: ' + prior + '</span>' : '') + '</div>'
       ).join("") + '</div>' +
