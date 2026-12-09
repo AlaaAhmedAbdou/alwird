@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="alwird-release" content="2026.12.08.33" />
+    <meta name="alwird-release" content="2026.12.08.34" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0b4f3a" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -488,6 +488,19 @@
       /* compact cards on the daily page — same tight padding as the matrix card */
       @media (max-width:640px){ .card{padding:.7rem .55rem} .card h2{font-size:1.25rem;margin-bottom:.4rem} .card h3{font-size:1.02rem;margin:.35rem 0 .3rem} }
       /* slim progress rows in reports */
+      .report-overview-dates{margin:.55rem 0 .7rem}
+      .report-overview-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;margin:0 0 .75rem}
+      .report-overview-stats>div,.report-overview-comparison{border:1px solid var(--line);background:var(--surface2);border-radius:11px;padding:.55rem;color:var(--ink)}
+      .report-overview-stats dt{font-size:.75rem;font-weight:700}
+      .report-overview-stats dd{margin:.18rem 0 0;font-size:1.15rem;font-weight:900}
+      .report-overview-stats small{font-size:.72rem;white-space:nowrap}
+      .report-overview-comparison{margin-bottom:.65rem;padding:.65rem .75rem}
+      .report-overview-comparison h3{margin:0 0 .6rem;font-size:1.03rem}
+      .report-overview-row+.report-overview-row{margin-top:.55rem}
+      .report-overview-row-head{justify-content:space-between;gap:.4rem;margin-bottom:.28rem}
+      .report-overview-row .hint,.report-comparison-note{margin:.25rem 0 0;color:var(--ink);font-size:.75rem}
+      .report-overview-row .progress{background:var(--surface)}
+      .report-category{margin:.45rem 0}
       #reportBars .progress{height:8px}
       table.report{width:100%;border-collapse:collapse}
       table.report th,table.report td{border-bottom:1px solid var(--line);padding:.5rem .4rem;text-align:right}
@@ -970,20 +983,21 @@
               <button type="button" class="btn gold small" id="openAchievementsBtn">🏆 إنجازاتي والشارات</button>
             </div>
             <div class="rowflex">
-              <label for="reportPeriod">الفترة:</label>
+              <label for="reportPeriod">الفترة</label>
               <select id="reportPeriod" style="width:auto">
-                <option value="daily">اليوم</option><option value="weekly">الأسبوع</option><option value="monthly">الشهر</option><option value="yearly">سنة</option>
+                <option value="daily">اليوم</option><option value="weekly" selected>الأسبوع</option><option value="monthly">الشهر</option><option value="yearly">سنة</option>
               </select>
             </div>
-            <div style="height:.6rem"></div>
             <div id="reportBars"></div>
+            <details id="reportLogDetails"><summary>سجل الأيام المسجّلة</summary><div id="reportDayLog"></div></details>
+            <details id="reportBreakdownDetails"><summary>نسب اليوم حسب العمل</summary><div id="reportTodayBreakdown"></div></details>
           </div>
-          <div class="card">
-            <h2>📈 تطوّر أدائي — آخر ٧ أيام</h2>
+          <details class="card" id="reportTrendDetails">
+            <summary>تطوّر آخر ٧ أيام</summary>
             <div id="trendChart"></div>
-          </div>
-          <div class="card">
-            <h2>🧭 ملخص الأسبوع</h2>
+          </details>
+          <details class="card" id="reportWeekDetails">
+            <summary>ملخص الورد الأسبوعي وتصحيح أمس</summary>
             <div class="field"><label for="weekSummaryPeriod">الأسبوع</label>
               <select id="weekSummaryPeriod"><option value="current">الأسبوع الحالي</option><option value="previous">الأسبوع السابق</option></select>
             </div>
@@ -997,11 +1011,11 @@
                 <button class="btn small" type="submit">حفظ تصحيح امبارح</button>
               </form>
             </details>
-          </div>
-          <div class="card">
-            <h2>🤲 الالتزام بالصلاة والسنن</h2>
+          </details>
+          <details class="card" id="reportPrayerDetails">
+            <summary>الالتزام بالصلاة والسنن</summary>
             <div id="prayerCommitmentReport"></div>
-          </div>
+          </details>
           <details class="card" id="annualReviewCard">
             <summary>حصاد العام</summary>
             <div id="annualReview"></div>
@@ -1018,10 +1032,10 @@
             <div id="monthlyTreeWrap" style="border:1px solid var(--line);border-radius:16px;overflow:hidden"></div>
             <p class="hint" id="monthlyTreeNote" style="margin:.5rem 0 0;text-align:center"></p>
           </div>
-          <div class="card">
-            <h2>🗓️ التقويم الحراري للسنة</h2>
+          <details class="card" id="reportYearCalendar">
+            <summary>التقويم الحراري للسنة</summary>
             <div id="yearHeatmap"></div>
-          </div>
+          </details>
           <div class="card" id="moodReportCard">
             <h2>🌿 حال القلب والالتزام</h2>
             <p class="hint" style="margin:0 0 .45rem">رؤية هادئة محلية ١٠٠٪ للعلاقة بين حال قلبك ومداومتك على الورد — بدون تقييم أو نقاط.</p>
@@ -1403,7 +1417,7 @@
         <div id="settingsPanelData" role="tabpanel" aria-labelledby="settingsTabData" tabindex="0" hidden>
           <div class="card">
             <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-            <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.08.33</bdi></p>
+            <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.08.34</bdi></p>
             <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>الموبايل ده</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
             <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
             <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -1664,7 +1678,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=2026.12.08.33" defer></script>
+    <script src="app.js?v=2026.12.08.34" defer></script>
   </body>
 </html>
 
