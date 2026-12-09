@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.09.41";
+const APP_RELEASE = "2026.12.09.42";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -3878,6 +3878,175 @@ const APP_RELEASE = "2026.12.09.41";
         '<p class="hint" style="margin:.5rem 0 0">أيام بها تفاصيل محفوظة: ' + fmt(savedDays) + '.</p>' +
         (totals.group.unknown ? '<p class="hint">فروض مكتملة من غير طريقة أداء مؤكدة: ' + fmt(totals.group.unknown) + '.</p>' : "");
     }
+    function treeDayVisual(dayKey, pct, entries, ozr){
+      if(ozr) return {prayers:5, wird:false, quran:false, actual:false};
+      const wDone = wardDayStatus(dayKey, "morning") === "done" || wardDayStatus(dayKey, "evening") === "done";
+      const qDone = wardDayStatus(dayKey, "quran") === "done";
+      if(Array.isArray(entries) && entries.length){
+        const fards = entries.filter(e => /^p_.*_fard$/.test(String(e?.key || "")));
+        const prayers = fards.length ? Math.min(5, fards.filter(e => Number(e.value) > 0).length) : Math.min(5, Math.round((pct / 100) * 5));
+        const wirds = entries.filter(e => e?.key === "w_morning" || e?.key === "w_evening");
+        const wird = wirds.length ? (wirds.some(e => Number(e.value) > 0) || wDone) : (wDone || pct >= 50);
+        const qEntry = entries.find(e => e?.key === "q_read" || e?.key === "quran");
+        const quran = qEntry ? (Number(qEntry.value) >= Math.max(1, Number(qEntry.target) || 1) || (!!qEntry.quranGoals && Number(qEntry.value) > 0) || qDone) : (qDone || pct >= 80);
+        return {prayers, wird, quran, actual:true};
+      }
+      return {
+        prayers: Math.min(5, Math.round((pct / 100) * 5)),
+        wird: wDone || pct >= 50,
+        quran: qDone || pct >= 80,
+        actual: false
+      };
+    }
+    function computeRolling30Consistency(today = todayKey()){
+      const map = {};
+      (state.finishedDays || []).forEach(d => { if(d && d.key) map[d.key] = Math.max(Number(map[d.key]) || 0, Number(d.pct) || 0); });
+      let pctToday = 0;
+      try{ pctToday = Number(progressParts().pct) || 0; }catch(e){}
+      let consistent = 0, recorded = 0;
+      for(let i = 0; i < 30; i++){
+        const k = dkAddDays(today, -i);
+        const ozr = isOzrDay(k, today);
+        const jabr = isJabrDay(k);
+        if(gamDayCounted(k, map, pctToday) || ozr || jabr) consistent++;
+        if(Object.hasOwn(map, k) || (k === today && pctToday > 0) || ozr || jabr) recorded++;
+      }
+      return {consistent, total:30, pct:Math.round(consistent * 100 / 30), recorded};
+    }
+    function computeWeeklyDiagnosis(today = todayKey()){
+      const records = {};
+      (state.finishedDays || []).forEach(d => {
+        if(!d || !d.key || d.key > today) return;
+        if(!records[d.key] || (Array.isArray(d.entries) && d.entries.length)) records[d.key] = d;
+      });
+      const liveEntries = [];
+      let livePct = 0;
+      try{ livePct = Number(progressParts(null, liveEntries).pct) || 0; }catch(e){}
+      const hasLiveToday = livePct > 0 || liveEntries.some(e => Number(e.value) > 0) || !!wardDayStatus(today) || !!wardDayStatus(today, "quran") || !!records[today];
+      const entriesFor = day => day === today ? (hasLiveToday ? liveEntries : null) : (Array.isArray(records[day]?.entries) && records[day].entries.length ? records[day].entries : null);
+      const pillarsDef = [];
+      if(PRAYERS.some(p => !actOff("p_" + p.id))){
+        pillarsDef.push({
+          id:"fard", label:"الفروض الخمسة",
+          tip:"ركّز الأسبوع ده على تثبيت الفروض الخمسة في وقتها قبل أي أعمال إضافية.",
+          dayFraction: day => {
+            if(isOzrDay(day, today)) return null;
+            const ent = entriesFor(day);
+            if(!ent) return null;
+            const fards = ent.filter(e => /^p_.*_fard$/.test(String(e?.key || "")));
+            if(!fards.length) return null;
+            return fards.filter(e => Number(e.value) > 0).length / fards.length;
+          }
+        });
+      }
+      if(actOn("w_morning") || actOn("w_evening")){
+        pillarsDef.push({
+          id:"wird", label:"الورد",
+          tip:"خصّص وقتًا ثابتًا قصيرًا للورد الصباحي أو المسائي حتى لو بدأت بجزء منه.",
+          dayFraction: day => {
+            const ent = entriesFor(day);
+            const activeKeys = ["morning","evening"].filter(k => actOn("w_" + k));
+            if(!activeKeys.length) return null;
+            let known = 0, sum = 0;
+            activeKeys.forEach(k => {
+              const st = wardDayStatus(day, k);
+              const item = ent && ent.find(e => e?.key === "w_" + k);
+              if(st === "done"){ known++; sum += 1; }
+              else if(st === "partial"){ known++; sum += 0.5; }
+              else if(item){ known++; sum += Number(item.value) > 0 ? 1 : 0; }
+            });
+            return known ? (sum / known) : null;
+          }
+        });
+      }
+      if(secOn("quran") && actOn("q_read")){
+        pillarsDef.push({
+          id:"quran", label:"القرآن",
+          tip:"خفّف ورد القراءة اليومي لصفحة أو صفحتين ثابتتين الأسبوع ده عشان ترجع المواظبة.",
+          dayFraction: day => {
+            if(isOzrDay(day, today)) return null;
+            const res = reportWorkDay(day, {key:"q_read", label:"قراءة القرآن", wardKey:"quran"}, records, today);
+            if(!res) return null;
+            if(res.fraction != null) return Math.max(0, Math.min(1, res.fraction));
+            return res.status === "done" ? 1 : res.status === "partial" ? 0.5 : 0;
+          }
+        });
+      }
+      if(actOn("a_morning") || actOn("a_evening")){
+        pillarsDef.push({
+          id:"adhkar", label:"أذكار الصباح والمساء",
+          tip:"اربط أذكار الصباح بعد الفجر والمساء بعد العصر أو المغرب — ده أكتر ركن هيرفع التزامك الأسبوع ده.",
+          dayFraction: day => {
+            const ent = entriesFor(day);
+            if(!ent) return null;
+            const keys = ["a_morning","a_evening"].filter(k => actOn(k));
+            const items = keys.map(k => ent.find(e => e?.key === k)).filter(Boolean);
+            if(!items.length) return null;
+            return items.filter(e => Number(e.value) > 0).length / items.length;
+          }
+        });
+      }
+      function windowStats(pillar, startOffset, length){
+        let known = 0, sum = 0;
+        for(let i = 0; i < length; i++){
+          const f = pillar.dayFraction(dkAddDays(today, startOffset + i));
+          if(f != null){ known++; sum += f; }
+        }
+        return {known, rate: known ? Math.round(sum * 100 / known) : null};
+      }
+      const pillars = pillarsDef.map(p => {
+        const w30 = windowStats(p, -29, 30);
+        const w7 = windowStats(p, -6, 7);
+        const prev7 = windowStats(p, -13, 7);
+        return {...p, w30, w7, prev7};
+      });
+      const known30 = pillars.filter(p => p.w30.known > 0);
+      const core30Pct = known30.length ? Math.round(known30.reduce((s, p) => s + p.w30.rate, 0) / known30.length) : null;
+      const known30Days = known30.length ? Math.max(...known30.map(p => p.w30.known)) : 0;
+      const comparable = pillars.filter(p => p.w7.known >= 3 && p.prev7.known >= 3);
+      const last7Avg = comparable.length ? Math.round(comparable.reduce((s, p) => s + p.w7.rate, 0) / comparable.length) : null;
+      const prev7Avg = comparable.length ? Math.round(comparable.reduce((s, p) => s + p.prev7.rate, 0) / comparable.length) : null;
+      const trendDelta = (last7Avg != null && prev7Avg != null) ? (last7Avg - prev7Avg) : null;
+      const pool7 = pillars.filter(p => p.w7.known >= 2 && p.w7.rate < 100);
+      const pool30 = pillars.filter(p => p.w30.known >= 3 && p.w30.rate < 100);
+      const bottleneckPool = pool7.length ? pool7.map(p => ({...p, rate:p.w7.rate, known:p.w7.known, scope:"آخر ٧ أيام"})) : pool30.map(p => ({...p, rate:p.w30.rate, known:p.w30.known, scope:"آخر ٣٠ يومًا"}));
+      bottleneckPool.sort((a, b) => a.rate - b.rate);
+      const bottleneck = bottleneckPool[0] || null;
+      return {pillars, core30Pct, known30Days, last7Avg, prev7Avg, trendDelta, bottleneck, consistency: computeRolling30Consistency(today)};
+    }
+    function renderWeeklyDiagnosis(today = todayKey()){
+      const body = $("#weeklyDiagnosisBody"), badge = $("#diagConsistencyBadge");
+      if(!body) return;
+      const diag = computeWeeklyDiagnosis(today);
+      const c = diag.consistency;
+      if(badge) badge.textContent = `ثبات ٣٠ يومًا: ${fmt(c.consistent)} من ${fmt(c.total)} (${fmt(c.pct)}٪)`;
+      if(diag.known30Days < 1 && c.recorded < 1){
+        body.innerHTML = '<p class="hint" style="margin:.45rem 0 0">سجّل يومك الأول عشان يظهر ميزان آخر ٣٠ يومًا واتجاه الأسبوع ونقطة التركيز.</p>';
+        return;
+      }
+      const coreTxt = diag.core30Pct == null ? "—" : fmt(diag.core30Pct) + "٪";
+      const coreSub = diag.known30Days ? `من ${fmt(diag.known30Days)} يوم بسجل واضح` : "بلا بيانات كافية بعد";
+      let trendTxt = "—", trendSub = "يظهر عند توفر ٣ أيام مسجّلة في كل أسبوع";
+      if(diag.trendDelta != null){
+        trendTxt = diag.trendDelta > 0 ? `↑ +${fmt(diag.trendDelta)}٪` : diag.trendDelta < 0 ? `↓ ${fmt(Math.abs(diag.trendDelta))}٪` : "= ثابت";
+        trendSub = `آخر ٧ أيام ${fmt(diag.last7Avg)}٪ مقابل ${fmt(diag.prev7Avg)}٪`;
+      }
+      const pillarHtml = diag.pillars.map(p => `<div class="diag-pillar"><span>${esc(p.label)}</span><b>${p.w30.rate == null ? "—" : fmt(p.w30.rate) + "٪"}</b></div>`).join("");
+      let focusHtml = "";
+      if(diag.bottleneck){
+        focusHtml = `<div class="diag-bottleneck"><b>🎯 نقطة التركيز الأسبوع ده: ${esc(diag.bottleneck.label)} (${fmt(diag.bottleneck.rate)}٪ في ${diag.bottleneck.scope})</b><span>${esc(diag.bottleneck.tip)}</span></div>`;
+      } else if(diag.known30Days >= 2){
+        focusHtml = `<div class="diag-bottleneck"><b>🌿 الأركان الأساسية مكتملة في الأيام المسجّلة</b><span>ثبّت على نفس الوتيرة الهادئة، وربنا يبارك في مداومتك.</span></div>`;
+      }
+      body.innerHTML =
+        `<div class="diag-grid">` +
+          `<div class="diag-box"><span class="diag-lbl">ميزان آخر ٣٠ يومًا (الأساسيات)</span><span class="diag-val">${coreTxt}</span><span class="diag-sub">${coreSub}</span></div>` +
+          `<div class="diag-box"><span class="diag-lbl">اتجاه الأسبوع</span><span class="diag-val">${trendTxt}</span><span class="diag-sub">${trendSub}</span></div>` +
+        `</div>` +
+        `<div class="diag-pillars">${pillarHtml}</div>` +
+        focusHtml +
+        `<p class="hint" style="margin:.5rem 0 0">الميزان يُحسب من نسبة إتمام الأركان الأربعة الأساسية فقط (الفروض، الورد، القرآن، الأذكار) على الأيام التي لها سجل — منفصل عن النقاط التراكمية والذكر العددي.</p>`;
+    }
     function renderMonthlyTree(){
       const wrap = $("#monthlyTreeWrap");
       if(!wrap) return;
@@ -3887,15 +4056,20 @@ const APP_RELEASE = "2026.12.09.41";
       const ym = month.value;
       const [yr, mo] = ym.split("-").map(Number);
       const daysInMonth = (yr && mo) ? new Date(yr, mo, 0).getDate() : 30;
-      const byDay = {};
+      const byDay = {}, entriesByDay = {};
       (state.finishedDays || []).forEach(d => {
         if(d && !d.pctUnverified && d.key <= today && d.key.startsWith(ym)){
           byDay[d.key] = Math.max(Number(byDay[d.key]) || 0, Number(d.pct) || 0);
+          if(Array.isArray(d.entries) && d.entries.length) entriesByDay[d.key] = d.entries;
         }
       });
       try{
-        const livePct = Number(progressParts().pct) || 0;
-        if(ym === currentMonth && livePct > 0) byDay[today] = Math.max(Number(byDay[today]) || 0, livePct);
+        const liveEntries = [];
+        const livePct = Number(progressParts(null, liveEntries).pct) || 0;
+        if(ym === currentMonth && (livePct > 0 || liveEntries.some(e => Number(e.value) > 0))){
+          byDay[today] = Math.max(Number(byDay[today]) || 0, livePct);
+          entriesByDay[today] = liveEntries;
+        }
       }catch(e){}
       const hideOzr = !!(state.gam && state.gam.ozr && state.gam.ozr.hideCalendar);
       const coords = [
@@ -3911,9 +4085,8 @@ const APP_RELEASE = "2026.12.09.41";
         const k = ym + "-" + String(idx + 1).padStart(2, "0");
         const pct = byDay[k] || 0;
         const ozr = !hideOzr && typeof isOzrDay === "function" && isOzrDay(k);
-        const prayers = ozr ? 5 : Math.min(5, Math.round((pct / 100) * 5));
-        const wird = !ozr && pct >= 50;
-        const quran = !ozr && pct >= 80;
+        const vis = treeDayVisual(k, pct, entriesByDay[k], ozr);
+        const prayers = vis.prayers, wird = vis.wird, quran = vis.quran;
         if(Object.hasOwn(byDay,k)){ totalScore += pct; activeDays++; }
         const leaves = leafSpots.map((sp, p) => {
           const on = ozr || p < prayers;
@@ -4244,6 +4417,7 @@ const APP_RELEASE = "2026.12.09.41";
       const period = $("#reportPeriod").value || "weekly";
       const today = todayKey();
       if(!$("#reportPanelHistory").hidden){
+        renderWeeklyDiagnosis(today);
         renderMonthlyTree();
         if($("#reportWeekDetails").open && $("#wardYesterdayForm").dataset.day !== dkAddDays(today,-1)) renderWardYesterday();
         const model = reportProgressModel(period,today,state.finishedDays || [],progressParts().pct);
@@ -6588,6 +6762,11 @@ const APP_RELEASE = "2026.12.09.41";
           else if(best > 0) stTxt = "🌱 أطول سلسلة: <b>" + fmt(best) + "</b> يوم — النهاردة بداية";
           else stTxt = "🌱 بداية";
           st.innerHTML = stTxt + ((Number(g.grace) || 0) ? " · 🕊️ " + fmt(g.grace) + " جبر" : "");
+        }
+        const cc = $("#gamiConsistencyChip");
+        if(cc){
+          const c30 = computeRolling30Consistency();
+          cc.innerHTML = "📅 ثبات ٣٠ يومًا: <b>" + fmt(c30.consistent) + "/" + fmt(c30.total) + "</b> (" + fmt(c30.pct) + "٪)";
         }
         const bar = $("#gamiLevelBar");
         if(bar) bar.style.width = li.pct + "%";

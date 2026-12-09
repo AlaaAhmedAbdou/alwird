@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="alwird-release" content="2026.12.09.41" />
+    <meta name="alwird-release" content="2026.12.09.42" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0b4f3a" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -549,6 +549,16 @@
       .report-compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
       .report-compare-period{min-width:0;border:1px solid var(--line);border-radius:12px;padding:.65rem;background:var(--surface2)}
       .report-compare-period h4{margin:.1rem 0 .45rem;font-size:.95rem}
+      .diag-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;margin:.55rem 0}
+      .diag-box{border:1px solid var(--line);border-radius:12px;padding:.6rem .7rem;background:var(--surface2)}
+      .diag-box .diag-lbl{display:block;font-size:.78rem;color:var(--muted);margin-bottom:.15rem}
+      .diag-box .diag-val{font-size:1.18rem;font-weight:900;color:var(--green2)}
+      .diag-box .diag-sub{display:block;font-size:.76rem;color:var(--muted);margin-top:.15rem}
+      .diag-pillars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;margin:.55rem 0}
+      .diag-pillar{border:1px solid var(--line);border-radius:10px;padding:.45rem .6rem;background:var(--surface);display:flex;justify-content:space-between;align-items:center;gap:.4rem;font-size:.86rem}
+      .diag-pillar b{color:var(--green2);white-space:nowrap}
+      .diag-bottleneck{border:1px solid var(--gold);border-inline-start:4px solid var(--gold);border-radius:12px;padding:.6rem .75rem;background:var(--gold-soft);margin-top:.55rem;font-size:.88rem}
+      .diag-bottleneck b{display:block;margin-bottom:.15rem}
       .about-copy{line-height:1.85}
       .about-copy p{margin:.55rem 0}
       .about-section-image{display:block;width:100%;height:clamp(120px,34vw,190px);object-fit:cover;object-position:center 30%;border-radius:12px;margin:1rem 0 .55rem}
@@ -817,6 +827,7 @@
           <div class="gami-chips" style="margin-top:.85rem">
             <span class="gami-chip gold" id="gamiLevelChip">🏆 بداية · ٠ نقطة</span>
             <span class="gami-chip" id="gamiStreakChip">🔥 ٠ يوم متتابع</span>
+            <span class="gami-chip" id="gamiConsistencyChip"></span>
           </div>
           <div class="progress" style="margin-top:.6rem"><i id="gamiLevelBar" style="width:0%"></i></div>
           <p class="hint" id="gamiLevelHint" style="margin:.4rem 0 0"></p>
@@ -1015,6 +1026,13 @@
               <button class="btn small" type="submit">حفظ تصحيح امبارح</button>
             </form>
           </details>
+          <div class="card" id="weeklyDiagnosisCard">
+            <div class="rowflex" style="justify-content:space-between;align-items:baseline">
+              <h2 style="margin:0">🧭 تشخيص التزامك</h2>
+              <span class="hint" id="diagConsistencyBadge"></span>
+            </div>
+            <div id="weeklyDiagnosisBody"></div>
+          </div>
           <div class="card" id="monthlyTreeCard">
             <div class="tree-heading">
               <h2>🌳 شجرة الورد الشهرية</h2>
@@ -1022,7 +1040,7 @@
             </div>
             <div id="monthlyTreeWrap"></div>
             <button type="button" class="btn ghost small" id="saveTreeImage">حفظ صورة الشجرة</button>
-            <p class="hint">الأوراق تمتلئ تدريجيًا حسب نسبة إنجاز اليوم، وتظهر الثمرة عند ٥٠٪ والزهرة عند ٨٠٪. السماوي يدل على العذر. اضغط على أي غصن لتفاصيل اليوم.</p>
+            <p class="hint">الأوراق تمثل الفروض الخمسة الفعلية، والثمرة للورد، والزهرة للقرآن (مع تقريب تلقائي للأيام القديمة). السماوي يدل على العذر. اضغط على أي غصن لتفاصيل اليوم.</p>
             <details class="tree-details" id="treeMonthDetails">
               <summary>تطوّر أيام الشهر وخريطة المواظبة</summary>
               <h3>تطوّر الإنجاز يوم بيوم</h3>
@@ -1458,7 +1476,7 @@
           <div class="card">
             <h2>📲 التطبيق وبياناتي على موبايلي</h2>
             <p class="hint rowflex">
-              <span>إصدار التطبيق <bdi dir="ltr">2026.12.09.41</bdi></span>
+              <span>إصدار التطبيق <bdi dir="ltr">2026.12.09.42</bdi></span>
               <span>تنزيل الواجهة حوالي <bdi dir="ltr" id="appInterfaceDownloadKb">285</bdi> كيلوبايت</span>
             </p>
             <p class="hint">تقدير لأول فتح للصفحة والكود والخط والصورة الافتراضية، قبل الملفات الإضافية للأوفلاين.</p>
@@ -1726,7 +1744,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=2026.12.09.41" defer></script>
+    <script src="app.js?v=2026.12.09.42" defer></script>
   </body>
 </html>
 
