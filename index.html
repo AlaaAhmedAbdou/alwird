@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="alwird-release" content="2026.12.08.37" />
+    <meta name="alwird-release" content="2026.12.08.38" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0b4f3a" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -500,6 +500,12 @@
       .report-overview-row .progress{background:var(--surface)}
       #reportFollowUp{border-top:1px solid var(--line);margin-top:.65rem;padding-top:.65rem}
       #reportFollowUp p{margin:0 0 .35rem}
+      #reportGoalForm{margin-top:.35rem}
+      .monthly-trend-list{list-style:none;padding:0;margin:0}
+      .monthly-trend-row{border-top:1px solid var(--line);padding:.5rem 0}
+      .monthly-trend-row .rowflex{justify-content:space-between;flex-wrap:wrap;gap:.25rem .5rem}
+      .monthly-trend-row .progress{height:6px;margin-top:.3rem}
+      .monthly-trend-row .hint{margin:.25rem 0 0}
       #reportBars .progress{height:8px}
       table.report{width:100%;border-collapse:collapse}
       table.report th,table.report td{border-bottom:1px solid var(--line);padding:.5rem .4rem;text-align:right}
@@ -977,12 +983,34 @@
             <div class="rowflex">
               <label for="reportPeriod">الفترة</label>
               <select id="reportPeriod" style="width:auto">
-                <option value="daily">اليوم</option><option value="weekly" selected>الأسبوع</option><option value="monthly">الشهر</option><option value="yearly">سنة</option>
+                <option value="daily">اليوم حتى الآن</option><option value="weekly" selected>الأسبوع حتى الآن</option><option value="monthly">الشهر حتى الآن</option><option value="yearly">السنة حتى الآن</option>
               </select>
             </div>
             <div id="reportBars"></div>
-            <div id="reportFollowUp" hidden></div>
+            <div id="reportFollowUp" hidden>
+              <div id="reportFollowUpResult"></div>
+              <details id="reportGoalEditor" hidden>
+                <summary id="reportGoalEditorLabel">اختار هدف الأسبوع</summary>
+                <form id="reportGoalForm">
+                  <div class="report-controls">
+                    <div class="field"><label for="reportGoalWork">العمل</label><select id="reportGoalWork" required></select></div>
+                    <div class="field"><label for="reportGoalDays">أيام الاكتمال المطلوبة</label><select id="reportGoalDays">
+                      <option value="1">١</option><option value="2">٢</option><option value="3" selected>٣</option>
+                      <option value="4">٤</option><option value="5">٥</option><option value="6">٦</option><option value="7">٧</option>
+                    </select></div>
+                  </div>
+                  <div class="rowflex">
+                    <button type="submit" class="btn small">حفظ الهدف</button>
+                    <button type="button" class="btn ghost small" id="clearReportGoal" hidden>إلغاء التثبيت</button>
+                  </div>
+                </form>
+              </details>
+            </div>
           </div>
+          <details class="card" id="reportMonthlyTrend" hidden>
+            <summary>تطوّر الإنجاز خلال الشهر</summary>
+            <div id="monthlyTrendBody"></div>
+          </details>
           <details class="card" id="reportPrayerDetails">
             <summary>الالتزام بالصلاة والسنن</summary>
             <div id="prayerCommitmentReport"></div>
@@ -1396,7 +1424,7 @@
           <div class="card">
             <h2>📲 التطبيق وبياناتي على موبايلي</h2>
             <p class="hint rowflex">
-              <span>إصدار التطبيق <bdi dir="ltr">2026.12.08.37</bdi></span>
+              <span>إصدار التطبيق <bdi dir="ltr">2026.12.08.38</bdi></span>
               <span>تنزيل الواجهة حوالي <bdi dir="ltr" id="appInterfaceDownloadKb">285</bdi> كيلوبايت</span>
             </p>
             <p class="hint">تقدير لأول فتح للصفحة والكود والخط والصورة الافتراضية، قبل الملفات الإضافية للأوفلاين.</p>
@@ -1660,7 +1688,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=2026.12.08.37" defer></script>
+    <script src="app.js?v=2026.12.08.38" defer></script>
   </body>
 </html>
 

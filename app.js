@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.08.37";
+const APP_RELEASE = "2026.12.08.38";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -162,7 +162,7 @@ const APP_RELEASE = "2026.12.08.37";
       quran:{unit:"ayah", readMode:"ayah", read:0, readTarget:5, mem:0, memTarget:5, rev:0, revTarget:5, totalKhatmas:0},
       custom:[], weeklyDone:{}, monthlyDone:{}, itemsOff:{},
       notifs:[], notifSettings:{channel:"none", reminders:false, cats:{prayers:true, dhikr:true, deeds:true, agenda:true}},
-      finishedDays:[], dhikrLog:{}, moodLog:{}, sections:{quran:true, weekly:true, monthly:true, mood:true}, gam:null,
+      finishedDays:[], dhikrLog:{}, moodLog:{}, reportFocus:null, sections:{quran:true, weekly:true, monthly:true, mood:true}, gam:null,
       wardHistory:{}, wardPrefs:{focus:"none", readerSize:"normal"}, wardReader:{},
       prayerPrefs:{city:"zagazig", lat:30.5877, lng:31.5020, method:"egypt", madhab:"shafii", hijriAdjust:0, offsets:{fajr:0,dhuhr:0,asr:0,maghrib:0,isha:0}},
       dayStart:4, dayStartMode:"fajr"
@@ -512,7 +512,7 @@ const APP_RELEASE = "2026.12.08.37";
         agenda:state.agenda, occasions:state.occasions, prayers:state.prayers, nawafil:state.nawafil, wird:state.wird, adhkar:state.adhkar,
         counters:state.counters, night:state.night, quran:state.quran, custom:state.custom,
         weeklyDone:state.weeklyDone, monthlyDone:state.monthlyDone, itemsOff:state.itemsOff,
-        notifs:state.notifs.slice(0, 30), notifSettings:state.notifSettings, sections:state.sections, finishedDays:state.finishedDays, dhikrLog:state.dhikrLog, moodLog:state.moodLog, gam:state.gam,
+        notifs:state.notifs.slice(0, 30), notifSettings:state.notifSettings, sections:state.sections, finishedDays:state.finishedDays, dhikrLog:state.dhikrLog, moodLog:state.moodLog, reportFocus:state.reportFocus, gam:state.gam,
         dayStart:dayStartHour(), dayStartMode:dayStartMode(), wardHistory:state.wardHistory, wardTrackingStart:state.wardTrackingStart, wardPrefs:state.wardPrefs, wardReader:state.wardReader, prayerPrefs:state.prayerPrefs };
     }
     function snapshotSignature(s){ return JSON.stringify({...s, savedAt:0}); }
@@ -785,6 +785,7 @@ const APP_RELEASE = "2026.12.08.37";
       const hadRewardLedger = !!(s.gam && s.gam.ledger && typeof s.gam.ledger === "object" && !Array.isArray(s.gam.ledger));
       state.dhikrLog = (s.dhikrLog && typeof s.dhikrLog === "object" && !Array.isArray(s.dhikrLog)) ? s.dhikrLog : {};
       state.moodLog = cleanMoodLog(s.moodLog);
+      state.reportFocus = cleanReportFocus(s.reportFocus);
       state.gam = Object.assign(gamDefaults(), (s.gam && typeof s.gam === "object" && !Array.isArray(s.gam)) ? s.gam : {});
       state.gam.badges = (state.gam.badges && typeof state.gam.badges === "object") ? state.gam.badges : {};
       if(s.user && s.user.name) state.user = {name:String(s.user.name), id:state.userId || s.user.id || null};
@@ -3623,6 +3624,8 @@ const APP_RELEASE = "2026.12.08.37";
       });
       NAWAFIL.forEach(([id,label]) => { if(actOn("n_"+id)) choices.push({key:"n_"+id,label}); });
       ["morning","evening"].forEach(key => { if(actOn("w_"+key) && wardEnabled(key)) choices.push({key:"w_"+key,label:WARD_TITLES[key],wardKey:key}); });
+      if(actOn("a_morning")) choices.push({key:"a_morning",label:"أذكار الصباح"});
+      if(actOn("a_evening")) choices.push({key:"a_evening",label:"أذكار المساء"});
       state.counters.forEach(c => { if(actOn("c_"+c.id)) choices.push({key:"c_"+c.id,label:c.name}); });
       if(actOn("night")) choices.push({key:"night",label:"الذكر الليلي"});
       if(secOn("quran") || wardEnabled("quran")) ["read","mem","rev"].forEach(key => {
@@ -3969,33 +3972,90 @@ const APP_RELEASE = "2026.12.08.37";
       renderSingleWorkReport();
       if($("#compareWorkDetails").open) renderCompareWorkReport();
     }
+    function cleanReportFocus(value){
+      if(!value || typeof value.key !== "string" || !/^[\w-]{1,120}$/.test(value.key) ||
+        !Number.isInteger(value.days) || value.days < 1 || value.days > 7) return null;
+      return {key:value.key, days:value.days};
+    }
+    function openReportWork(key, start, end){
+      $("#singleWorkDetails").open = true;
+      $("#singleReportFrom").value = start;
+      $("#singleReportTo").value = end;
+      fillReportWorkSelect(key);
+      selectReportTab($("#reportTabDetails"));
+      $("#singleWorkSelect").focus();
+    }
+    function reportFocusWorkChoices(){
+      return reportWorkChoices().filter(work => !work.children);
+    }
     function renderReportFollowUp(period, start, today){
-      const box = $("#reportFollowUp");
+      const box = $("#reportFollowUp"), result = $("#reportFollowUpResult");
+      const editor = $("#reportGoalEditor"), weekly = period === "weekly";
       box.hidden = true;
-      if((period !== "weekly" && period !== "monthly") || dkDaysBetween(start,today) < 3) return;
-      const days = Array.from({length:dkDaysBetween(start,today)}, (_, i) => dkAddDays(start,i))
+      if(!weekly && period !== "monthly") return;
+      const focus = weekly ? state.reportFocus : null;
+      const length = dkDaysBetween(start,today) + (focus ? 1 : 0);
+      if(!weekly && length < 3) return;
+      const choices = reportFocusWorkChoices();
+      const work = focus ? choices.find(item => item.key === focus.key) : null;
+      const days = Array.from({length}, (_, i) => dkAddDays(start,i))
         .filter(day => !isOzrDay(day,today) && !isJabrDay(day));
+      let detail = work;
       const required = Math.max(3, Math.ceil(days.length / 2));
-      const records = Object.fromEntries(state.finishedDays.filter(record => record?.key >= start && record.key < today).map(record => [record.key, record]));
-      const work = reportWorkChoices()
-        .filter(work => !work.children)
-        .map(work => ({...work, ...reportSummaryCounts(days,work,records)}))
-        .filter(work => work.known >= required && work.known > work.done)
-        .sort((a,b) => a.rate - b.rate || b.known - a.known)[0];
-      if(!work) return;
-      box.innerHTML = `<p><strong>عمل للمتابعة</strong></p><p>${esc(work.label)} · اكتمل في ${fmt(work.done)} من ${fmt(work.known)} أيام فيها بيانات.</p>
-        <button type="button" class="btn ghost small" id="openFollowUpWork">شوف تفاصيل العمل</button>`;
-      $("#openFollowUpWork").onclick = () => {
-        $("#singleWorkDetails").open = true;
-        $("#singleReportFrom").value = start;
-        $("#singleReportTo").value = dkAddDays(today,-1);
-        selectReportTab($("#reportTabDetails"));
-        fillReportWorkSelect(work.key);
-        renderSingleWorkReport();
-        if($("#compareWorkDetails").open) renderCompareWorkReport();
-        $("#singleWorkSelect").focus();
-      };
-      box.hidden = false;
+      const records = work || (!focus && days.length >= required) ?
+        Object.fromEntries(state.finishedDays.filter(record => record?.key >= start && record.key <= today).map(record => [record.key, record])) : {};
+      if(focus && work){
+        const counts = reportSummaryCounts(days,work,records);
+        const remaining = Math.max(0, focus.days - counts.done);
+        result.innerHTML = `<p><strong>هدف الأسبوع · ${esc(work.label)}</strong></p>
+          <p>الأيام المكتملة ${fmt(counts.done)} · الهدف ${fmt(focus.days)} · ${remaining === 0 ? "الهدف تحقق" : "المتبقي " + fmt(remaining)}</p>
+          <p class="hint">أيام المتابعة اللي فيها بيانات · ${fmt(counts.known)} من ${fmt(days.length)} حتى اليوم.</p>`;
+      }else if(focus){
+        result.innerHTML = '<p class="hint">العمل المثبّت مش متاح حاليًا. تقدر تختار عملًا تاني أو تلغي التثبيت.</p>';
+      }else{
+        detail = days.length < required ? null : choices
+          .map(work => ({...work, ...reportSummaryCounts(days,work,records)}))
+          .filter(work => work.known >= required && work.known > work.done)
+          .sort((a,b) => a.rate - b.rate || b.known - a.known)[0];
+        result.innerHTML = detail ? `<p><strong>عمل مقترح للمتابعة</strong></p><p>${esc(detail.label)} · اكتمل في ${fmt(detail.done)} من ${fmt(detail.known)} أيام فيها بيانات.</p>` : "";
+      }
+      if(detail){
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn ghost small";
+        button.id = "openFollowUpWork";
+        button.textContent = "شوف تفاصيل العمل";
+        button.onclick = () => openReportWork(detail.key,start,focus ? today : dkAddDays(today,-1));
+        result.appendChild(button);
+      }
+      editor.hidden = !weekly || (!choices.length && !focus);
+      box.hidden = !detail && !focus && editor.hidden;
+      if(editor.hidden) return;
+      const form = $("#reportGoalForm");
+      const sameProfile = form.dataset.profile === state.userId;
+      const workSelect = $("#reportGoalWork"), daysSelect = $("#reportGoalDays");
+      const draft = sameProfile && editor.open;
+      const selected = draft ? workSelect.value : focus?.key || detail?.key;
+      if(!sameProfile) editor.open = false;
+      form.dataset.profile = state.userId;
+      $("#reportGoalEditorLabel").textContent = focus ? "تعديل هدف الأسبوع" : "اختار هدف الأسبوع";
+      $("#clearReportGoal").hidden = !focus;
+      workSelect.innerHTML = '<option value="">اختار عملًا يوميًا</option>' + choices.map(item =>
+        `<option value="${esc(item.key)}">${esc(item.label)}</option>`).join("");
+      workSelect.value = choices.some(item => item.key === selected) ? selected : "";
+      if(!draft) daysSelect.value = focus?.days ?? 3;
+    }
+    function saveReportFocus(focus){
+      const previous = state.reportFocus;
+      state.reportFocus = focus;
+      if(!saveData({keepImages:true})){
+        state.reportFocus = previous;
+        toast("تعذّر حفظ هدف المتابعة.");
+        return;
+      }
+      $("#reportGoalEditor").open = false;
+      renderReports();
+      $("#reportGoalEditorLabel").focus();
     }
     function reportProgressModel(period, today, records, live){
       const range = reportDateRange(period, today);
@@ -4098,6 +4158,9 @@ const APP_RELEASE = "2026.12.08.37";
       const period = $("#reportPeriod").value || "weekly";
       const today = todayKey(), model = reportProgressModel(period,today,state.finishedDays || [],progressParts().pct);
       $("#reportBars").innerHTML = reportProgressHTML(model,period);
+      const monthlyTrend = $("#reportMonthlyTrend");
+      monthlyTrend.hidden = period !== "monthly";
+      if(!monthlyTrend.hidden && monthlyTrend.open) renderMonthlyTrend(model.summary);
       renderReportFollowUp(period,model.summary.start,today);
       if($("#reportLogDetails").open) renderReportDayLog(model.summary.recorded,model.summary.start,today);
       if($("#reportWeekDetails").open && $("#wardYesterdayForm").dataset.day !== dkAddDays(today,-1)) renderWardYesterday();
@@ -4210,7 +4273,13 @@ const APP_RELEASE = "2026.12.08.37";
       }
     });
     $("#reportPeriod").addEventListener("change", renderReports);
-    for(const id of ["reportLogDetails","reportWeekDetails","reportPrayerDetails","reportYearCalendar","pointsReportCard","reportDhikrDetails","singleWorkDetails","singleWorkDaysDetails","compareWorkDetails"]){
+    $("#reportGoalForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const focus = cleanReportFocus({key:$("#reportGoalWork").value, days:Number($("#reportGoalDays").value)});
+      if(focus && reportFocusWorkChoices().some(item => item.key === focus.key)) saveReportFocus(focus);
+    });
+    $("#clearReportGoal").addEventListener("click", () => saveReportFocus(null));
+    for(const id of ["reportLogDetails","reportWeekDetails","reportPrayerDetails","reportYearCalendar","pointsReportCard","reportDhikrDetails","singleWorkDetails","singleWorkDaysDetails","compareWorkDetails","reportMonthlyTrend"]){
       $("#" + id).addEventListener("toggle", event => {
         if(event.currentTarget.open && $("#page-reports").classList.contains("active")) renderReports();
       });
@@ -4273,6 +4342,42 @@ const APP_RELEASE = "2026.12.08.37";
     function reportRangeLabel({start, end}){
       const format = k => dkParse(k).toLocaleDateString("ar-EG", {day:"numeric", month:"short", year:"numeric"});
       return start === end ? format(start) : format(start) + " – " + format(end);
+    }
+    function monthlyTrendModel(summary){
+      const rows = [];
+      const last = dkAddDays(summary.end,-1);
+      for(let start = summary.start; start <= last;){
+        const weekEnd = dkAddDays(reportDateRange("weekly", start).start,6);
+        const end = weekEnd < last ? weekEnd : last;
+        const days = dkDaysBetween(start,end) + 1;
+        let count = 0, sum = 0;
+        for(let day = start; day <= end; day = dkAddDays(day,1)){
+          const value = summary.recorded[day];
+          if(!Number.isFinite(value)) continue;
+          count++;
+          sum += value;
+        }
+        rows.push({start,end,days,count,average:count ? Math.round(sum/count) : null});
+        start = dkAddDays(end,1);
+      }
+      return rows;
+    }
+    function renderMonthlyTrend(summary){
+      const rows = monthlyTrendModel(summary);
+      const body = $("#monthlyTrendBody");
+      if(!rows.length){
+        body.innerHTML = '<p class="hint">تطوّر الشهر بيظهر بعد انتهاء أول يوم منه.</p>';
+        return;
+      }
+      body.innerHTML = '<p class="hint">متوسط الأيام اللي اتسجّلت لحد امبارح. كل صف يجمع أيام الأسبوع من السبت للجمعة داخل الشهر.</p>' +
+        '<ul class="monthly-trend-list" role="list">' + rows.map(row => {
+          const value = row.average === null ? "مفيش بيانات" : fmt(row.average) + "٪";
+          const bar = row.average === null ? "" : '<div class="progress" aria-hidden="true"><i style="width:' + row.average + '%"></i></div>';
+          return `<li class="monthly-trend-row">
+            <div class="rowflex"><span>${reportRangeLabel(row)}</span><strong>${value}</strong></div>
+            ${bar}<p class="hint">${fmt(row.count)} من ${fmt(row.days)} أيام مسجّلة</p>
+          </li>`;
+        }).join("") + '</ul>';
     }
     function renderAnnualReview(){
       if(!state.user || !$("#annualReviewCard").open) return;

@@ -10,6 +10,12 @@ const section = (from,to) => {
 const dayKey=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 const make=()=>new Function("dayKey","dataDate",section("dkParse","reportRangeLabel")+section("reportProgressModel","reportProgressHTML")+"return reportProgressModel;")(dayKey, key=>typeof key==="string" && /^\d{4}-\d{2}-\d{2}$/.test(key));
 const rows=(...pairs)=>pairs.map(([key,pct])=>({key,pct}));
+const makeMonthlyTrend=()=>new Function("dayKey","dataDate",
+  section("dkParse","reportRangeLabel")+
+  section("reportProgressModel","reportProgressHTML")+
+  section("monthlyTrendModel","renderMonthlyTrend")+
+  "return (today,records,live) => monthlyTrendModel(reportProgressModel('monthly',today,records,live).summary);"
+)(dayKey, key=>typeof key==="string" && /^\d{4}-\d{2}-\d{2}$/.test(key));
 
 test("weekly overview compares the same number of completed days and shows today's progress separately",()=>{
   const model=make()("weekly","2026-12-09",rows(["2026-12-05",80],["2026-12-06",0],["2026-12-07",100],["2026-12-09",30],["2026-11-28",40],["2026-11-29",40],["2026-11-30",40]),100);
@@ -54,4 +60,24 @@ test("the comparison flags a changed plan or weighting and leaves out unverified
   points[0].weightMode="equal";
   points[0].entries[0].target=20;
   assert.equal(build("weekly","2026-12-09",points,0).comparison.changed,true);
+});
+
+test("monthly trend has no intervals until the first day has ended",()=>{
+  const trend=makeMonthlyTrend();
+  assert.deepEqual(trend("2026-12-01",rows(["2026-11-30",80],["2026-12-01",40]),40),[]);
+});
+
+test("monthly trend clips report weeks to month start and yesterday, with explicit gaps and recorded zero",()=>{
+  const trend=makeMonthlyTrend();
+  const points=rows(["2026-11-30",100],["2026-12-01",0],["2026-12-03",100],["2026-12-07",80],
+    ["2026-12-12",50],["2026-12-13",80],["2026-12-14",100]);
+  points[3].pctUnverified=true;
+  assert.deepEqual(trend("2026-12-13",points,80),[
+    {start:"2026-12-01",end:"2026-12-04",days:4,count:2,average:50},
+    {start:"2026-12-05",end:"2026-12-11",days:7,count:0,average:null},
+    {start:"2026-12-12",end:"2026-12-12",days:1,count:1,average:50}
+  ]);
+  assert.deepEqual(trend("2026-12-05",rows(["2026-12-01",0]),0),[
+    {start:"2026-12-01",end:"2026-12-04",days:4,count:1,average:0}
+  ]);
 });
