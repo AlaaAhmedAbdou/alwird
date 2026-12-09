@@ -25,10 +25,16 @@ test("resolveSeasonBanner appends sacred month note on overlapping occasions inc
   const start = appJs.indexOf("    function resolveSeasonBanner(");
   const end = appJs.indexOf("    function renderRamadan()", start);
   assert(start >= 0 && end > start, "Missing resolveSeasonBanner");
-  const resolveSeasonBanner = new Function(
-    "state", "fmt", "calcPrayerTimes",
+  const createSeasonBanner = new Function(
+    "state", "fmt", "getTodayPrayerTimes", "cityWallParts",
     `${appJs.slice(start, end)}; return resolveSeasonBanner;`
-  )({prayerPrefs:{hijriAdjust:0}}, n => String(n), () => ({maghrib: 18 * 60}));
+  );
+  const localWall = d => ({
+    year:d.getFullYear(), month:d.getMonth()+1, day:d.getDate(), hour:d.getHours(), minute:d.getMinutes()
+  });
+  const settings = {prayerPrefs:{hijriAdjust:0}};
+  const times = () => ({maghrib:18 * 60});
+  const resolveSeasonBanner = createSeasonBanner(settings, String, times, localWall);
 
   // Find specific Hijri dates in 2026-2027 dynamically via Intl so test is exact
   function findDate(pred) {
@@ -46,13 +52,29 @@ test("resolveSeasonBanner appends sacred month note on overlapping occasions inc
   // 1st of Muharram (sacred month + crescent)
   const muharram1 = findDate((_, m, day) => m === 1 && day === 1);
   const rMuharram1 = resolveSeasonBanner(muharram1, 0);
-  assert(rMuharram1.t.includes("هلال شهر"));
-  assert(rMuharram1.s.includes("من الأشهر الحُرُم"));
+  assert(!rMuharram1.t.includes("هلال شهر"));
+  assert((rMuharram1.t + rMuharram1.s).includes("من الأشهر الحُرُم"));
 
   // Friday in Rajab (sacred month + Friday)
   const friRajab = findDate((d, m, day) => m === 7 && day > 1 && d.getDay() === 5);
   const rFriRajab = resolveSeasonBanner(friRajab, 0);
-  assert(rFriRajab.t.includes("ليلة الجمعة"));
+  assert(rFriRajab.t.includes("يوم الجمعة"));
+  const thursday = new Date(friRajab.getFullYear(), friRajab.getMonth(), friRajab.getDate() - 1);
+  thursday.setHours(17, 59);
+  assert(!resolveSeasonBanner(thursday, 0)?.t.includes("الجمعة"));
+  thursday.setHours(18, 0);
+  assert(resolveSeasonBanner(thursday, 0)?.t.includes("ليلة الجمعة"));
+  friRajab.setHours(17, 59);
+  assert(resolveSeasonBanner(friRajab, 0)?.t.includes("يوم الجمعة"));
+  friRajab.setHours(18, 0);
+  assert(!resolveSeasonBanner(friRajab, 0)?.t.includes("الجمعة"));
+  // The device and the selected city disagree about the day and hour.
+  const cityFridayBeforeMaghrib = localWall(friRajab);
+  cityFridayBeforeMaghrib.hour = 17;
+  cityFridayBeforeMaghrib.minute = 59;
+  const otherCity = createSeasonBanner(settings, String, times, () => cityFridayBeforeMaghrib);
+  assert(otherCity(thursday, 0).t.includes("يوم الجمعة"));
+
   assert(rFriRajab.s.includes("من الأشهر الحُرُم"));
 
   // 9th of Dhu al-Hijjah (Arafah + sacred month)

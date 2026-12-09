@@ -65,8 +65,8 @@ function rewardFixture() {
   const state = { user: { name: "test" }, points: 20, gam: { ledger: {}, rewardAmounts: {}, rewardLog: [], rewardDayTotals: {} } };
   const rewardLedger = () => state.gam.ledger;
   const periodKey = (period, day = today) => period === "day" ? day : period === "week" ? "week:" + day : "month:" + day.slice(0, 7);
-  const funcs = new Function("state", "todayKey", "dkAddDays", "rewardLedger", "rewardPeriodKey", "saveDataSoon", "renderGamification", "toast", "$", "fmt", "dataDate", `${rewardSource}; return {rewardDayTotals,rewardLogPush,rewardLogDay,rewardPointsToday,hasReward,awardOnce,syncCompletionReward};`)(
-    state, () => today, (day, n) => day, rewardLedger, periodKey, () => {}, () => {}, () => {}, () => ({ textContent: "" }), n => String(n), value => /^\d{4}-\d{2}-\d{2}$/.test(value)
+  const funcs = new Function("state", "todayKey", "dkAddDays", "rewardLedger", "rewardPeriodKey", "saveDataSoon", "renderGamification", "toast", "$", "fmt", "dataDate", "rememberHighestLevel", `${rewardSource}; return {rewardDayTotals,rewardLogPush,rewardLogDay,rewardPointsToday,hasReward,awardOnce,syncCompletionReward};`)(
+    state, () => today, (day, n) => day, rewardLedger, periodKey, () => {}, () => {}, () => {}, () => ({ textContent: "" }), n => String(n), value => /^\d{4}-\d{2}-\d{2}$/.test(value), () => {}
   );
   return { state, ...funcs, setDay: day => { today = day; } };
 }

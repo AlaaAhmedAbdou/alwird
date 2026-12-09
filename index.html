@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="alwird-release" content="2026.12.08.31" />
+    <meta name="alwird-release" content="2026.12.08.32" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0b4f3a" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -627,8 +627,10 @@
       .mood-note-row summary{min-height:1.8rem;color:var(--green2);font-size:.8rem;cursor:pointer}
       .mood-note-row:not([open]) > :not(summary){display:none}
       .mood-note-row input{font-size:.86rem;padding:.4rem .6rem;min-height:2.4rem}
-      .mood-strip{display:grid;grid-template-columns:repeat(14,1fr);gap:.25rem;margin:.55rem 0}
-      .mood-day-dot{display:flex;flex-direction:column;align-items:center;gap:.18rem}
+      .mood-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(2.75rem,1fr));gap:.25rem;margin:.55rem 0}
+      .mood-day-dot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.18rem;padding:.2rem;border:1px solid var(--line);border-radius:.5rem;background:var(--surface)}
+      .mood-day-dot[aria-pressed="true"]{outline:2px solid var(--green);outline-offset:-2px}
+      #moodDaySummary:empty{display:none}
       .mood-day-dot i{width:14px;height:14px;border-radius:50%;border:1px solid var(--line);background:var(--surface2);display:block}
       .mood-day-dot span{font-size:.6rem;color:var(--muted)}
       .mood-stat-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.38rem 0;border-bottom:1px solid var(--line);font-size:.86rem}
@@ -918,6 +920,7 @@
               <label for="moodNoteInput" class="hint" style="display:block;margin:0 0 .2rem;font-size:.74rem">كلمة لنفسك (اختياري)</label>
               <input id="moodNoteInput" type="text" maxlength="120" placeholder="مثال: يوم هادئ، ضغط شغل، سفر…" />
             </details>
+            <button class="btn ghost small hidden" type="button" id="clearTodayMood">مسح تسجيل اليوم وملاحظته</button>
           </div>
           <button class="btn gold" id="finishDayBtn">تسجيل نتيجة نهاية اليوم ✓</button>
           <p class="hint" style="margin:.5rem 0 0">تسجيلاتك بتتحفظ تلقائيًا. الزر ده بيأكد نتيجة اليوم في التقرير. تقدر تضبط الساعة اللي بيبدأ فيها يوم الورد من «الإعدادات ← بداية يومي».</p>
@@ -1011,7 +1014,7 @@
               <div class="field"><label for="treeMonth">شهر الشجرة</label><input type="month" id="treeMonth" /></div>
               <button type="button" class="btn ghost small" id="saveTreeImage">حفظ صورة الشجرة</button>
             </div>
-            <p class="hint" style="margin:0 0 .6rem">٥ أوراق: الصلاة · ثمرة: الورد · زهرة: القرآن والأذكار · سماوي: عذر</p>
+            <p class="hint" style="margin:0 0 .6rem">الأوراق تمتلئ تدريجيًا حسب نسبة إنجاز اليوم، وتظهر الثمرة عند ٥٠٪ والزهرة عند ٨٠٪. السماوي يدل على العذر.</p>
             <div id="monthlyTreeWrap" style="border:1px solid var(--line);border-radius:16px;overflow:hidden"></div>
             <p class="hint" id="monthlyTreeNote" style="margin:.5rem 0 0;text-align:center"></p>
           </div>
@@ -1400,7 +1403,7 @@
         <div id="settingsPanelData" role="tabpanel" aria-labelledby="settingsTabData" tabindex="0" hidden>
           <div class="card">
             <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-            <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.08.31</bdi></p>
+            <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.08.32</bdi></p>
             <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>الموبايل ده</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
             <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
             <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -1661,7 +1664,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=2026.12.08.31" defer></script>
+    <script src="app.js?v=2026.12.08.32" defer></script>
   </body>
 </html>
 
