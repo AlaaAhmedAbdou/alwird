@@ -39,3 +39,19 @@ test("monthly comparison clamps the elapsed period to a short prior month and wa
   assert.equal(month.comparison.prior.end,"2026-02-28");
   assert.equal(make()("monthly","2026-04-01",[],0).comparison.days,0);
 });
+
+test("the comparison flags a changed plan or weighting and leaves out unverified percentages",()=>{
+  const build=make();
+  const points=rows(["2026-12-05",80],["2026-12-06",80],["2026-12-07",99],["2026-11-28",40],["2026-11-29",40]);
+  points[2].pctUnverified=true;
+  points.forEach(record=>{record.weightMode="equal";record.entries=[{key:"q_read",target:10}];});
+  const comparable=build("weekly","2026-12-09",points,0);
+  assert.equal(comparable.summary.average,80);
+  assert.equal(comparable.summary.count,2);
+  assert.equal(comparable.comparison.delta,40);
+  points[0].weightMode="fard50";
+  assert.equal(build("weekly","2026-12-09",points,0).comparison.delta,null);
+  points[0].weightMode="equal";
+  points[0].entries[0].target=20;
+  assert.equal(build("weekly","2026-12-09",points,0).comparison.changed,true);
+});

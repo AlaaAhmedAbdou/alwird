@@ -247,7 +247,8 @@ test("single-work report renders statuses and day-detail controls", () => {
   const f = reportFixture({ days: { "2026-11-30": [fard], "2026-11-29": [missedFard] } });
   const elements = {
     singleReportFrom: { value: "2026-11-29" }, singleReportTo: { value: "2026-12-01" },
-    singleWorkSelect: { value: fard.key }, singleReportSummary: { innerHTML: "" }, singleReportDays: { innerHTML: "" }
+    singleWorkSelect: { value: fard.key }, singleReportSummary: { innerHTML: "" }, singleReportDays: { innerHTML: "" },
+    singleWorkDaysDetails: { open: false }
   };
   const render = new Function("$", "todayKey", "reportWorkForKey", "reportRangeDays", "reportSummaryCounts", "reportStateRow", "fmt", "esc", singleRenderSource + "return renderSingleWorkReport;")(
     selector => elements[selector.slice(1)], () => "2026-12-01", key => key === fard.key ? work : null,
@@ -256,6 +257,9 @@ test("single-work report renders statuses and day-detail controls", () => {
   render();
   assert.match(elements.singleReportSummary.innerHTML, /أيام مكتملة/);
   assert.match(elements.singleReportSummary.innerHTML, /بلا بيانات/);
+  assert.equal(elements.singleReportDays.innerHTML, "");
+  elements.singleWorkDaysDetails.open = true;
+  render();
   assert.match(elements.singleReportDays.innerHTML, /data-report-day="2026-11-29"/);
   assert.match(elements.singleReportDays.innerHTML, /data-status="missed"/);
   assert.match(elements.singleReportDays.innerHTML, /data-status="unknown"/);
@@ -269,7 +273,7 @@ test("period comparison rejects unequal ranges and requires half-period data cov
   }
   const f = reportFixture({ days });
   const elements = {
-    compareWorkSelect: { value: fard.key }, compareFromA: { value: "2026-11-18" }, compareToA: { value: "2026-11-24" },
+    singleWorkSelect: { value: fard.key }, compareFromA: { value: "2026-11-18" }, compareToA: { value: "2026-11-24" },
     compareFromB: { value: "2026-11-25" }, compareToB: { value: "2026-12-01" }, compareReportResult: { innerHTML: "" }
   };
   const render = new Function("$", "todayKey", "dkAddDays", "reportWorkForKey", "reportRangeDays", "reportSummaryCounts", "reportStateRow", "dkParse", "fmt", "esc", compareRenderSource + "return renderCompareWorkReport;")(
