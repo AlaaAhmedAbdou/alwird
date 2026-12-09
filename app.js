@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.08.31";
+const APP_RELEASE = "2026.12.08.32";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -791,6 +791,7 @@ const APP_RELEASE = "2026.12.08.31";
       state.gam.badges = (state.gam.badges && typeof state.gam.badges === "object") ? state.gam.badges : {};
       if(s.user && s.user.name) state.user = {name:String(s.user.name), id:state.userId || s.user.id || null};
       if(typeof s.points === "number") state.points = s.points;
+      rememberHighestLevel(state);
       ["images", "formulas", "notifSettings", "sections", "itemsOff"].forEach(k => { if(s[k] && typeof s[k] === "object") Object.assign(state[k], s[k]); });
       state.personalFormulas = s.personalFormulas || [];
       if(s.occasions) state.occasions = s.occasions;
@@ -1044,6 +1045,7 @@ const APP_RELEASE = "2026.12.08.31";
       resetMawlidForm();
       const migratedFormulas = migratePersonalFormulas(state, DEFAULT_ADHKAR_MORNING, DEFAULT_ADHKAR_EVENING);
       applyImages(); renderAll(); renderNotifs();
+      if(hasLegacyPersonalFormulas()) void loadWirdTexts();
       if(loaded){
         cancelPendingSave();
         logDhikr();
@@ -1183,7 +1185,9 @@ const APP_RELEASE = "2026.12.08.31";
     const selectPeriodTab = bindSectionTabs("#periodTabs");
     bindSectionTabs("#agendaTabs");
     const selectReportTab = bindSectionTabs("#reportTabs", () => renderReports());
-    const selectSettingsTab = bindSectionTabs("#settingsTabs");
+    const selectSettingsTab = bindSectionTabs("#settingsTabs", tab => {
+      if(tab.id === "settingsTabDaily" && hasLegacyPersonalFormulas()) void loadWirdTexts();
+    });
     function openSettingsSection(tabId){
       gotoTab("settings");
       selectSettingsTab(document.getElementById(tabId));
@@ -1331,6 +1335,7 @@ const APP_RELEASE = "2026.12.08.31";
       led[itemId] = pk;
       (state.gam.rewardAmounts ||= {})[itemId] = {period:pk, points:pts, day};
       state.points = (Number(state.points) || 0) + (Number(pts) || 0);
+      rememberHighestLevel(state);
       rewardLogPush(itemId, pts, label, pk, day);
       const up = $("#uiPoints");
       if(up) up.textContent = fmt(state.points);
@@ -1570,11 +1575,13 @@ const APP_RELEASE = "2026.12.08.31";
     const selectKhatamTab = bindSectionTabs("#khatamTabs");
     $("#openKhatamFormula").addEventListener("click", () => {
       selectKhatamTab($("#khatamTabFormula"));
+      $("#khatamImgView").decoding = "async";
       $("#khatamImgView").src = state.images.khatam;
       renderFormulaDialog($("#khatamModal"), $("#khatamTextView"), () => DEFAULT_KHATAM || state.formulas.khatam || "");
     });
     $("#khatamClose").addEventListener("click", () => $("#khatamModal").close());
     $("#openFawatihFormula").addEventListener("click", () => {
+      $("#fawatihImgView").decoding = "async";
       if($("#fawatihImgView")) $("#fawatihImgView").src = state.images.fawatih || "images/sheikh-dua.jpg";
       renderFormulaDialog($("#fawatihModal"), $("#fawatihTextView"), () => DEFAULT_FAWATIH);
     });
@@ -2041,6 +2048,7 @@ const APP_RELEASE = "2026.12.08.31";
       const oldEntries = archived?.entries;
       const oldPct = archived?.pct;
       const oldPoints = state.points;
+      const oldLevelBest = state.gam.levelBest;
       const oldLog = [...(state.gam.rewardLog || [])];
       const credits = state.gam.wardCredits || (state.gam.wardCredits = {});
       const oldCredits = {...credits};
@@ -2094,6 +2102,7 @@ const APP_RELEASE = "2026.12.08.31";
         if(shouldPay === wasPaid) continue;
         const delta = shouldPay ? 5 : -Math.min(5,state.points);
         state.points += delta;
+        if(delta > 0) rememberHighestLevel(state);
         rewardLogPush(id,delta,"تصحيح " + WARD_TITLES[key],day,day);
       }
       if(Object.keys(record).length){
@@ -2108,6 +2117,7 @@ const APP_RELEASE = "2026.12.08.31";
         state.wardTrackingStart = previousStart;
         if(oldEntries) Object.assign(archived,{entries:oldEntries,pct:oldPct});
         state.points = oldPoints;
+        state.gam.levelBest = oldLevelBest;
         state.gam.rewardLog = oldLog;
         state.gam.rewardDayTotals = oldTotals;
         state.gam.rewardOverflow = oldOverflow;
@@ -2289,6 +2299,17 @@ const APP_RELEASE = "2026.12.08.31";
       evening:"تحت أذكار المساء",
       custom:"في أعمال اليوم المضافة"
     };
+    function hasLegacyPersonalFormulas(){
+      return ["adhkarMorning", "adhkarEvening"].some(key => Object.hasOwn(state.formulas, key));
+    }
+    function newPersonalFormulaId(){
+      if(typeof crypto.randomUUID === "function") return crypto.randomUUID();
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      bytes[6] = (bytes[6] & 15) | 64;
+      bytes[8] = (bytes[8] & 63) | 128;
+      const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+      return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+    }
     function migratePersonalFormulas(profile, morningDefault, eveningDefault){
       if(!morningDefault || !eveningDefault) return false;
       let changed = false;
@@ -2300,7 +2321,7 @@ const APP_RELEASE = "2026.12.08.31";
         const saved = profile.formulas[key];
         const text = typeof saved === "string" ? saved.trim() : "";
         if(text && text.replace(/\r\n/g, "\n") !== defaultText.trim().replace(/\r\n/g, "\n")){
-          profile.personalFormulas.push({id:crypto.randomUUID(), name, text, place});
+          profile.personalFormulas.push({id:newPersonalFormulaId(), name, text, place});
         }
         delete profile.formulas[key];
         changed = true;
@@ -2332,6 +2353,7 @@ const APP_RELEASE = "2026.12.08.31";
       adhkarOpenKey = key;
       const isM = key === "morning";
       $("#adhkarModalTitle").textContent = isM ? "أذكار الصباح" : "أذكار المساء";
+      $("#adhkarImgView").decoding = "async";
       $("#adhkarImgView").src = isM ? (state.images.adhkarMorning || "images/sheikh-mosque.jpg") : (state.images.adhkarEvening || "images/sheikh-blue.jpg");
       const getText = () => isM ? DEFAULT_ADHKAR_MORNING : DEFAULT_ADHKAR_EVENING;
       renderFormulaDialog($("#adhkarModal"), $("#adhkarTextView"), getText, $("#adhkarDoneBtn"));
@@ -3765,16 +3787,11 @@ const APP_RELEASE = "2026.12.08.31";
         ptsAvg = pm.average || 0; ptsTotal = pm.total || 0; ptsRec = pm.recorded || 0;
       }catch(e){}
       const dhLog = state.dhikrLog || {};
-      let dIst = 0, dSal = 0, dNight = 0, dDays = 0;
-      Object.keys(dhLog).forEach(k => {
-        if(!k.startsWith(ym)) return;
-        const e = dhLog[k] || {};
-        const i = Number(e.istighfar) || 0, s = Number(e.salat) || 0, n = Number(e.night) || 0;
-        if(i > 0 || s > 0 || n > 0){ dIst += i; dSal += s; dNight += n; dDays++; }
+      const range = {start:ym + "-01", end:ym === currentMonth ? today : ym + "-" + daysInMonth};
+      const [avgIst, avgSal, avgNight] = ["istighfar", "salat", "night"].map(id => {
+        const {avg} = dhikrPeriodTotals(dhLog, id, range);
+        return avg === null ? "—" : fmt(Math.round(avg));
       });
-      const avgIst = dDays ? fmt(Math.round(dIst / dDays)) : "—";
-      const avgSal = dDays ? fmt(Math.round(dSal / dDays)) : "—";
-      const avgNight = dDays ? fmt(Math.round(dNight / dDays)) : "—";
       const ptsAvgTxt = ptsRec ? fmt(Math.round(ptsAvg * 10) / 10) : "—";
       const ptsTotTxt = ptsRec ? fmt(ptsTotal) : "—";
       wrap.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 560" width="100%" style="display:block" aria-label="شجرة الورد الشهرية">
@@ -3811,7 +3828,7 @@ const APP_RELEASE = "2026.12.08.31";
         </g>
         <rect x="24" y="485" width="372" height="58" rx="12" fill="#efe7d4" stroke="#cbbba0" stroke-width="1.5" opacity="0.92"/>
         <text x="210" y="509" text-anchor="middle" font-size="13" fill="#4a2e16" font-weight="800">بُستان الورد الشهري</text>
-        <text x="210" y="528" text-anchor="middle" font-size="10.5" fill="#69766b">كل غصن يومٌ — ٥ أوراق للصلاة · ثمرة للورد · زهرة للقرآن والأذكار</text>
+        <text x="210" y="528" text-anchor="middle" font-size="10.5" fill="#69766b">كل غصن يوم · الرموز تتلوّن حسب نسبة الإنجاز</text>
         ${clusters}
       </svg>`;
       if(note) note.textContent = activeDays ? `أيام سجّلتها الشهر ده: ${fmt(activeDays)} من ${fmt(daysInMonth)} يوم · متوسط الإنجاز: ${fmt(avgPct)}٪` : "الشجرة بتتلوّن تلقائيًا مع كل يوم بتسجّله الشهر ده.";
@@ -3868,6 +3885,7 @@ const APP_RELEASE = "2026.12.08.31";
         noteRow.classList.toggle("hidden", !active);
         if(!active) noteRow.open = false;
       }
+      $("#clearTodayMood")?.classList.toggle("hidden", !active);
       if(noteInput && document.activeElement !== noteInput) noteInput.value = active ? (rec.note || "") : "";
     }
     function renderMoodReport(){
@@ -3884,11 +3902,12 @@ const APP_RELEASE = "2026.12.08.31";
         body.innerHTML = '<p class="hint" style="margin:0">لو سجّلت حال قلبك اليوم (اختياريًا في آخر صفحة «يومي»)، هتظهر هنا قراءة هادئة لتطور حال قلبك وعلاقته بمداومتك على الورد.</p>';
         return;
       }
-      const stripHTML = '<div class="mood-strip" role="list" aria-label="حال القلب خلال آخر ١٤ يومًا">' + model.strip.map(d => {
+      const selectedDay = body.querySelector('[data-mood-day][aria-pressed="true"]')?.dataset.moodDay;
+      const stripHTML = '<div class="mood-strip" role="group" aria-label="حال القلب خلال آخر ١٤ يومًا">' + model.strip.map(d => {
         const dayNum = fmt(Number(d.day.slice(-2)));
-        const tip = d.day + " · " + d.label + (d.pct != null ? " · إنجاز " + fmt(d.pct) + "٪" : "") + (d.note ? " · " + d.note : "");
-        return `<div class="mood-day-dot" role="listitem" title="${esc(tip)}"><i style="${d.color ? "background:" + d.color + ";border-color:" + d.color : ""}"></i><span>${dayNum}</span></div>`;
-      }).join("") + '</div>';
+        const summary = d.day + " · " + d.label + (d.pct != null ? " · إنجاز " + fmt(d.pct) + "٪" : "") + (d.note ? " · " + d.note : "");
+        return `<button type="button" class="mood-day-dot" data-mood-day="${d.day}" data-mood-summary="${esc(summary)}" aria-label="يوم ${dayNum} · ${esc(d.label)}" aria-pressed="false"><i style="${d.color ? "background:" + d.color + ";border-color:" + d.color : ""}" aria-hidden="true"></i><span>${dayNum}</span></button>`;
+      }).join("") + '</div><p class="hint" id="moodDaySummary" aria-live="polite"></p>';
       let statsHTML = "";
       if(!model.ready){
         const left = 7 - model.totalMoodDays;
@@ -3902,6 +3921,16 @@ const APP_RELEASE = "2026.12.08.31";
         }).join("") + '</div>';
       }
       body.innerHTML = stripHTML + statsHTML;
+      if(selectedDay){
+        const selected = Array.from(body.querySelectorAll("[data-mood-day]")).find(day => day.dataset.moodDay === selectedDay);
+        if(selected) showMoodDay(selected);
+      }
+    }
+    function showMoodDay(button){
+      for(const day of $("#moodReportBody").querySelectorAll("[data-mood-day]")){
+        day.setAttribute("aria-pressed", String(day === button));
+      }
+      $("#moodDaySummary").textContent = button.dataset.moodSummary;
     }
     function renderDetailedWorks(){
       if(!$("#singleWorkDetails").open && !$("#compareWorkDetails").open) return;
@@ -4109,11 +4138,15 @@ const APP_RELEASE = "2026.12.08.31";
       button.disabled = true;
       let url;
       try{
-        const response = await fetch("images/wird-tree-bg.webp");
-        if(!response.ok) throw new Error("Tree background unavailable");
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        const background = "data:image/webp;base64," + btoa(Array.from(bytes, n => String.fromCharCode(n)).join(""));
-        svg.querySelector("image").setAttribute("href", background);
+        const image = svg.querySelector("image");
+        if(image){
+          try{
+            const response = await fetch(image.getAttribute("href"));
+            if(!response.ok) throw new Error("Tree background unavailable");
+            const bytes = new Uint8Array(await response.arrayBuffer());
+            image.setAttribute("href", "data:image/webp;base64," + btoa(Array.from(bytes, n => String.fromCharCode(n)).join("")));
+          }catch(e){ image.remove(); }
+        }
         url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml;charset=utf-8"}));
         const img = new Image();
         img.src = url;
@@ -4352,11 +4385,20 @@ const APP_RELEASE = "2026.12.08.31";
     }
     function renderOccasionBanner(now = new Date()){
       const banner = $("#ramadanBanner"), list = $("#occasionBannerNotices");
+      const info = getRamadanInfo(now);
+      const times = getTodayPrayerTimes(now);
+      const season = info.isRamadan ?
+        {t:"🌙 رمضان مبارك · اليوم " + fmt(info.day) + " من ٣٠", s:info.isLastTen ? "العشر الأواخر" : (info.preview ? "معاينة" : "")} :
+        resolveSeasonBanner(now, undefined, times);
+      $("#seasonBannerCopy").hidden = !season;
+      const title = $("#ramadanBannerText"), sub = $("#ramadanBannerSub");
+      if(title.textContent !== (season?.t || "")) title.textContent = season?.t || "";
+      if(sub.textContent !== (season?.s || "")) sub.textContent = season?.s || "";
       const wall = cityWallParts(now);
       const date = new Date(wall.year, wall.month - 1, wall.day, 12);
       const minutes = wall.hour * 60 + wall.minute;
       const adjustment = Number(state.prayerPrefs?.hijriAdjust) || 0;
-      const notices = occasionNotices(date, minutes, adjustment, getTodayPrayerTimes(now), state.occasions);
+      const notices = occasionNotices(date, minutes, adjustment, times, state.occasions);
       const names = notices.map(item => item.name);
       if(list.children.length !== names.length || names.some((name, i) => list.children[i].textContent !== name)){
         list.replaceChildren(...names.map(name => {
@@ -4775,8 +4817,6 @@ const APP_RELEASE = "2026.12.08.31";
     }
     function applyImages(){
       const b = $("#bannerImg"); if(b){ b.decoding = "async"; b.src = state.images.banner; }
-      const kv = $("#khatamImgView"); if(kv){ kv.decoding = "async"; kv.src = state.images.khatam; }
-      const fv = $("#fawatihImgView"); if(fv){ fv.decoding = "async"; fv.src = state.images.fawatih || "images/sheikh-dua.jpg"; }
       applyLoginBg();
     }
     async function shrinkImageFile(file, maxBytes){
@@ -4926,7 +4966,7 @@ const APP_RELEASE = "2026.12.08.31";
       const editing = e.currentTarget.dataset.editing;
       const next = editing
         ? state.personalFormulas.map(f => f.id === editing ? {id:f.id, name, text, place} : f)
-        : [...state.personalFormulas, {id:crypto.randomUUID(), name, text, place}];
+        : [...state.personalFormulas, {id:newPersonalFormulaId(), name, text, place}];
       if(savePersonalFormulas(next, "تم حفظ الصيغة")) resetPersonalFormulaForm();
     });
     $("#personalFormulaCancel").addEventListener("click", () => {
@@ -5228,6 +5268,7 @@ const APP_RELEASE = "2026.12.08.31";
         resetMawlidForm();
         applyImages(); renderAll(); renderNotifs();
         renderPersonalFormulaSettings();
+        if(hasLegacyPersonalFormulas()) void loadWirdTexts();
         toast("تم استرجاع النسخة الاحتياطية ✓");
       };
       r.readAsText(f);
@@ -5529,7 +5570,7 @@ const APP_RELEASE = "2026.12.08.31";
       if(bEl) bEl.style.width = pct + "%";
       $("#gtbTrack")?.setAttribute("aria-valuenow", String(pct));
       try{
-        const li = levelInfo(state.points);
+        const li = levelInfo(state.points, state.gam?.levelBest);
         const lv = $("#gtbLevel");
         if(lv){
           const nearNext = li.next && li.pct >= 90;
@@ -5585,7 +5626,7 @@ const APP_RELEASE = "2026.12.08.31";
       messageButton.title = label;
     }
     function gamiExtraHTML(){
-      const li = levelInfo(state.points);
+      const li = levelInfo(state.points, state.gam?.levelBest);
       const g = state.gam || {};
       let h = '<div class="rowflex" style="justify-content:space-between;align-items:baseline"><b>' + (li.cur.e || "") + " " + li.cur.name + '</b><span class="hint">' + fmt(state.points) + ' نقطة</span></div>';
       h += '<div class="progress" style="margin-top:.45rem"><i style="width:' + li.pct + '%"></i></div>';
@@ -5638,7 +5679,7 @@ const APP_RELEASE = "2026.12.08.31";
       if(h) h.style.display = hide ? "none" : "";
     }
     function gamiLevelSheetHTML(){
-      const li = levelInfo(state.points);
+      const li = levelInfo(state.points, state.gam?.levelBest);
       return '<div class="rowflex" style="justify-content:space-between;align-items:baseline"><b>' + (li.cur.e || "") + ' ' + li.cur.name + '</b><span class="hint">' + fmt(state.points) + ' نقطة</span></div>' +
         '<div class="progress" style="margin-top:.45rem"><i style="width:' + li.pct + '%"></i></div>' +
         '<p class="hint" style="margin:.45rem 0 0">' + (li.next ? "متبقي " + fmt(li.remaining) + " نقطة للوصول لمستوى «" + li.next.name + "»." : "وصلت إلى أعلى مستوى حاليًا.") + '</p>' +
@@ -5931,15 +5972,30 @@ const APP_RELEASE = "2026.12.08.31";
         if(!MOOD_MAP[mood]) return;
         const day = todayKey();
         state.moodLog = state.moodLog || {};
-        if(state.moodLog[day]?.mood === mood){
-          delete state.moodLog[day];
-        } else {
-          const prevNote = state.moodLog[day]?.note || "";
-          state.moodLog[day] = prevNote ? {mood, note:prevNote, ts:Date.now()} : {mood, ts:Date.now()};
-        }
+        if(state.moodLog[day]?.mood === mood) return;
+        const prevNote = state.moodLog[day]?.note || "";
+        state.moodLog[day] = prevNote ? {mood, note:prevNote, ts:Date.now()} : {mood, ts:Date.now()};
         saveDataSoon();
         renderMoodDaily();
         try{ renderMoodReport(); }catch(err){}
+      });
+      $("#moodReportBody").addEventListener("click", event => {
+        const button = event.target.closest("[data-mood-day]");
+        if(button) showMoodDay(button);
+      });
+      $("#clearTodayMood").addEventListener("click", () => {
+        const day = todayKey();
+        const record = state.moodLog?.[day];
+        if(!state.user || !record || !confirm("تمسح اختيار حال القلب وملاحظة النهارده؟")) return;
+        delete state.moodLog[day];
+        if(!saveData()){
+          state.moodLog[day] = record;
+          toast("ما قدرناش نمسح تسجيل النهارده.");
+          return;
+        }
+        renderMoodDaily();
+        renderMoodReport();
+        $("#moodChips button")?.focus();
       });
       const moodNoteEl = $("#moodNoteInput");
       if(moodNoteEl) moodNoteEl.addEventListener("input", () => {
@@ -6144,15 +6200,12 @@ const APP_RELEASE = "2026.12.08.31";
         }
       }
     }
-    function levelInfo(points){
+    function levelInfo(points, levelBest = 0){
       const p = Number(points) || 0;
       let idx = 0;
       LEVELS.forEach((l, i) => { if(p >= l.min) idx = i; });
-      if(typeof state !== "undefined" && state && state.gam){
-        const best = Number(state.gam.levelBest) || 0;
-        if(idx > best) state.gam.levelBest = idx;
-        else if(best > idx) idx = Math.min(LEVELS.length - 1, best);
-      }
+      const remembered = Math.min(LEVELS.length - 1, Math.floor(Number(levelBest) || 0));
+      idx = Math.max(idx, remembered);
       const cur = LEVELS[idx], next = LEVELS[idx + 1] || null;
       const stars = p > 100000 ? Math.floor((p - 100000) / 25000) : 0;
       const starText = stars > 0 ? " " + "⭐".repeat(Math.min(5, stars)) + (stars > 5 ? "×" + fmt(stars) : "") : "";
@@ -6161,6 +6214,9 @@ const APP_RELEASE = "2026.12.08.31";
         ? Math.min(100, Math.max(0, Math.round((p - cur.min) / Math.max(1, next.min - cur.min) * 100)))
         : Math.min(100, Math.max(0, Math.round(((p - (100000 + stars * 25000)) / 25000) * 100)));
       return {idx, cur, next, stars, starText, pct, remaining: next ? Math.max(0, next.min - p) : Math.max(0, nextStarAt - p)};
+    }
+    function rememberHighestLevel(profile){
+      profile.gam.levelBest = levelInfo(profile.points, profile.gam.levelBest).idx;
     }
     function gamBand(pct){ return pct >= 100 ? "done" : pct >= 70 ? "close" : pct >= 30 ? "mid" : "start"; }
     function quoteOfDay(pct, day = todayKey()){
@@ -6301,7 +6357,7 @@ const APP_RELEASE = "2026.12.08.31";
       try{
         const g = state.gam || (state.gam = gamDefaults());
         ensureQuests();
-        const li = levelInfo(state.points);
+        const li = levelInfo(state.points, state.gam?.levelBest);
         const streak = computeStreak();
         if(streak > (Number(g.streakBest) || 0)) g.streakBest = streak;
         const mile = Math.floor(streak / 14);
@@ -6517,17 +6573,15 @@ const APP_RELEASE = "2026.12.08.31";
     function getRamadanInfo(date = new Date()){
       if(state.gam?.ramadanPreview) return {isRamadan:true, day:12, isLastTen:false, preview:true};
       const adj = Number(state.prayerPrefs?.hijriAdjust) || 0;
-      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + adj);
-      try{
-        const parts = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {month:"numeric", day:"numeric"}).formatToParts(d);
-        const month = parseInt(parts.find(p => p.type === "month")?.value, 10) || 0;
-        const day = parseInt(parts.find(p => p.type === "day")?.value, 10) || 0;
-        return {isRamadan: month === 9, day, isLastTen: month === 9 && day >= 21, preview:false};
-      }catch(e){ return {isRamadan:false, day:0, isLastTen:false, preview:false}; }
+      const wall = cityWallParts(date);
+      const {month, day} = readOccasionHijriDay(new Date(wall.year, wall.month - 1, wall.day, 12), adj);
+      return {isRamadan:month === 9, day:day || 0, isLastTen:month === 9 && day >= 21, preview:false};
     }
     function resolveSeasonBanner(d = new Date(), adj = Number(state.prayerPrefs?.hijriAdjust) || 0, pt = null){
       try{
-        const adjD = new Date(d.getFullYear(), d.getMonth(), d.getDate() + adj);
+        const wall = cityWallParts(d);
+        const cityDate = new Date(wall.year, wall.month - 1, wall.day, 12);
+        const adjD = new Date(wall.year, wall.month - 1, wall.day + adj, 12);
         const parts = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {month:"numeric", day:"numeric"}).formatToParts(adjD);
         const m = parseInt(parts.find(p => p.type === "month")?.value, 10) || 0;
         const day = parseInt(parts.find(p => p.type === "day")?.value, 10) || 0;
@@ -6537,16 +6591,15 @@ const APP_RELEASE = "2026.12.08.31";
         if(m === 10 && day >= 1 && day <= 3) season = {t:"🎉 عيد فطر مبارك · تقبل الله منا ومنكم", s:"أيام فرح وبهجة — كل عام وأنتم بخير"};
         else if(m === 12 && day >= 10 && day <= 13) season = {t:"🎉 عيد أضحى مبارك · تقبل الله منا ومنكم", s:"أيام عيد وتكبير — كل عام وأنتم بخير"};
         else if(m === 12 && day >= 1 && day <= 9) season = {t:"✨ العشر الأوائل من ذي الحجة · اليوم " + fmt(day), s: day === 9 ? "يوم عرفة — صيامه يكفّر سنتين" : "خير أيام الدنيا — أكثروا من التكبير والذكر"};
-        else if(day === 1) season = {t:"🌙 هلال شهر " + mName, s:"اللهم أهله علينا باليُمن والإيمان والسلامة والإسلام"};
+        else if(day === 1 && m !== 1) season = {t:"🌙 هلال شهر " + mName, s:"اللهم أهله علينا باليُمن والإيمان والسلامة والإسلام"};
         if(!season){
-          const dow = d.getDay();
-          let afterMaghrib = false;
-          try{
-            const times = pt || calcPrayerTimes(d);
-            if(times && times.maghrib != null) afterMaghrib = (d.getHours() * 60 + d.getMinutes()) >= times.maghrib;
-          }catch(err){}
-          if((dow === 4 && afterMaghrib) || dow === 5){
-            season = {t:"🌿 ليلة الجمعة المباركة", s:"أكثروا من الصلاة على النبي ﷺ"};
+          const dow = cityDate.getDay();
+          if(dow === 4 || dow === 5){
+            const times = pt || getTodayPrayerTimes(d);
+            const afterMaghrib = wall.hour * 60 + wall.minute >= (times?.maghrib ?? 1080);
+            if((dow === 4 && afterMaghrib) || (dow === 5 && !afterMaghrib)){
+              season = {t:dow === 4 ? "🌿 ليلة الجمعة المباركة" : "🌿 يوم الجمعة المبارك", s:"أكثروا من الصلاة على النبي ﷺ"};
+            }
           }
         }
         if(isSacredMonth){
@@ -6560,16 +6613,10 @@ const APP_RELEASE = "2026.12.08.31";
       }catch(e){ return null; }
     }
     function renderRamadan(){
-      const info = getRamadanInfo();
+      const now = new Date();
+      const info = getRamadanInfo(now);
       $("#ramadanCard").classList.toggle("hidden", !info.isRamadan);
-      const season = info.isRamadan ?
-        {t:"🌙 رمضان مبارك · اليوم " + fmt(info.day) + " من ٣٠", s:info.isLastTen ? "العشر الأواخر" : (info.preview ? "معاينة" : "")} :
-        resolveSeasonBanner();
-      $("#seasonBannerCopy").hidden = !season;
-      const title = $("#ramadanBannerText"), sub = $("#ramadanBannerSub");
-      if(title.textContent !== (season?.t || "")) title.textContent = season?.t || "";
-      if(sub.textContent !== (season?.s || "")) sub.textContent = season?.s || "";
-      renderOccasionBanner();
+      renderOccasionBanner(now);
       if(!info.isRamadan) return;
       const r = state.ramadan || (state.ramadan = {tarawih:false, tahajjud:false});
       const items = [["tarawih", "صلاة التراويح", "بعد صلاة العشاء"]];
@@ -6603,7 +6650,6 @@ const APP_RELEASE = "2026.12.08.31";
     }
     /* ---------- بدء التطبيق: استرجاع حسابات الموبايل والدخول التلقائي ---------- */
     async function startApp(){
-    void loadWirdTexts();
     const login = $("#loginScreen");
     login.inert = true;
     try{ await loadUsersIndex(); }
