@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="alwird-release" content="2026.12.08.34" />
+    <meta name="alwird-release" content="2026.12.08.35" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0b4f3a" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -207,9 +207,9 @@
       .app-icon{display:inline-block;position:relative;width:1.05rem;height:1.05rem;flex:none;color:inherit;box-sizing:border-box}
       .app-icon::before,.app-icon::after{position:absolute;box-sizing:border-box}
       .ic-daily{border-radius:50%;box-shadow:inset .28rem -.18rem 0 currentColor;transform:rotate(-18deg)}
-      .ic-periods{border:2px solid currentColor;border-radius:3px}
-      .ic-periods::before{content:"";inset:.17rem 0 auto;border-top:2px solid currentColor}
-      .ic-periods::after{content:"";inset:.43rem .18rem auto;border-top:2px dotted currentColor}
+      .ic-weekly,.ic-monthly{border:2px solid currentColor;border-radius:3px}
+      .ic-weekly::before,.ic-monthly::before{content:"";inset:.17rem 0 auto;border-top:2px solid currentColor}
+      .ic-monthly::after{content:"";inset:.43rem .18rem auto;border-top:2px dotted currentColor}
       .ic-reports{border-inline-start:2px solid currentColor;border-bottom:2px solid currentColor}
       .ic-reports::before{content:"";inset:auto .1rem .12rem auto;width:.15rem;height:.58rem;background:currentColor;box-shadow:-.25rem .16rem 0 currentColor,-.5rem .32rem 0 currentColor}
       .ic-agenda,.ic-msg{border:2px solid currentColor;border-radius:3px}
@@ -236,7 +236,7 @@
       .section-tabs{position:sticky;top:var(--hdr,0px);z-index:30;display:grid;grid-template-columns:repeat(var(--tab-count,3),minmax(0,1fr));gap:.3rem;margin:0 0 .65rem;padding:.3rem;background:var(--surface);border:1px solid var(--line);border-radius:12px}
       .section-tabs [role="tab"]{min-width:0;min-height:2.55rem;padding:.2rem .15rem;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ink);font-size:.84rem;font-weight:700}
       .section-tabs [aria-selected="true"]{background:var(--surface2);border-color:var(--green2)}
-      #periodTabs,#agendaTabs{--tab-count:2}
+      #agendaTabs{--tab-count:2}
       #settingsTabs{--tab-count:5;gap:.15rem}
       #settingsTabs [role="tab"]{font-size:.78rem}
       .report-tools details{border-top:1px solid var(--line)}
@@ -717,7 +717,8 @@
       </header>
       <nav class="tabs" id="tabsBar">
         <button data-tab="daily" class="active"><span class="app-icon ic-daily" aria-hidden="true"></span>يومي</button>
-        <button data-tab="periods"><span class="app-icon ic-periods" aria-hidden="true"></span>أسبوعي وشهري</button>
+        <button data-tab="weekly"><span class="app-icon ic-weekly" aria-hidden="true"></span>أسبوعي</button>
+        <button data-tab="monthly"><span class="app-icon ic-monthly" aria-hidden="true"></span>شهري</button>
         <button data-tab="reports"><span class="app-icon ic-reports" aria-hidden="true"></span>تقاريري</button>
         <button data-tab="agenda"><span class="app-icon ic-agenda" aria-hidden="true"></span>أجندتي</button>
         <button data-tab="settings"><span class="app-icon ic-settings" aria-hidden="true"></span>الإعدادات</button>
@@ -941,32 +942,28 @@
         <button class="btn ghost" id="btnExtra" style="width:100%;margin:.2rem 0 1rem">➕ زيادة</button>
       </section>
 
-      <!-- ===== Weekly and monthly work ===== -->
-      <section class="page" id="page-periods">
-        <div class="section-tabs" id="periodTabs" role="tablist" aria-label="أعمال الأسبوع والشهر">
-          <button type="button" id="periodTabWeekly" role="tab" aria-selected="true" aria-controls="periodPanelWeekly">أسبوعي</button>
-          <button type="button" id="periodTabMonthly" role="tab" aria-selected="false" aria-controls="periodPanelMonthly" tabindex="-1">شهري</button>
+      <!-- ===== Weekly ===== -->
+      <section class="page" id="page-weekly">
+        <div class="card" id="weeklyCard">
+          <h2>🗓️ أعمال الأسبوع</h2>
+          <div class="rowflex" style="justify-content:space-between"><span class="hint">إنجاز الأسبوع</span><span class="bigpct" id="weekPct">0%</span></div>
+          <div class="progress"><i id="weekBar" style="width:0%"></i></div>
+          <div style="height:.8rem"></div>
+          <div id="weeklyList"></div>
         </div>
-        <div id="periodPanelWeekly" role="tabpanel" aria-labelledby="periodTabWeekly" tabindex="0">
-          <div class="card" id="weeklyCard">
-            <h2>🗓️ أعمال الأسبوع</h2>
-            <div class="rowflex" style="justify-content:space-between"><span class="hint">إنجاز الأسبوع</span><span class="bigpct" id="weekPct">0%</span></div>
-            <div class="progress"><i id="weekBar" style="width:0%"></i></div>
-            <div style="height:.8rem"></div>
-            <div id="weeklyList"></div>
-          </div>
-          <div class="card hidden" id="weeklyOffHint"><p class="hint" style="margin:0">الأعمال الأسبوعية متقفلة من الإعدادات — تقدر تشغّلها في أي وقت.</p></div>
+        <div class="card hidden" id="weeklyOffHint"><p class="hint" style="margin:0">الأعمال الأسبوعية متقفلة من الإعدادات — تقدر تشغّلها في أي وقت.</p></div>
+      </section>
+
+      <!-- ===== Monthly ===== -->
+      <section class="page" id="page-monthly">
+        <div class="card" id="monthlyCard">
+          <h2>📅 أعمال الشهر</h2>
+          <div class="rowflex" style="justify-content:space-between"><span class="hint">إنجاز الشهر</span><span class="bigpct" id="monthPct">0%</span></div>
+          <div class="progress"><i id="monthBar" style="width:0%"></i></div>
+          <div style="height:.8rem"></div>
+          <div id="monthlyList"></div>
         </div>
-        <div id="periodPanelMonthly" role="tabpanel" aria-labelledby="periodTabMonthly" tabindex="0" hidden>
-          <div class="card" id="monthlyCard">
-            <h2>📅 أعمال الشهر</h2>
-            <div class="rowflex" style="justify-content:space-between"><span class="hint">إنجاز الشهر</span><span class="bigpct" id="monthPct">0%</span></div>
-            <div class="progress"><i id="monthBar" style="width:0%"></i></div>
-            <div style="height:.8rem"></div>
-            <div id="monthlyList"></div>
-          </div>
-          <div class="card hidden" id="monthlyOffHint"><p class="hint" style="margin:0">الأعمال الشهرية متقفلة من الإعدادات — تقدر تشغّلها في أي وقت.</p></div>
-        </div>
+        <div class="card hidden" id="monthlyOffHint"><p class="hint" style="margin:0">الأعمال الشهرية متقفلة من الإعدادات — تقدر تشغّلها في أي وقت.</p></div>
       </section>
 
       <!-- ===== Reports: personal summary, trends, then work detail and comparison ===== -->
@@ -1417,7 +1414,7 @@
         <div id="settingsPanelData" role="tabpanel" aria-labelledby="settingsTabData" tabindex="0" hidden>
           <div class="card">
             <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-            <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.08.34</bdi></p>
+            <p class="hint">إصدار التطبيق <bdi dir="ltr">2026.12.08.35</bdi></p>
             <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>الموبايل ده</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
             <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
             <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
@@ -1678,7 +1675,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=2026.12.08.34" defer></script>
+    <script src="app.js?v=2026.12.08.35" defer></script>
   </body>
 </html>
 
