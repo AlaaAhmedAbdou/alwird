@@ -59,7 +59,7 @@ function reportFixture({ today = "2026-12-01", days = {}, wards = {} } = {}) {
 }
 
 const rewardSource = section("    function rewardDayTotals()", "    function rewardPeriodForDeed(");
-const bonusSource = section("    const BONUS_MAX_TIERS =", "    function renderPrayers()");
+const bonusSource = section("    const BONUS_MAX_TIERS =", "    function renderPrayers(");
 function rewardFixture() {
   let today = "2026-12-01";
   const state = { user: { name: "test" }, points: 20, gam: { ledger: {}, rewardAmounts: {}, rewardLog: [], rewardDayTotals: {} } };
