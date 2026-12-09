@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.08.33";
+const APP_RELEASE = "2026.12.08.34";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -1184,7 +1184,9 @@ const APP_RELEASE = "2026.12.08.33";
     }
     const selectPeriodTab = bindSectionTabs("#periodTabs");
     bindSectionTabs("#agendaTabs");
-    const selectReportTab = bindSectionTabs("#reportTabs", () => renderReports());
+    const selectReportTab = bindSectionTabs("#reportTabs", () => {
+      if($("#page-reports").classList.contains("active")) renderReports();
+    });
     const selectSettingsTab = bindSectionTabs("#settingsTabs", tab => {
       if(tab.id === "settingsTabDaily" && hasLegacyPersonalFormulas()) void loadWirdTexts();
     });
@@ -2003,7 +2005,9 @@ const APP_RELEASE = "2026.12.08.33";
     $("#backToday").onclick = () => $("#dayReview").close();
     $("#editYesterday").onclick = () => {
       $("#dayReview").close();
-      $('[data-tab="reports"]').click();
+      selectReportTab($("#reportTabSummary"));
+      gotoTab("reports");
+      $("#reportWeekDetails").open = true;
       $(".ward-yesterday").open = true;
       renderWardYesterday();
       $("#yesterday-morning").focus();
@@ -3944,61 +3948,81 @@ const APP_RELEASE = "2026.12.08.33";
       if($("#singleWorkDetails").open) renderSingleWorkReport();
       if($("#compareWorkDetails").open) renderCompareWorkReport();
     }
-    function renderReports(){
-      if(!state.user) return;
-      if(!$("#reportPanelHistory").hidden){
-        renderMonthlyTree();
-        renderYearHeatmap();
-        renderMoodReport();
-        return;
+    function reportProgressModel(period, today, records, live){
+      const range = reportDateRange(period, today);
+      const byDay = Object.create(null);
+      for(const record of records){
+        if(!record || !dataDate(record.key) || record.key > today || record.pct == null || record.pct === "") continue;
+        const pct = Number(record.pct);
+        if(Number.isFinite(pct)) byDay[record.key] = Math.max(byDay[record.key] || 0, Math.min(100, Math.max(0, pct)));
       }
-      if(!$("#reportPanelDetails").hidden){
-        renderPointsReport();
-        renderDhikrStats();
-        renderDetailedWorks();
-        return;
-      }
-      renderWeeklySummary();
-      if($("#annualReviewCard").open) renderAnnualReview();
-      const period = $("#reportPeriod").value || "daily";
-      const today = todayKey(), {start:startKey} = reportDateRange(period, today);
-      renderPrayerCommitmentReport(startKey, today, dkDaysBetween(startKey, today) + 1);
-      /* متوسط الأيام المسجّلة فقط. اليوم الفاضي ليس تسجيلًا تلقائيًا. */
-      const rec = {};
+      if(live > 0 || Object.hasOwn(byDay,today)) byDay[today] = live;
+      const stats = (start,end) => {
+        const recorded = Object.fromEntries(Object.entries(byDay).filter(([key]) => key >= start && key <= end));
+        const values = Object.values(recorded);
+        const count = values.length;
+        return {start,end,recorded,count,average:count ? Math.round(values.reduce((sum,value)=>sum+value,0)/count) : null,
+          best:count ? Math.max(...values) : null};
+      };
+      const summary = stats(range.start,today);
+      if(period === "daily") return {byDay,summary,comparison:null};
       const previous = reportDateRange(period,today,1);
-      const span = Math.min(dkDaysBetween(startKey,today),dkDaysBetween(previous.start,previous.end));
-      const comparisonEnd = dkAddDays(startKey,span);
-      const previousEnd = dkAddDays(previous.start,span);
-      const prior = [];
-      (state.finishedDays || []).forEach(d => {
-        if(d.key >= startKey && d.key <= today) rec[d.key] = Math.max(Number(rec[d.key]) || 0,Number(d.pct) || 0);
-        if(d.key >= previous.start && d.key <= previousEnd) prior.push(d.pct);
-      });
-      const live = progressParts().pct;
-      if(live > 0 || Object.hasOwn(rec,today)) rec[today] = live;
-      const recKeys = Object.keys(rec);
-      const recAvg = Math.round(recKeys.reduce((a, k) => a + rec[k], 0) / Math.max(1, recKeys.length));
-      const recBest = recKeys.reduce((a, k) => Math.max(a, rec[k]), 0);
-      const comparable = recKeys.filter(k => k <= comparisonEnd).map(k => rec[k]);
-      const rangeAverage = values => values.length ? fmt(Math.round(values.reduce((a,b)=>a+b,0)/values.length)) + "٪" : "—";
-      const reportComparison = period === "weekly" || period === "monthly"
-        ? `<details><summary>مقارنة الإنجاز بالفترة السابقة</summary>
-          <p class="hint">${reportRangeLabel({start:startKey,end:comparisonEnd})} · ${rangeAverage(comparable)} من ${fmt(comparable.length)} أيام مسجّلة</p>
-          <p class="hint">${reportRangeLabel({start:previous.start,end:previousEnd})} · ${rangeAverage(prior)} من ${fmt(prior.length)} أيام مسجّلة</p>
-          </details>` : "";
-      /* إجمالي الذكر في نفس الفترة */
-      const L = state.dhikrLog || {};
-      const dh = {istighfar:0, salat:0, night:0};
-      Object.keys(L).forEach(k => { if(k >= startKey && k <= today){ const e = L[k] || {}; dh.istighfar += Number(e.istighfar) || 0; dh.salat += Number(e.salat) || 0; dh.night += Number(e.night) || 0; } });
-      const dateRange = reportRangeLabel({start:startKey,end:today});
-      const chips = [
-        ["أيام مسجّلة", fmt(recKeys.length)],
-        ["متوسط الأيام المسجّلة", recKeys.length ? fmt(recAvg) + "٪" : "—"],
-        ["أعلى يوم", recKeys.length ? fmt(recBest) + "٪" : "—"],
-        ["إجمالي الاستغفار", fmt(dh.istighfar)],
-        ["الصلاة على النبي", fmt(dh.salat)],
-        ["الذكر الليلي", fmt(dh.night)]
-      ];
+      // Compare equally long windows and leave today's unfinished progress out.
+      const days = Math.min(dkDaysBetween(range.start,today),dkDaysBetween(previous.start,previous.end)+1);
+      if(days < 1) return {byDay,summary,comparison:{days:0,delta:null}};
+      const current = stats(range.start,dkAddDays(range.start,days-1));
+      const prior = stats(previous.start,dkAddDays(previous.start,days-1));
+      const required = Math.max(2,Math.ceil(days/2));
+      const delta = current.count >= required && prior.count >= required ? current.average - prior.average : null;
+      return {byDay,summary,comparison:{days,current,prior,delta}};
+    }
+    function reportProgressHTML(model){
+      const {summary,comparison} = model;
+      const pct = value => value === null ? "—" : fmt(value) + "٪";
+      const count = dkDaysBetween(summary.start,summary.end) + 1;
+      const main = `<p class="hint report-overview-dates">${reportRangeLabel(summary)}</p>
+        <dl class="report-overview-stats">
+          <div><dt>متوسط الإنجاز</dt><dd>${pct(summary.average)}</dd></div>
+          <div><dt>أيام مسجّلة</dt><dd>${fmt(summary.count)} <small>من ${fmt(count)}</small></dd></div>
+          <div><dt>أعلى يوم</dt><dd>${pct(summary.best)}</dd></div>
+        </dl>`;
+      if(!comparison) return main + (summary.count ? "" : '<p class="hint">لسه مفيش إنجاز مسجّل النهارده.</p>');
+      if(!comparison.days) return main + '<p class="hint">المقارنة بتظهر بعد انتهاء أول يوم من الفترة.</p>';
+      const {days,current,prior,delta} = comparison;
+      const row = (label,window) => `<div class="report-overview-row">
+        <div class="rowflex report-overview-row-head"><strong>${label}</strong><b>${pct(window.average)}</b></div>
+        <div class="progress" aria-hidden="true"><i style="width:${window.average ?? 0}%"></i></div>
+        <p class="hint">${reportRangeLabel(window)} · ${fmt(window.count)} من ${fmt(days)} أيام مسجّلة</p>
+      </div>`;
+      const insight = delta === null ? "المقارنة بتحتاج تسجيل يومين على الأقل ونصف أيام كل فترة." :
+        delta === 0 ? "متوسط الإنجاز متساوٍ" : (delta > 0 ? "ارتفاع" : "انخفاض") + " " + fmt(Math.abs(delta)) + " نقطة مئوية";
+      return main + `<section class="report-overview-comparison" aria-labelledby="reportComparisonTitle">
+        <h3 id="reportComparisonTitle">${insight}</h3>
+        ${row("الفترة الحالية",current)}${row("الفترة السابقة",prior)}
+        <p class="hint report-comparison-note">فترتان بنفس عدد الأيام، قبل النهارده. المتوسط من الأيام المسجّلة.</p>
+      </section>`;
+    }
+    function renderReportDayLog(recorded,startKey,today){
+      const g = state.gam || {};
+      const hideOzr = !!g.ozr?.hideCalendar;
+      const jabrSet = new Set(Object.keys(g.jabrDays || {}).filter(k => k >= startKey && k <= today));
+      const ozrSet = hideOzr ? new Set() : new Set(Object.keys(g.ozrDays || {}).filter(k => k >= startKey && k <= today));
+      if(!hideOzr && isOzrActive() && today >= startKey) ozrSet.add(today);
+      const all = Array.from(new Set([...Object.keys(recorded), ...jabrSet, ...ozrSet])).sort().reverse();
+      const shown = all.slice(0, 30);
+      if(!shown.length){ $("#reportDayLog").textContent = "لسه مفيش أيام مسجّلة في الفترة دي."; return; }
+      const rows = shown.map(k => {
+        const dt = new Date(dkParse(k)).toLocaleDateString("ar-EG", {weekday:"long", day:"numeric", month:"long"});
+        const v = recorded[k] || 0;
+        const info = dayStatusInfo(k, v, today);
+        const badge = info.badgeLabel ? `<span class="day-badge" data-state="${info.status}">${info.badgeLabel}</span>` : "";
+        const pctTxt = recorded[k] != null ? fmt(v) + "٪" : (info.status === "jabr" ? "جبر" : info.status === "ozr" ? "عذر" : "—");
+        return '<div class="daylog"><button type="button" class="btn ghost small dl-d" data-report-day="' + k + '">' + dt + '</button>' + badge + '<span class="dl-b"><i style="width:' + v + '%"></i></span><span class="dl-p">' + pctTxt + '</span></div>';
+      }).join("");
+      const note = all.length > shown.length ? '<p class="hint" style="margin:.5rem 0 0">بيظهر آخر ٣٠ يوم مسجّل — وفيه ' + fmt(all.length - shown.length) + ' يوم أقدم في الفترة دي.</p>' : "";
+      $("#reportDayLog").innerHTML = rows + note;
+    }
+    function renderTodayBreakdown(){
       const average = values => values.length ? Math.round(values.reduce((sum, v) => sum + Math.min(1, Math.max(0, v || 0)), 0) * 100 / values.length) : null;
       const activePrayers = PRAYERS.some(p => actOn("p_" + p.id)) || NAWAFIL.some(([id]) => actOn("n_" + id));
       const activeQuran = secOn("quran") ? ["read", "mem", "rev"].filter(k => actOn("q_" + k)) : [];
@@ -4010,39 +4034,16 @@ const APP_RELEASE = "2026.12.08.33";
         ["الذكر الليلي", actOn("night") ? average([state.night.today / state.night.target]) : null],
         ["القرآن", average(activeQuran.map(k => k === "read" ? quranReadingProgress(q).fraction : q[k] / Math.max(1, Number(q[k + "Target"]) || 1)))]
       ].filter(([,value]) => value !== null);
-      $("#reportBars").innerHTML =
-        `<p class="hint">فترة العرض: ${dateRange}</p>` +
-        '<div class="week-grid">' + chips.map(([l, v]) => '<div class="wk"><span class="wkl">' + l + '</span><span class="wkv">' + v + '</span></div>').join("") + '</div>' +
-        reportComparison +
-        (function(){
-          const g = state.gam || {};
-          const hideOzr = !!g.ozr?.hideCalendar;
-          const jabrSet = new Set(Object.keys(g.jabrDays || {}).filter(k => k >= startKey && k <= today));
-          const ozrSet = hideOzr ? new Set() : new Set(Object.keys(g.ozrDays || {}).filter(k => k >= startKey && k <= today));
-          if(!hideOzr && isOzrActive() && today >= startKey) ozrSet.add(today);
-          const all = Array.from(new Set([...Object.keys(rec), ...jabrSet, ...ozrSet])).sort().reverse();
-          const shown = all.slice(0, 30);
-          if(!shown.length) return "";
-          const rows = shown.map(k => {
-            const dt = new Date(dkParse(k)).toLocaleDateString("ar-EG", {weekday:"long", day:"numeric", month:"long"});
-            const v = rec[k] || 0;
-            const info = dayStatusInfo(k, rec[k] != null ? v : 0);
-            const badge = info.badgeLabel ? `<span class="day-badge" data-state="${info.status}">${info.badgeLabel}</span>` : "";
-            const pctTxt = rec[k] != null ? fmt(v) + "٪" : (info.status === "jabr" ? "جبر" : info.status === "ozr" ? "عذر" : "—");
-            return '<div class="daylog"><button type="button" class="btn ghost small dl-d" data-report-day="' + k + '">' + dt + '</button>' + badge + '<span class="dl-b"><i style="width:' + v + '%"></i></span><span class="dl-p">' + pctTxt + '</span></div>';
-          }).join("");
-          const note = all.length > shown.length ? '<p class="hint" style="margin:.5rem 0 0">بيظهر آخر ٣٠ يوم مسجّل — وفيه ' + fmt(all.length - shown.length) + ' يوم أقدم في الفترة دي.</p>' : "";
-          return '<details><summary>سجل الأيام المسجّلة</summary>' + rows + note + '</details>';
-        })() +
-        '<details><summary>نسب اليوم حسب العمل</summary>' +
-        visibleCats.map(([label, v]) => `<div style="margin-bottom:.7rem"><div class="rowflex" style="justify-content:space-between"><span>${label}</span><b>${fmt(v)}٪</b></div><div class="progress"><i style="width:${v}%"></i></div></div>`).join("") + '</details>';
-      const byDay = {};
-      (state.finishedDays || []).forEach(d => { if(d && d.key) byDay[d.key] = Math.max(Number(byDay[d.key]) || 0, Number(d.pct) || 0); });
+      $("#reportTodayBreakdown").innerHTML = visibleCats.length ? visibleCats.map(([label,v]) =>
+        `<div class="report-category"><div class="rowflex report-overview-row-head"><span>${label}</span><b>${fmt(v)}٪</b></div><div class="progress" aria-hidden="true"><i style="width:${v}%"></i></div></div>`
+      ).join("") : '<p class="hint">فعّل أعمال اليوم من الإعدادات عشان تظهر نسبها هنا.</p>';
+    }
+    function renderRecentTrend(byDay,today){
       const hideOzr = !!(state.gam && state.gam.ozr && state.gam.ozr.hideCalendar);
       const days = Array.from({length:7}, (_, i) => {
         const key = dkAddDays(today, i - 6);
         const jabr = isJabrDay(key);
-        const ozr = !hideOzr && isOzrDay(key);
+        const ozr = !hideOzr && isOzrDay(key,today);
         return {
           date:key === today ? "اليوم" : dkParse(key).toLocaleDateString("ar-EG", {day:"numeric", month:"numeric"}),
           pct:byDay[key] === undefined ? null : byDay[key],
@@ -4062,6 +4063,30 @@ const APP_RELEASE = "2026.12.08.33";
           return bar + `<text x="${x}" y="${y - 5}" text-anchor="middle" font-size="11" fill="var(--ink)">${label}</text><text x="${x}" y="122" text-anchor="middle" font-size="9" fill="var(--muted)">${d.date}</text>`;
         }).join("")}
       </svg><p class="hint" style="margin:0">الشرطة تعني إن اليوم بلا تسجيل.</p>`;
+    }
+    function renderReports(){
+      if(!state.user) return;
+      if(!$("#reportPanelHistory").hidden){
+        renderMonthlyTree();
+        if($("#reportYearCalendar").open) renderYearHeatmap();
+        renderMoodReport();
+        return;
+      }
+      if(!$("#reportPanelDetails").hidden){
+        renderPointsReport();
+        renderDhikrStats();
+        renderDetailedWorks();
+        return;
+      }
+      const period = $("#reportPeriod").value || "weekly";
+      const today = todayKey(), model = reportProgressModel(period,today,state.finishedDays || [],progressParts().pct);
+      $("#reportBars").innerHTML = reportProgressHTML(model);
+      if($("#reportLogDetails").open) renderReportDayLog(model.summary.recorded,model.summary.start,today);
+      if($("#reportBreakdownDetails").open) renderTodayBreakdown();
+      if($("#reportTrendDetails").open) renderRecentTrend(model.byDay,today);
+      if($("#reportWeekDetails").open) renderWeeklySummary();
+      if($("#reportPrayerDetails").open) renderPrayerCommitmentReport(model.summary.start,today,dkDaysBetween(model.summary.start,today)+1);
+      if($("#annualReviewCard").open) renderAnnualReview();
     }
     function pointsReportModel(today, period, totals, liveDay = today){
       const first = period === "weekly" ? dkAddDays(today, -((dkParse(today).getDay() + 1) % 7)) : today.slice(0,7) + "-01";
@@ -4111,7 +4136,7 @@ const APP_RELEASE = "2026.12.08.33";
       for(let i = 364; i >= 0; i--){
         const k = dkAddDays(today, -i);
         const pct = byDay[k];
-        const info = dayStatusInfo(k, pct != null ? pct : 0);
+        const info = dayStatusInfo(k, pct != null ? pct : 0,today);
         let lv = 0;
         if(info.status === "complete") lv = 3;
         else if(info.status === "saved") lv = 2;
@@ -4172,6 +4197,11 @@ const APP_RELEASE = "2026.12.08.33";
       }
     });
     $("#reportPeriod").addEventListener("change", renderReports);
+    for(const id of ["reportLogDetails","reportBreakdownDetails","reportTrendDetails","reportWeekDetails","reportPrayerDetails","reportYearCalendar"]){
+      $("#" + id).addEventListener("toggle", event => {
+        if(event.currentTarget.open && $("#page-reports").classList.contains("active")) renderReports();
+      });
+    }
     ["singleWorkSelect","singleReportFrom","singleReportTo","compareWorkSelect","compareFromA","compareToA","compareFromB","compareToB"].forEach(id => $("#"+id).addEventListener("change", renderReports));
     document.addEventListener("click", event => {
       const button=event.target.closest("[data-report-day]");
@@ -4928,7 +4958,6 @@ const APP_RELEASE = "2026.12.08.33";
     $("#wardFocusChoice").addEventListener("change", event => {
       state.wardPrefs.focus = event.target.value;
       renderWardFocus();
-      renderWeeklySummary();
       saveData();
     });
     function renderPersonalFormulaSettings(){
@@ -6096,11 +6125,11 @@ const APP_RELEASE = "2026.12.08.33";
       if(!o || !o.active) return false;
       return !o.startDay || day >= o.startDay;
     }
-    function isOzrDay(key){
+    function isOzrDay(key, today = null){
       const g = state && state.gam;
       if(!g) return false;
       if(g.ozrDays && g.ozrDays[key]) return true;
-      return key === todayKey() && isOzrActive(key);
+      return key === (today ?? todayKey()) && isOzrActive(key);
     }
     function isJabrDay(key){
       return !!(state && state.gam && state.gam.jabrDays && state.gam.jabrDays[key]);
@@ -6115,11 +6144,11 @@ const APP_RELEASE = "2026.12.08.33";
       if(!o || !o.active || !dataDate(o.startDay) || day < o.startDay) return 0;
       return dkDaysBetween(o.startDay, day) + 1;
     }
-    function dayStatusInfo(key, pctValue){
+    function dayStatusInfo(key, pctValue, today = null){
       const g = (state && state.gam) || {};
       let pct = pctValue;
       if(pct == null){
-        if(key === todayKey()){
+        if(key === (today ?? todayKey())){
           try{ pct = progressParts().pct; }catch(e){ pct = 0; }
         } else {
           const found = (state.finishedDays || []).find(d => d && d.key === key);
@@ -6127,7 +6156,7 @@ const APP_RELEASE = "2026.12.08.33";
         }
       }
       pct = Number(pct) || 0;
-      const ozr = isOzrDay(key);
+      const ozr = isOzrDay(key,today);
       const jabr = isJabrDay(key);
       const hideOzr = !!(g.ozr && g.ozr.hideCalendar);
       if(ozr){
@@ -6422,7 +6451,6 @@ const APP_RELEASE = "2026.12.08.33";
         renderMotivationCard();
         renderDailyQuote(pct, $("#gamiQuoteText"), $("#gamiQuoteSrc"), $("#gamiQuoteComment"));
         renderQuests();
-        renderWeeklySummary();
         gamiUpdateBar();
         const lv = $("#gamiLevels");
         if(lv) lv.innerHTML = LEVELS.map((l, i) =>
