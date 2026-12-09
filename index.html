@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="alwird-release" content="2026.12.09.39" />
+    <meta name="alwird-release" content="2026.12.09.40" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0b4f3a" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -231,6 +231,15 @@
 
       section.page{display:none;padding-top:1rem;padding-bottom:.5rem}
       section.page.active{display:block}
+      .tree-heading{display:flex;align-items:center;justify-content:space-between;gap:.4rem;flex-wrap:wrap;margin-bottom:.4rem}
+      #monthlyTreeCard h2{font-size:1.15rem;margin:0}
+      #treeMonth{width:auto;min-width:0;max-width:100%}
+      #monthlyTreeWrap{margin-inline:auto;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+      #saveTreeImage{display:block;margin:.55rem auto}
+      @media(max-width:819px){
+        #app:has(#page-reports.active #reportPanelHistory:not([hidden])) > .brand-profile{display:none}
+        #monthlyTreeWrap{width:min(100%,max(8rem,calc((100dvh - var(--hdr,5rem) - 13rem - env(safe-area-inset-bottom)) * .75)))}
+      }
       #page-reports .card{overflow:visible}
       .section-tabs{position:sticky;top:var(--hdr,0px);z-index:30;display:grid;grid-template-columns:repeat(var(--tab-count,3),minmax(0,1fr));gap:.3rem;margin:0 0 .65rem;padding:.3rem;background:var(--surface);border:1px solid var(--line);border-radius:12px}
       .section-tabs [role="tab"]{min-width:0;min-height:2.55rem;padding:.2rem .15rem;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ink);font-size:.84rem;font-weight:700}
@@ -245,7 +254,7 @@
       .report-tools details > p:last-child{margin-bottom:.45rem}
       #khatamTabs{--tab-count:2;position:static}
       #khatamPanelFormula,#khatamPanelAdhkar{min-height:0}
-      #khatamTextView p{text-align:start;text-align-last:start;text-wrap:wrap}
+      #khatamTextView p{text-align:start;text-align-last:start;line-height:1.85;margin:0}
       #khatamPanelFormula .formula,#khatamPanelAdhkar .formula{overflow:visible;max-height:none}
       .tree-branch{cursor:pointer;outline-offset:2px}
       @media (prefers-reduced-motion:no-preference){
@@ -503,6 +512,20 @@
       #reportFollowUp{border-top:1px solid var(--line);margin-top:.65rem;padding-top:.65rem}
       #reportFollowUp p{margin:0 0 .35rem}
       #reportGoalForm{margin-top:.35rem}
+      #reportTabs{--tab-count:2}
+      .daily-series{display:flex;align-items:flex-end;gap:2px;height:5rem;padding:0;margin:.5rem 0;border-bottom:1px solid var(--line);list-style:none}
+      .daily-series li{flex:1;min-width:0;background:var(--green);border-radius:3px 3px 0 0;min-height:3px}
+      .daily-series li.missing{background:transparent;border-bottom:1px dashed var(--muted)}
+      .month-heat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.2rem;text-align:center}
+      .month-heat button{min-height:2.3rem;border:1px solid var(--line);border-radius:6px;background:var(--surface2);color:var(--ink);font-weight:bold}
+      .month-heat button[data-level="1"]{background:#d3e7d8;color:#153523}
+      .month-heat button[data-level="2"]{background:#387957;color:white}
+      .month-heat button[data-level="3"]{background:#145535;color:white}
+      .month-heat button[data-level="0"]{border:2px dotted var(--muted)}
+      .month-heat button[data-level="protected"]{border:2px solid var(--gold)}
+      .dashboard-counts{margin:0 0 1rem}
+      .dashboard-counts>div{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.2rem .6rem;padding:.4rem 0;border-bottom:1px solid var(--line)}
+      .dashboard-counts dd{margin:0}.dashboard-counts small{color:var(--muted)}
       .monthly-trend-list{list-style:none;padding:0;margin:0}
       .monthly-trend-row{border-top:1px solid var(--line);padding:.5rem 0}
       .monthly-trend-row .rowflex{justify-content:space-between;flex-wrap:wrap;gap:.25rem .5rem}
@@ -975,21 +998,32 @@
       <!-- ===== Reports: personal summary, trends, then work detail and comparison ===== -->
       <section class="page" id="page-reports">
         <div class="section-tabs" id="reportTabs" role="tablist" aria-label="أقسام التقارير">
-          <button type="button" id="reportTabHistory" role="tab" aria-selected="true" aria-controls="reportPanelHistory">الشجرة والسجل</button>
-          <button type="button" id="reportTabSummary" role="tab" aria-selected="false" aria-controls="reportPanelSummary" tabindex="-1">الملخص</button>
-          <button type="button" id="reportTabDetails" role="tab" aria-selected="false" aria-controls="reportPanelDetails" tabindex="-1">تفاصيل الأعمال</button>
+          <button type="button" id="reportTabHistory" role="tab" aria-selected="true" aria-controls="reportPanelHistory">لوحة المتابعة</button>
+          <button type="button" id="reportTabDetails" role="tab" aria-selected="false" aria-controls="reportPanelDetails" tabindex="-1">التقارير التفصيلية</button>
         </div>
-        <div id="reportPanelSummary" role="tabpanel" aria-labelledby="reportTabSummary" tabindex="0" hidden>
-          <div class="card">
-            <h2>📊 تقارير أدائي</h2>
-            <div class="rowflex">
-              <label for="reportPeriod">الفترة</label>
-              <select id="reportPeriod" style="width:auto">
-                <option value="daily">اليوم حتى الآن</option><option value="weekly" selected>الأسبوع حتى الآن</option><option value="monthly">الشهر حتى الآن</option><option value="yearly">السنة حتى الآن</option>
-              </select>
+        <div id="reportPanelHistory" role="tabpanel" aria-labelledby="reportTabHistory" tabindex="0">
+          <div class="card" id="monthlyTreeCard">
+            <div class="tree-heading">
+              <h2>🌳 شجرة الورد</h2>
+              <input type="month" id="treeMonth" aria-label="شهر الشجرة" />
             </div>
-            <div id="reportBars"></div>
-            <div id="reportFollowUp" hidden>
+            <div id="monthlyTreeWrap"></div>
+            <button type="button" class="btn ghost small" id="saveTreeImage">حفظ صورة الشجرة</button>
+            <p class="hint">الأوراق تمتلئ تدريجيًا حسب نسبة إنجاز اليوم، وتظهر الثمرة عند ٥٠٪ والزهرة عند ٨٠٪. السماوي يدل على العذر.</p>
+          </div>
+          <div class="card" id="treeDashboard">
+            <h2>أدائي في <span id="dashboardMonth"></span></h2>
+            <dl class="report-overview-stats" id="dashboardStats"></dl>
+            <h3>متوسط الذكر في اليوم المسجّل</h3>
+            <dl class="dashboard-counts" id="dashboardDhikr"></dl>
+            <h3>تطوّر الإنجاز يوم بيوم</h3>
+            <div id="dashboardTrend"></div>
+            <h3>خريطة المواظبة</h3>
+            <p id="dashboardStreak" class="hint"></p>
+            <div id="dashboardHeat"></div>
+          </div>
+          <div id="dashboardGoal"></div>
+            <div class="card" id="reportFollowUp" hidden>
               <div id="reportFollowUpResult"></div>
               <details id="reportGoalEditor" hidden>
                 <summary id="reportGoalEditorLabel">اختار هدف الأسبوع</summary>
@@ -1008,12 +1042,55 @@
                 </form>
               </details>
             </div>
-          </div>
-          <details class="card" id="reportMonthlyTrend" hidden>
-            <summary>تطوّر الإنجاز خلال الشهر</summary>
-            <div id="monthlyTrendBody"></div>
+        </div>
+        <div id="reportPanelDetails" role="tabpanel" aria-labelledby="reportTabDetails" tabindex="0" hidden>
+          <details class="card report-tools" id="singleWorkDetails" open>
+            <summary>متابعة عمل</summary>
+            <div class="report-controls">
+              <div class="field"><label for="singleWorkSelect">العمل</label><select id="singleWorkSelect"></select></div>
+              <div class="field"><label for="singleReportFrom">من يوم</label><input id="singleReportFrom" type="date"></div>
+              <div class="field"><label for="singleReportTo">لحد يوم</label><input id="singleReportTo" type="date"></div>
+            </div>
+            <div id="singleReportSummary" class="week-grid" style="margin-top:.7rem"></div>
+            <details id="singleWorkDaysDetails">
+              <summary>سجل أيام العمل</summary>
+              <div id="singleReportDays"></div>
+            </details>
+            <details id="compareWorkDetails" open>
+              <summary>قارن نفس العمل بين فترتين</summary>
+              <p class="hint">اختار فترتين متساويتين. نسبة الاكتمال من الأيام اللي فيها بيانات.</p>
+              <div class="report-compare-grid">
+                <div class="report-compare-period"><h4>الفترة الأولى</h4><div class="field"><label for="compareFromA">من</label><input id="compareFromA" type="date"></div><div class="field"><label for="compareToA">إلى</label><input id="compareToA" type="date"></div></div>
+                <div class="report-compare-period"><h4>الفترة الثانية</h4><div class="field"><label for="compareFromB">من</label><input id="compareFromB" type="date"></div><div class="field"><label for="compareToB">إلى</label><input id="compareToB" type="date"></div></div>
+              </div>
+              <div id="compareReportResult" style="margin-top:.7rem"></div>
+            </details>
           </details>
-          <details class="card" id="reportPrayerDetails">
+          <details class="card" id="reportDhikrDetails" open>
+            <summary>إحصائيات الذكر العددي</summary>
+            <div class="rowflex">
+              <label for="dhikrPeriod">المقارنة:</label>
+              <select id="dhikrPeriod" style="width:auto">
+                <option value="daily">اليوم حتى الآن</option><option value="weekly">الأسبوع حتى الآن</option><option value="monthly">الشهر حتى الآن</option><option value="yearly">السنة حتى الآن</option>
+              </select>
+            </div>
+            <div class="field" id="dhikrMonthField" hidden><label for="dhikrMonth">شهر التقرير</label><input type="month" id="dhikrMonth" /></div>
+            <div style="height:.6rem"></div>
+            <div id="dhikrStats"></div>
+          </details>
+          <div class="card">
+            <h2>مقارنة الفترات</h2>
+            <div class="rowflex">
+              <label for="reportPeriod">الفترة</label>
+              <select id="reportPeriod" style="width:auto">
+                <option value="daily">اليوم حتى الآن</option><option value="weekly" selected>الأسبوع حتى الآن</option><option value="monthly">الشهر حتى الآن</option><option value="yearly">السنة حتى الآن</option>
+              </select>
+            </div>
+            <div id="reportBars"></div>
+            <div id="detailFollowUp"></div>
+            <details id="reportWeekAverages" open hidden><summary>متوسط كل أسبوع في الشهر</summary><div id="monthlyTrendBody"></div></details>
+          </div>
+          <details class="card" id="reportPrayerDetails" open>
             <summary>الالتزام بالصلاة والسنن</summary>
             <div id="prayerCommitmentReport"></div>
           </details>
@@ -1027,19 +1104,7 @@
               <button class="btn small" type="submit">حفظ تصحيح امبارح</button>
             </form>
           </details>
-        </div>
-        <div id="reportPanelHistory" role="tabpanel" aria-labelledby="reportTabHistory" tabindex="0">
-          <div class="card" id="monthlyTreeCard">
-            <h2 style="margin:0 0 .3rem">🌳 شجرة الورد الشهرية</h2>
-            <div class="rowflex">
-              <div class="field"><label for="treeMonth">شهر الشجرة</label><input type="month" id="treeMonth" /></div>
-              <button type="button" class="btn ghost small" id="saveTreeImage">حفظ صورة الشجرة</button>
-            </div>
-            <p class="hint" style="margin:0 0 .6rem">الأوراق تمتلئ تدريجيًا حسب نسبة إنجاز اليوم، وتظهر الثمرة عند ٥٠٪ والزهرة عند ٨٠٪. السماوي يدل على العذر.</p>
-            <div id="monthlyTreeWrap" style="border:1px solid var(--line);border-radius:16px;overflow:hidden"></div>
-            <p class="hint" id="monthlyTreeNote" style="margin:.5rem 0 0;text-align:center"></p>
-          </div>
-          <details class="card" id="reportYearCalendar">
+          <details class="card" id="reportYearCalendar" open>
             <summary>تقويم آخر ٣٦٥ يومًا</summary>
             <div id="yearHeatmap"></div>
           </details>
@@ -1047,11 +1112,11 @@
             <h2>🌿 سجل حال القلب</h2>
             <div id="moodReportBody"></div>
           </div>
-          <details class="card" id="annualReviewCard">
+          <details class="card" id="annualReviewCard" open>
             <summary>حصاد العام</summary>
             <div id="annualReview"></div>
           </details>
-          <details class="card" id="pointsReportCard">
+          <details class="card" id="pointsReportCard" open>
             <summary>تقرير النقاط</summary>
             <div class="rowflex points-report-head">
               <button type="button" class="btn ghost small" id="reportTodayPoints" aria-haspopup="dialog" aria-controls="pointsReview">تفاصيل نقاط اليوم</button>
@@ -1075,42 +1140,6 @@
             <details><summary>جدول النقاط حسب اليوم</summary>
               <table class="points-report-table" aria-label="صافي النقاط لكل يوم"><thead><tr><th scope="col">اليوم</th><th scope="col">النقاط</th></tr></thead><tbody id="pointsReportRows"></tbody></table>
             </details>
-          </details>
-        </div>
-        <div id="reportPanelDetails" role="tabpanel" aria-labelledby="reportTabDetails" tabindex="0" hidden>
-          <details class="card report-tools" id="singleWorkDetails" open>
-            <summary>متابعة عمل</summary>
-            <div class="report-controls">
-              <div class="field"><label for="singleWorkSelect">العمل</label><select id="singleWorkSelect"></select></div>
-              <div class="field"><label for="singleReportFrom">من يوم</label><input id="singleReportFrom" type="date"></div>
-              <div class="field"><label for="singleReportTo">لحد يوم</label><input id="singleReportTo" type="date"></div>
-            </div>
-            <div id="singleReportSummary" class="week-grid" style="margin-top:.7rem"></div>
-            <details id="singleWorkDaysDetails">
-              <summary>سجل أيام العمل</summary>
-              <div id="singleReportDays"></div>
-            </details>
-            <details id="compareWorkDetails">
-              <summary>قارن نفس العمل بين فترتين</summary>
-              <p class="hint">اختار فترتين متساويتين. نسبة الاكتمال من الأيام اللي فيها بيانات.</p>
-              <div class="report-compare-grid">
-                <div class="report-compare-period"><h4>الفترة الأولى</h4><div class="field"><label for="compareFromA">من</label><input id="compareFromA" type="date"></div><div class="field"><label for="compareToA">إلى</label><input id="compareToA" type="date"></div></div>
-                <div class="report-compare-period"><h4>الفترة الثانية</h4><div class="field"><label for="compareFromB">من</label><input id="compareFromB" type="date"></div><div class="field"><label for="compareToB">إلى</label><input id="compareToB" type="date"></div></div>
-              </div>
-              <div id="compareReportResult" style="margin-top:.7rem"></div>
-            </details>
-          </details>
-          <details class="card" id="reportDhikrDetails">
-            <summary>إحصائيات الذكر العددي</summary>
-            <div class="rowflex">
-              <label for="dhikrPeriod">المقارنة:</label>
-              <select id="dhikrPeriod" style="width:auto">
-                <option value="daily">اليوم حتى الآن</option><option value="weekly">الأسبوع حتى الآن</option><option value="monthly">الشهر حتى الآن</option><option value="yearly">السنة حتى الآن</option>
-              </select>
-            </div>
-            <div class="field" id="dhikrMonthField" hidden><label for="dhikrMonth">شهر التقرير</label><input type="month" id="dhikrMonth" /></div>
-            <div style="height:.6rem"></div>
-            <div id="dhikrStats"></div>
           </details>
         </div>
       </section>
@@ -1209,37 +1238,13 @@
       <!-- ===== Settings (notifications + images + formulas) ===== -->
       <section class="page" id="page-settings">
         <div class="section-tabs" id="settingsTabs" role="tablist" aria-label="أقسام الإعدادات">
-          <button type="button" id="settingsTabDaily" role="tab" aria-selected="true" aria-controls="settingsPanelDaily">يومي</button>
-          <button type="button" id="settingsTabTracking" role="tab" aria-selected="false" aria-controls="settingsPanelTracking" tabindex="-1">المتابعة</button>
+          <button type="button" id="settingsTabDaily" role="tab" aria-selected="true" aria-controls="settingsPanelDaily">يومي ووردي</button>
+          <button type="button" id="settingsTabTracking" role="tab" aria-selected="false" aria-controls="settingsPanelTracking" tabindex="-1">الأعمال</button>
           <button type="button" id="settingsTabAlerts" role="tab" aria-selected="false" aria-controls="settingsPanelAlerts" tabindex="-1">التنبيهات</button>
           <button type="button" id="settingsTabAppearance" role="tab" aria-selected="false" aria-controls="settingsPanelAppearance" tabindex="-1">المظهر</button>
           <button type="button" id="settingsTabData" role="tab" aria-selected="false" aria-controls="settingsPanelData" tabindex="-1">بياناتي</button>
         </div>
         <div id="settingsPanelDaily" role="tabpanel" aria-labelledby="settingsTabDaily" tabindex="0">
-          <div class="card">
-            <h2>🌅 بداية يومي</h2>
-            <p class="hint">يوم الورد بيبدأ من أذان الفجر لحد فجر اليوم اللي بعده حسب مدينتك. أي تسجيل بعد نص الليل وقبل الفجر بيتحسب على اليوم اللي فات. لو حساب الفجر مش متاح أو مدينتك في خطوط عرض عالية، يومك بيبدأ الساعة ٤ الفجر. وتقدر تختار ساعة ثابتة من هنا.</p>
-            <div class="field">
-              <label for="dayStartMode">نظام حدّ اليوم</label>
-              <select id="dayStartMode">
-                <option value="fajr">من أذان الفجر إلى الفجر (الافتراضي)</option>
-                <option value="fixed">ساعة ثابتة أختارها بنفسي</option>
-              </select>
-            </div>
-            <div class="field" id="dayStartFixedWrap">
-              <label for="dayStartHour">اليوم الجديد يبدأ الساعة</label>
-              <select id="dayStartHour">
-                <option value="0">١٢ بالليل (منتصف الليل)</option>
-                <option value="1">١ الفجر</option>
-                <option value="2">٢ الفجر</option>
-                <option value="3">٣ الفجر</option>
-                <option value="4" selected>٤ الفجر (الافتراضي)</option>
-                <option value="5">٥ الفجر</option>
-                <option value="6">٦ الصبح</option>
-              </select>
-            </div>
-            <p class="hint" id="dayStartNow" style="margin:.5rem 0 0"></p>
-          </div>
           <div class="card">
             <h2>🕌 مواقيت الصلاة والتاريخ الهجري (محليًا)</h2>
             <p class="hint">المواقيت والتاريخ الهجري تُحسب فلكيًا على جهازك بدون إنترنت وبدون إرسال موقعك لأي خادم.</p>
@@ -1280,6 +1285,36 @@
               <button type="button" class="btn ghost small" id="ptLocateBtn">📍 تحديد موقعي الحالي (محليًا)</button>
             </div>
             <p class="hint" id="ptStatusLine" style="margin:.45rem 0 0"></p>
+          </div>
+          <div class="card">
+            <h2>🌅 بداية يومي</h2>
+            <p class="hint">يوم الورد بيبدأ من أذان الفجر لحد فجر اليوم اللي بعده حسب مدينتك. أي تسجيل بعد نص الليل وقبل الفجر بيتحسب على اليوم اللي فات. لو حساب الفجر مش متاح أو مدينتك في خطوط عرض عالية، يومك بيبدأ الساعة ٤ الفجر. وتقدر تختار ساعة ثابتة من هنا.</p>
+            <div class="field">
+              <label for="dayStartMode">نظام حدّ اليوم</label>
+              <select id="dayStartMode">
+                <option value="fajr">من أذان الفجر إلى الفجر (الافتراضي)</option>
+                <option value="fixed">ساعة ثابتة أختارها بنفسي</option>
+              </select>
+            </div>
+            <div class="field" id="dayStartFixedWrap">
+              <label for="dayStartHour">اليوم الجديد يبدأ الساعة</label>
+              <select id="dayStartHour">
+                <option value="0">١٢ بالليل (منتصف الليل)</option>
+                <option value="1">١ الفجر</option>
+                <option value="2">٢ الفجر</option>
+                <option value="3">٣ الفجر</option>
+                <option value="4" selected>٤ الفجر (الافتراضي)</option>
+                <option value="5">٥ الفجر</option>
+                <option value="6">٦ الصبح</option>
+              </select>
+            </div>
+            <p class="hint" id="dayStartNow" style="margin:.5rem 0 0"></p>
+          </div>
+          <div class="card">
+            <h2>الورد اللي بركّز عليه</h2>
+            <div class="field"><label for="wardFocusChoice">ورد أركّز عليه</label>
+              <select id="wardFocusChoice"><option value="none">من غير تركيز</option><option value="morning">الصباحي</option><option value="evening">المسائي</option></select>
+            </div>
           </div>
           <div class="card quran-ward-settings" id="quranWardSettings">
             <h2>ورد القرآن اليومي</h2>
@@ -1375,9 +1410,6 @@
             <h2>إعدادات التنبيهات</h2>
             <div class="switch-row"><label><input type="checkbox" id="notifReminders" /> تذكيرات الأعمال في مواعيدها (اختياري)</label></div>
             <p class="hint" style="margin:.2rem 0 .7rem">اختيارية ومقفولة افتراضيًا. بتذكّرك بالأذكار والأعمال المضافة اللي لها وقت، ومواعيد الأجندة اللي لها تاريخ ووقت. لازم التطبيق يفضل مفتوح، والمتصفح ممكن يأخّر التذكير في الخلفية. مواقيت الصلاة مش محسوبة هنا.</p>
-            <div class="field"><label for="wardFocusChoice">ورد أركّز عليه</label>
-              <select id="wardFocusChoice"><option value="none">من غير تركيز</option><option value="morning">الصباحي</option><option value="evening">المسائي</option></select>
-            </div>
             <form id="wardReminderForm">
               <p class="hint">تذكير الورد بيظهر جوّه التطبيق عند فتحه أو الرجوع إليه.</p>
               <h3>تذكير الورد</h3>
@@ -1403,6 +1435,14 @@
         </div>
         <div id="settingsPanelAppearance" role="tabpanel" aria-labelledby="settingsTabAppearance" tabindex="0" hidden>
           <div class="card">
+            <h2>مظهر التطبيق</h2>
+            <div class="field" style="margin-top:.55rem">
+              <label for="themeSelect">مظهر التطبيق (يُفتح تلقائيًا مع التقدم)</label>
+              <select id="themeSelect"></select>
+            </div>
+            <div class="switch-row"><label><input type="checkbox" id="ramadanPreview" /> معاينة وضع رمضان والثيم الرمضاني</label></div>
+          </div>
+          <div class="card">
             <h2>إعدادات الصور</h2>
             <div id="imageSettings">
               <div class="field">
@@ -1413,31 +1453,10 @@
             </div>
             <p class="hint">لو اختيار الملفات ما فتحش داخل واتساب، افتح التطبيق في المتصفح.</p>
           </div>
-          <div class="card">
-            <h2>مظهر التطبيق</h2>
-            <div class="field" style="margin-top:.55rem">
-              <label for="themeSelect">مظهر التطبيق (يُفتح تلقائيًا مع التقدم)</label>
-              <select id="themeSelect"></select>
-            </div>
-            <div class="switch-row"><label><input type="checkbox" id="ramadanPreview" /> معاينة وضع رمضان والثيم الرمضاني</label></div>
-          </div>
         </div>
         <div id="settingsPanelData" role="tabpanel" aria-labelledby="settingsTabData" tabindex="0" hidden>
           <div class="card">
-            <h2>📲 التطبيق وبياناتي على موبايلي</h2>
-            <p class="hint rowflex">
-              <span>إصدار التطبيق <bdi dir="ltr">2026.12.09.39</bdi></span>
-              <span>تنزيل الواجهة حوالي <bdi dir="ltr" id="appInterfaceDownloadKb">285</bdi> كيلوبايت</span>
-            </p>
-            <p class="hint">تقدير لأول فتح للصفحة والكود والخط والصورة الافتراضية، قبل الملفات الإضافية للأوفلاين.</p>
-            <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>الموبايل ده</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
-            <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
-            <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
-            <div style="height:.7rem"></div>
-            <button class="btn gold block" type="button" data-install-btn>تثبيت التطبيق على الشاشة الرئيسية</button>
-            <p class="hint hidden" data-installed-msg style="margin:.5rem 0 0">✓ التطبيق مثبّت على موبايلك بالفعل — افتحه من الأيقونة على الشاشة الرئيسية.</p>
-            <div class="install-steps hidden" data-install-steps></div>
-            <h3 style="margin-top:1.1rem">💾 نسخة احتياطية من بياناتي</h3>
+            <h2>💾 نسخة احتياطية من بياناتي</h2>
             <p class="hint">لو غيّرت موبايلك أو مسحت بيانات المتصفح، بيانات التطبيق بتتمسح معاها. شارك نسخة احتياطية مع نفسك على واتساب أو Drive أو نزّلها على جهازك، وتقدر ترجعها في أي وقت.</p>
             <div class="rowflex">
               <button class="btn gold" type="button" id="shareBackupBtn">📤 مشاركة النسخة (واتساب / Drive)</button>
@@ -1456,12 +1475,6 @@
               </select>
             </div>
             <p class="hint" id="storagePersistStatus" style="margin:.4rem 0 0"></p>
-            <h3 style="margin-top:1.1rem">مسح البيانات</h3>
-            <p class="hint">مسح كل بيانات حسابك الحالي من الموبايل ده نهائيا والبدء من جديد — باقي الحسابات على الموبايل مش هتتأثر.</p>
-            <div class="rowflex">
-              <button class="btn ghost" type="button" id="clearMoodLogBtn">مسح سجل حال القلب فقط</button>
-              <button class="btn ghost" type="button" id="wipeBtn" style="color:var(--danger);border-color:var(--danger)">مسح كل بيانات حسابي الحالي</button>
-            </div>
           </div>
           <div class="card">
             <h2>👥 الحسابات على الموبايل ده</h2>
@@ -1487,7 +1500,30 @@
             </form>
           </div>
           <div class="card">
+            <h2>📲 التطبيق وبياناتي على موبايلي</h2>
+            <p class="hint rowflex">
+              <span>إصدار التطبيق <bdi dir="ltr">2026.12.09.40</bdi></span>
+              <span>تنزيل الواجهة حوالي <bdi dir="ltr" id="appInterfaceDownloadKb">285</bdi> كيلوبايت</span>
+            </p>
+            <p class="hint">تقدير لأول فتح للصفحة والكود والخط والصورة الافتراضية، قبل الملفات الإضافية للأوفلاين.</p>
+            <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>الموبايل ده</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
+            <p class="hint">قفل الحساب بيحمي الدخول من واجهة التطبيق. البيانات محفوظة على الجهاز من غير تشفير.</p>
+            <div class="savestat" id="saveStatus2" style="font-size:.95rem">💾 الحفظ على الموبايل: جارٍ التجهيز…</div>
+            <div style="height:.7rem"></div>
+            <button class="btn gold block" type="button" data-install-btn>تثبيت التطبيق على الشاشة الرئيسية</button>
+            <p class="hint hidden" data-installed-msg style="margin:.5rem 0 0">✓ التطبيق مثبّت على موبايلك بالفعل — افتحه من الأيقونة على الشاشة الرئيسية.</p>
+            <div class="install-steps hidden" data-install-steps></div>
+          </div>
+          <div class="card">
             <button class="btn ghost block" id="openAboutPage" type="button">📖 تعريف بالورد والطريقة الخليلية وفضيلة العارف بالله الشيخ صالح أبو خليل</button>
+          </div>
+          <div class="card">
+            <h2>مسح بيانات الحساب</h2>
+            <p class="hint">مسح كل بيانات حسابك الحالي من الموبايل ده نهائيا والبدء من جديد — باقي الحسابات على الموبايل مش هتتأثر.</p>
+            <div class="rowflex">
+              <button class="btn ghost" type="button" id="clearMoodLogBtn">مسح سجل حال القلب فقط</button>
+              <button class="btn ghost" type="button" id="wipeBtn" style="color:var(--danger);border-color:var(--danger)">مسح كل بيانات حسابي الحالي</button>
+            </div>
           </div>
         </div>
       </section>
@@ -1690,7 +1726,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=2026.12.09.39" defer></script>
+    <script src="app.js?v=2026.12.09.40" defer></script>
   </body>
 </html>
 
