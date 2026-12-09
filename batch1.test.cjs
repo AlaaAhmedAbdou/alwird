@@ -17,7 +17,7 @@ function section(start, end) {
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log("PASS " + name); }
 
-function buildTimeEnv() {
+function buildTimeEnv(intl = Intl) {
   const daySrc = section("    function dayKey(d){", "    function migrateActiveDayKey(");
   const ptSrc = section("    const PRAYER_CITIES =", "    function formatMinutes12(");
   const dkSrc = section("    function dkParse(k){", "    function reportDateRange(");
@@ -27,9 +27,9 @@ function buildTimeEnv() {
     prayerPrefs: { city: "cairo", lat: 30.0444, lng: 31.2357, method: "egypt", madhab: "shafii", offsets: {} }
   };
   const api = new Function(
-    "state", "document", "$",
+    "state", "document", "$", "Intl",
     `${dkSrc}\n${ptSrc}\n${daySrc}\nreturn {PRAYER_CITIES,calcPrayerTimes,cityWallParts,cityTimezoneOffsetHours,dayStartInfo,dayStartMinutes,todayKey,dayKey,dkAddDays,dkParse,dkDaysBetween};`
-  )(state, { getElementById: () => null }, () => null);
+  )(state, { getElementById: () => null }, () => null, intl);
   return { state, ...api };
 }
 
@@ -77,6 +77,27 @@ test("every city in PRAYER_CITIES has a timezone except custom and computes city
   const nyTz = env.cityTimezoneOffsetHours(new Date(Date.UTC(2026, 11, 1, 12, 0)), { city: "newyork" });
   assert.equal(makkahTz, 3);
   assert.equal(nyTz, -5);
+});
+
+test("city clock reuses its formatter while recalculating daylight saving and crossing midnight", () => {
+  const created = [];
+  class CountingFormatter extends Intl.DateTimeFormat {
+    constructor(locale, options) {
+      super(locale, options);
+      created.push(options.timeZone);
+    }
+  }
+  const env = buildTimeEnv({DateTimeFormat:CountingFormatter});
+  const ny = {city:"newyork"}, cairo = {city:"cairo"};
+  const winter = new Date("2026-12-01T03:30:00Z");
+  const summer = new Date("2026-07-01T03:30:00Z");
+  assert.deepEqual(env.cityWallParts(winter, ny), {year:2026,month:11,day:30,hour:22,minute:30,second:0});
+  assert.equal(env.cityTimezoneOffsetHours(winter, ny), -5);
+  assert.deepEqual(env.cityWallParts(summer, ny), {year:2026,month:6,day:30,hour:23,minute:30,second:0});
+  assert.equal(env.cityTimezoneOffsetHours(summer, ny), -4);
+  assert.equal(env.cityWallParts(winter, cairo).hour, 5);
+  assert.equal(env.cityWallParts(summer, cairo).hour, 6);
+  assert.deepEqual(created, ["America/New_York", "Africa/Cairo"]);
 });
 
 function buildStreakOzrEnv(today = "2026-12-15") {

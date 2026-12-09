@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.08.32";
+const APP_RELEASE = "2026.12.08.33";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -1450,13 +1450,13 @@ const APP_RELEASE = "2026.12.08.32";
       if(Number(n.today) < Number(n.target)) return;
       awardOnce("night", "day", 5, "هدف الذكر الليلي");
     }
-    function renderPrayers(){
+    function renderPrayers({deferProgress = false} = {}){
       const ozr = typeof isOzrActive === "function" && isOzrActive();
       const ozrNote = $("#prayerOzrNote"), wrap = $("#prayerMatrixWrap"), npb = $("#nextPrayerBanner");
       if(ozrNote) ozrNote.classList.toggle("hidden", !ozr);
       if(wrap) wrap.classList.toggle("hidden", ozr);
       if(npb) npb.classList.toggle("hidden", ozr);
-      if(ozr){ updateProgress(); return; }
+      if(ozr){ if(!deferProgress) updateProgress(); return; }
       const list = $("#prayerBody");
       const focusKey = document.activeElement?.dataset.prayerControl;
       list.innerHTML = "";
@@ -1495,7 +1495,7 @@ const APP_RELEASE = "2026.12.08.32";
       if(focusKey) [...list.querySelectorAll("[data-prayer-control]"), ...nawafil.children]
         .find(button => button.dataset.prayerControl === focusKey)?.focus({preventScroll:true});
       renderNextPrayerBanner();
-      updateProgress();
+      if(!deferProgress) updateProgress();
     }
     document.addEventListener("click", e => {
       const t = e.target.closest("[data-pdone],[data-pmode],[data-ptime],[data-sunnah],[data-khatam],[data-nawafil]");
@@ -1608,27 +1608,33 @@ const APP_RELEASE = "2026.12.08.32";
       {id:"custom", name:"موقع مخصص (إحداثيات محلية)", lat:30.5877, lng:31.5020, tz:null, stdTz:null}
     ];
     function cityById(id){ return PRAYER_CITIES.find(c => c.id === id) || null; }
+    const cityClockFormatters = new Map();
     function cityWallParts(date, pp = state && state.prayerPrefs){
       const d = date instanceof Date ? date : new Date();
       const city = pp && pp.city !== "custom" ? cityById(pp.city) : null;
       if(city && city.tz){
         try{
-          const parts = new Intl.DateTimeFormat("en-US", {
-            timeZone: city.tz, year:"numeric", month:"2-digit", day:"2-digit",
-            hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23"
-          }).formatToParts(d);
+          let formatter = cityClockFormatters.get(city.tz);
+          if(!formatter){
+            formatter = new Intl.DateTimeFormat("en-US", {
+              timeZone:city.tz, year:"numeric", month:"2-digit", day:"2-digit",
+              hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23"
+            });
+            cityClockFormatters.set(city.tz, formatter);
+          }
+          const parts = formatter.formatToParts(d);
           const get = t => Number(parts.find(p => p.type === t)?.value);
           return {year:get("year"), month:get("month"), day:get("day"), hour:get("hour") % 24, minute:get("minute"), second:get("second")};
         }catch(e){}
       }
       return {year:d.getFullYear(), month:d.getMonth() + 1, day:d.getDate(), hour:d.getHours(), minute:d.getMinutes(), second:d.getSeconds()};
     }
-    function cityTimezoneOffsetHours(date, pp = state && state.prayerPrefs){
+    function cityTimezoneOffsetHours(date, pp = state && state.prayerPrefs, wall = null){
       const d = date instanceof Date ? date : new Date();
       const city = pp && pp.city !== "custom" ? cityById(pp.city) : null;
       if(city && city.tz){
         try{
-          const p = cityWallParts(d, pp);
+          const p = wall || cityWallParts(d, pp);
           const asUTC = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
           const base = Math.floor(d.getTime() / 1000) * 1000;
           return Math.round((asUTC - base) / 60000) / 60;
@@ -1698,7 +1704,7 @@ const APP_RELEASE = "2026.12.08.32";
       const pp = state.prayerPrefs || {lat:30.5877, lng:31.5020, method:"egypt", madhab:"shafii", offsets:{}};
       const wall = cityWallParts(now, pp);
       const cityDate = new Date(wall.year, wall.month - 1, wall.day);
-      const tz = cityTimezoneOffsetHours(now, pp);
+      const tz = cityTimezoneOffsetHours(now, pp, wall);
       return calcPrayerTimes(cityDate, Number(pp.lat) || 30.5877, Number(pp.lng) || 31.5020, tz, pp.method, pp.madhab, pp.offsets);
     }
     function getHijriInfo(date = new Date()){
@@ -4383,9 +4389,8 @@ const APP_RELEASE = "2026.12.08.32";
       return selected.concat(settings.mawlids.filter(item => item.show &&
         (item.calendar === "hijri" ? matches(item, hijri) : item.date === today)));
     }
-    function renderOccasionBanner(now = new Date()){
+    function renderOccasionBanner(now = new Date(), info = getRamadanInfo(now)){
       const banner = $("#ramadanBanner"), list = $("#occasionBannerNotices");
-      const info = getRamadanInfo(now);
       const times = getTodayPrayerTimes(now);
       const season = info.isRamadan ?
         {t:"🌙 رمضان مبارك · اليوم " + fmt(info.day) + " من ٣٠", s:info.isLastTen ? "العشر الأواخر" : (info.preview ? "معاينة" : "")} :
@@ -6616,7 +6621,7 @@ const APP_RELEASE = "2026.12.08.32";
       const now = new Date();
       const info = getRamadanInfo(now);
       $("#ramadanCard").classList.toggle("hidden", !info.isRamadan);
-      renderOccasionBanner(now);
+      renderOccasionBanner(now, info);
       if(!info.isRamadan) return;
       const r = state.ramadan || (state.ramadan = {tarawih:false, tahajjud:false});
       const items = [["tarawih", "صلاة التراويح", "بعد صلاة العشاء"]];
@@ -6641,7 +6646,7 @@ const APP_RELEASE = "2026.12.08.32";
     function renderAll(){
       lazyTabs = {};
       $("#uiPoints").textContent = fmt(state.points);
-      renderPrayers(); renderWird(); try{ renderAdhkar(); }catch(e){} renderCounters(); renderQuran(); renderCustom();
+      renderPrayers({deferProgress:true}); renderWird(); try{ renderAdhkar(); }catch(e){} renderCounters(); renderQuran(); renderCustom();
       if($("#page-agenda").classList.contains("active")) renderAgenda();
       try{ renderMoodDaily(); }catch(e){}
       if(state.user) renderWardYesterday();
