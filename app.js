@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.08.34";
+const APP_RELEASE = "2026.12.08.35";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -1182,7 +1182,6 @@ const APP_RELEASE = "2026.12.08.34";
       });
       return activate;
     }
-    const selectPeriodTab = bindSectionTabs("#periodTabs");
     bindSectionTabs("#agendaTabs");
     const selectReportTab = bindSectionTabs("#reportTabs", () => {
       if($("#page-reports").classList.contains("active")) renderReports();
@@ -3115,10 +3114,7 @@ const APP_RELEASE = "2026.12.08.34";
       if(!d.name) return;
       state.custom.push(d); e.target.reset(); $("#ndTarget").value = 100;
       renderCustom(); updateProgress(); toast("تمت إضافة العمل «" + d.name + "»");
-      if(d.period !== "daily"){
-        selectPeriodTab($(d.period === "weekly" ? "#periodTabWeekly" : "#periodTabMonthly"));
-        gotoTab("periods");
-      }
+      if(d.period !== "daily") gotoTab(d.period);
     });
 
     /* ---------- weekly / monthly ---------- */
