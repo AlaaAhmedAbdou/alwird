@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.08.38";
+const APP_RELEASE = "2026.12.09.39";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -1043,6 +1043,7 @@ const APP_RELEASE = "2026.12.08.38";
       saveUsersIndex();
       $("#loginScreen").classList.add("hidden");
       $("#app").classList.remove("hidden");
+      startNavigation();
       $("#uiName").textContent = rec.name;
       $("#avatarInit").textContent = rec.name.charAt(0);
       resetPersonalFormulaForm();
@@ -1131,6 +1132,7 @@ const APP_RELEASE = "2026.12.08.38";
       }
     });
     function logoutToLogin(prefillName){
+      navSession = null;
       setNotifPopupOpen(false);
       saveData();
       cancelPendingSave();
@@ -1150,17 +1152,86 @@ const APP_RELEASE = "2026.12.08.38";
     $("#logoutBtn").addEventListener("click", () => logoutToLogin(state.user ? state.user.name : ""));
 
     /* ---------- tabs ---------- */
-    $$("#tabsBar button").forEach(b => b.addEventListener("click", () => {
+    let navSession = null, navIndex = 0, navTrail = [], returningTo = null;
+    function navigationView(){
+      const page = $("section.page.active");
+      const overlay = $("dialog[open]") || $("#tasbihOverlay.open");
+      return {page:page.id, section:page.querySelector('.section-tabs [aria-selected="true"]')?.id,
+        overlay:overlay?.id, inner:overlay?.querySelector('[role=tab][aria-selected="true"]')?.id};
+    }
+    function startNavigation(){
+      navSession = String(Date.now()) + Math.random();
+      if(!$("#page-daily.active")) gotoTab("daily");
+      navIndex = 0;
+      returningTo = null;
+      navTrail = [navigationView()];
+      history.replaceState({navSession, navIndex}, "");
+    }
+    function recordNavigation(){
+      if(!navSession) return;
+      const view = navigationView(), old = navTrail[navIndex];
+      const same = other => other && Object.keys(view).every(key => view[key] === other[key]);
+      if(same(old)) return;
+      if(returningTo !== null) return;
+      if((old.overlay && old.overlay !== view.overlay) || old.page === "page-about"){
+        let index = navIndex - 1;
+        while(index >= 0 && navTrail[index].overlay === old.overlay && old.overlay) index--;
+        if(same(navTrail[index])){
+          returningTo = index;
+          history.go(index - navIndex);
+          return;
+        }
+        if(old.overlay && !view.overlay){
+          navTrail[navIndex] = view;
+          return;
+        }
+      }
+      navTrail.splice(++navIndex, Infinity, view);
+      history.pushState({navSession, navIndex}, "");
+    }
+    const navigationObserver = new MutationObserver(recordNavigation);
+    for(const node of $$("section.page, .section-tabs [role=tab], dialog, #tasbihOverlay")){
+      navigationObserver.observe(node,{attributes:true,attributeFilter:["class","aria-selected","open"]});
+    }
+    window.addEventListener("popstate", event => {
+      if(!navSession || event.state?.navSession !== navSession) return;
+      navIndex = event.state.navIndex;
+      const view = navTrail[navIndex];
+      if(!view) return;
+      if(returningTo === navIndex){
+        returningTo = null;
+        recordNavigation();
+        return;
+      }
+      returningTo = null;
+      for(const dialog of $$("dialog[open]")){
+        if(dialog.id === view.overlay) continue;
+        if(dialog === wardDialog) rememberWardPosition(true);
+        if(dialog === quranDialog) rememberQuranPosition();
+        dialog.close();
+      }
+      if($("#tasbihOverlay.open") && view.overlay !== "tasbihOverlay") closeTasbih();
+      if(navigationView().page !== view.page){
+        if(view.page === "page-about") $("#openAboutPage").click();
+        else gotoTab(view.page.slice(5), view.section);
+      }
+      if(view.section && navigationView().section !== view.section) document.getElementById(view.section)?.click();
+      if(view.inner && navigationView().overlay === view.overlay) document.getElementById(view.inner)?.click();
+      navTrail[navIndex] = navigationView();
+    });
+    $$("#tabsBar button").forEach(b => b.addEventListener("click", () => gotoTab(b.dataset.tab)));
+    function gotoTab(tab, reportTabId = "reportTabHistory"){
+      const b = $(`#tabsBar button[data-tab="${tab}"]`);
+      if(!b) return;
       $$("#tabsBar button").forEach(x => x.classList.toggle("active", x === b));
       $$("section.page").forEach(p => p.classList.toggle("active", p.id === "page-" + b.dataset.tab));
-      ensureTab(b.dataset.tab);
+      ensureTab(tab, reportTabId);
       document.documentElement.scrollTop = 0;
       document.body.scrollTop = 0;
       window.scrollTo(0, 0);
       const appEl = $("#app");
       if(appEl && appEl.scrollIntoView) appEl.scrollIntoView({block:"start"});
-    }));
-    function gotoTab(tab){ const b = $(`#tabsBar button[data-tab="${tab}"]`); if(b) b.click(); }
+    }
     function bindSectionTabs(selector, onActivate){
       const tabs = $$(selector + " [role=tab]");
       function activate(current){
@@ -2009,8 +2080,7 @@ const APP_RELEASE = "2026.12.08.38";
     $("#backToday").onclick = () => $("#dayReview").close();
     $("#editYesterday").onclick = () => {
       $("#dayReview").close();
-      selectReportTab($("#reportTabSummary"));
-      gotoTab("reports");
+      gotoTab("reports", "reportTabSummary");
       $("#reportWeekDetails").open = true;
       renderWardYesterday();
       $("#yesterday-morning").focus();
@@ -6665,10 +6735,10 @@ const APP_RELEASE = "2026.12.08.38";
     let lazyTabs = {};
     /* الصفحات اللي مش ظاهرة (الإعدادات، الأجندة) بتترسم أول مرة تتفتح بس —
        ده بيقصّر وقت الفتح الأول على الموبايل */
-    function ensureTab(tab){
+    function ensureTab(tab, reportTabId){
       if(tab === "settings" && !lazyTabs.settings){ lazyTabs.settings = true; try{ renderSettings(); renderAccounts(); renderNotifSettings(); }catch(e){} }
       if(tab === "agenda" && !lazyTabs.agenda){ lazyTabs.agenda = true; try{ renderAgenda(); }catch(e){} }
-      if(tab === "reports"){ try{ renderReports(); renderWardYesterday(); }catch(e){} }
+      if(tab === "reports"){ try{ selectReportTab(document.getElementById(reportTabId)); renderWardYesterday(); }catch(e){} }
     }
     function getRamadanInfo(date = new Date()){
       if(state.gam?.ramadanPreview) return {isRamadan:true, day:12, isLastTen:false, preview:true};

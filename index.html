@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="alwird-release" content="2026.12.08.38" />
+    <meta name="alwird-release" content="2026.12.09.39" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0b4f3a" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -243,8 +243,9 @@
       .report-tools summary{cursor:pointer;font-weight:800;padding:.55rem 0}
       .report-tools details[open] > summary{margin-bottom:.3rem}
       .report-tools details > p:last-child{margin-bottom:.45rem}
-      #khatamTabs{--tab-count:2}
-      #khatamPanelFormula,#khatamPanelAdhkar{min-height:0;overflow:auto}
+      #khatamTabs{--tab-count:2;position:static}
+      #khatamPanelFormula,#khatamPanelAdhkar{min-height:0}
+      #khatamTextView p{text-align:start;text-align-last:start;text-wrap:wrap}
       #khatamPanelFormula .formula,#khatamPanelAdhkar .formula{overflow:visible;max-height:none}
       .tree-branch{cursor:pointer;outline-offset:2px}
       @media (prefers-reduced-motion:no-preference){
@@ -459,6 +460,7 @@
       :is(#fawatihModal,#khatamModal){max-height:calc(100dvh - 1rem)}
       :is(#fawatihModal,#khatamModal) .modal-box{max-height:min(94dvh,calc(100dvh - 1rem));padding-block:.6rem .8rem}
       :is(#fawatihImgView,#khatamImgView){margin:.15rem 0 .2rem}
+      #khatamImgView{display:block;margin-inline:auto}
       #fawatihImgView{max-width:min(58%,11.5rem);max-height:min(8rem,19dvh)}
       :is(#fawatihTextView,#khatamTextView){margin-top:.22rem;padding-block-start:.6rem}
       :is(#fawatihTextView,#khatamTextView)::before{line-height:1.2;margin:0 0 .22rem}
@@ -973,11 +975,11 @@
       <!-- ===== Reports: personal summary, trends, then work detail and comparison ===== -->
       <section class="page" id="page-reports">
         <div class="section-tabs" id="reportTabs" role="tablist" aria-label="أقسام التقارير">
-          <button type="button" id="reportTabSummary" role="tab" aria-selected="true" aria-controls="reportPanelSummary">الملخص</button>
+          <button type="button" id="reportTabHistory" role="tab" aria-selected="true" aria-controls="reportPanelHistory">الشجرة والسجل</button>
+          <button type="button" id="reportTabSummary" role="tab" aria-selected="false" aria-controls="reportPanelSummary" tabindex="-1">الملخص</button>
           <button type="button" id="reportTabDetails" role="tab" aria-selected="false" aria-controls="reportPanelDetails" tabindex="-1">تفاصيل الأعمال</button>
-          <button type="button" id="reportTabHistory" role="tab" aria-selected="false" aria-controls="reportPanelHistory" tabindex="-1">السجل والإنجازات</button>
         </div>
-        <div id="reportPanelSummary" role="tabpanel" aria-labelledby="reportTabSummary" tabindex="0">
+        <div id="reportPanelSummary" role="tabpanel" aria-labelledby="reportTabSummary" tabindex="0" hidden>
           <div class="card">
             <h2>📊 تقارير أدائي</h2>
             <div class="rowflex">
@@ -1026,7 +1028,7 @@
             </form>
           </details>
         </div>
-        <div id="reportPanelHistory" role="tabpanel" aria-labelledby="reportTabHistory" tabindex="0" hidden>
+        <div id="reportPanelHistory" role="tabpanel" aria-labelledby="reportTabHistory" tabindex="0">
           <div class="card" id="monthlyTreeCard">
             <h2 style="margin:0 0 .3rem">🌳 شجرة الورد الشهرية</h2>
             <div class="rowflex">
@@ -1424,7 +1426,7 @@
           <div class="card">
             <h2>📲 التطبيق وبياناتي على موبايلي</h2>
             <p class="hint rowflex">
-              <span>إصدار التطبيق <bdi dir="ltr">2026.12.08.38</bdi></span>
+              <span>إصدار التطبيق <bdi dir="ltr">2026.12.09.39</bdi></span>
               <span>تنزيل الواجهة حوالي <bdi dir="ltr" id="appInterfaceDownloadKb">285</bdi> كيلوبايت</span>
             </p>
             <p class="hint">تقدير لأول فتح للصفحة والكود والخط والصورة الافتراضية، قبل الملفات الإضافية للأوفلاين.</p>
@@ -1688,7 +1690,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=2026.12.08.38" defer></script>
+    <script src="app.js?v=2026.12.09.39" defer></script>
   </body>
 </html>
 
