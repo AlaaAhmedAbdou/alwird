@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.09.40";
+const APP_RELEASE = "2026.12.09.41";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -2086,11 +2086,19 @@ const APP_RELEASE = "2026.12.09.40";
     $("#backToday").onclick = () => $("#dayReview").close();
     $("#editYesterday").onclick = () => {
       $("#dayReview").close();
-      gotoTab("reports", "reportTabDetails");
+      gotoTab("reports", "reportTabHistory");
       $("#reportWeekDetails").open = true;
       renderWardYesterday();
       $("#yesterday-morning").focus();
     };
+    $("#openYesterdayFromReports")?.addEventListener("click", () => {
+      const details = $("#reportWeekDetails");
+      details.open = !details.open;
+      if(details.open){
+        renderWardYesterday();
+        $("#yesterday-morning")?.focus();
+      }
+    });
     function archivedQuranReading(entry){ return entry.key === "quran" || entry.key === "q_read"; }
     function correctedArchivePercent(archived, nextEntries){
       const mode = archived.weightMode;
@@ -3968,19 +3976,7 @@ const APP_RELEASE = "2026.12.09.40";
         <text x="210" y="528" text-anchor="middle" font-size="10.5" fill="#69766b">كل غصن يوم · الرموز تتلوّن حسب نسبة الإنجاز</text>
         ${clusters}
       </svg>`;
-      $("#dashboardMonth").textContent = dkParse(range.start).toLocaleDateString("ar-EG",{month:"long",year:"numeric"});
-      const elapsed = Number(range.end.slice(-2));
-      $("#dashboardStats").innerHTML = `
-        <div><dt>متوسط الإنجاز</dt><dd>${activeDays ? fmt(avgPct) + "٪" : "—"}</dd></div>
-        <div><dt>أيام مسجّلة</dt><dd>${fmt(activeDays)} <small>من ${fmt(elapsed)}</small></dd></div>
-        <div><dt>أعلى إنجاز يومي</dt><dd>${activeDays ? fmt(Math.max(...Object.values(byDay))) + "٪" : "—"}</dd></div>`;
-      $("#dashboardDhikr").innerHTML = counts.map(({id,label,avg,total,days}) =>
-        `<div><dt><button type="button" class="btn ghost small" data-dashboard-dhikr="${id}">${label}</button></dt><dd>${days ? `<strong>${fmt(Math.round(avg * 10) / 10)}</strong> <small>· المجموع ${fmt(total)} في ${fmt(days)} أيام</small>` : "مفيش تسجيل"}</dd></div>`
-      ).join("");
-      renderDashboardDays(range, byDay, today);
-      $("#dashboardGoal").append($("#reportFollowUp"));
-      if(ym === currentMonth) renderReportFollowUp("weekly",reportDateRange("weekly",today).start,today);
-      else $("#reportFollowUp").hidden = true;
+      if($("#treeMonthDetails")?.open) renderDashboardDays(range, byDay, today);
     }
     function renderDashboardDays(range, recorded, today){
       const bars = [], cells = [];
@@ -4245,29 +4241,34 @@ const APP_RELEASE = "2026.12.09.40";
     }
     function renderReports(){
       if(!state.user) return;
+      const period = $("#reportPeriod").value || "weekly";
+      const today = todayKey();
       if(!$("#reportPanelHistory").hidden){
         renderMonthlyTree();
+        if($("#reportWeekDetails").open && $("#wardYesterdayForm").dataset.day !== dkAddDays(today,-1)) renderWardYesterday();
+        const model = reportProgressModel(period,today,state.finishedDays || [],progressParts().pct);
+        $("#reportBars").innerHTML = reportProgressHTML(model,period);
+        if(period === "weekly" || period === "monthly") renderReportFollowUp(period,model.summary.start,today);
+        else $("#reportFollowUp").hidden = true;
+        const weeks = $("#reportWeekAverages");
+        weeks.hidden = period !== "monthly";
+        if(!weeks.hidden && weeks.open) renderMonthlyTrend(model.summary);
         return;
       }
-      if($("#reportYearCalendar").open) renderYearHeatmap();
-      if($("#annualReviewCard").open) renderAnnualReview();
       if($("#pointsReportCard").open) renderPointsReport();
+      if($("#reportPrayerDetails").open){
+        const {start} = reportDateRange(period,today);
+        renderPrayerCommitmentReport(start,today,dkDaysBetween(start,today)+1);
+      }
+      if($("#reportDhikrDetails").open) renderDhikrStats();
+      if($("#reportLogDetails").open){
+        const model = reportProgressModel(period,today,state.finishedDays || [],progressParts().pct);
+        renderReportDayLog(model.summary.recorded,model.summary.start,today);
+      }
       renderMoodReport();
       renderDetailedWorks();
-      if($("#reportDhikrDetails").open) renderDhikrStats();
-      const period = $("#reportPeriod").value || "weekly";
-      const today = todayKey(), model = reportProgressModel(period,today,state.finishedDays || [],progressParts().pct);
-      $("#reportBars").innerHTML = reportProgressHTML(model,period);
-      if(period === "monthly"){
-        $("#detailFollowUp").append($("#reportFollowUp"));
-        renderReportFollowUp(period,model.summary.start,today);
-      }else if($("#detailFollowUp").contains($("#reportFollowUp"))) $("#reportFollowUp").hidden = true;
-      const weeks = $("#reportWeekAverages");
-      weeks.hidden = period !== "monthly";
-      if(!weeks.hidden && weeks.open) renderMonthlyTrend(model.summary);
-      if($("#reportLogDetails").open) renderReportDayLog(model.summary.recorded,model.summary.start,today);
-      if($("#reportWeekDetails").open && $("#wardYesterdayForm").dataset.day !== dkAddDays(today,-1)) renderWardYesterday();
-      if($("#reportPrayerDetails").open) renderPrayerCommitmentReport(model.summary.start,today,dkDaysBetween(model.summary.start,today)+1);
+      if($("#reportYearCalendar").open) renderYearHeatmap();
+      if($("#annualReviewCard").open) renderAnnualReview();
     }
     function pointsReportModel(today, period, totals, liveDay = today){
       const first = period === "weekly" ? dkAddDays(today, -((dkParse(today).getDay() + 1) % 7)) : today.slice(0,7) + "-01";
@@ -4382,7 +4383,7 @@ const APP_RELEASE = "2026.12.09.40";
       if(focus && reportFocusWorkChoices().some(item => item.key === focus.key)) saveReportFocus(focus);
     });
     $("#clearReportGoal").addEventListener("click", () => saveReportFocus(null));
-    for(const id of ["reportLogDetails","reportWeekDetails","reportPrayerDetails","reportYearCalendar","pointsReportCard","reportDhikrDetails","singleWorkDetails","singleWorkDaysDetails","compareWorkDetails","reportWeekAverages"]){
+    for(const id of ["treeMonthDetails","reportLogDetails","reportWeekDetails","reportPrayerDetails","reportYearCalendar","pointsReportCard","reportDhikrDetails","singleWorkDetails","singleWorkDaysDetails","compareWorkDetails","reportWeekAverages"]){
       $("#" + id).addEventListener("toggle", event => {
         if(event.currentTarget.open && $("#page-reports").classList.contains("active")) renderReports();
       });
@@ -4580,17 +4581,6 @@ const APP_RELEASE = "2026.12.09.40";
     }
     $("#dhikrPeriod").addEventListener("change", renderDhikrStats);
     $("#dhikrMonth").addEventListener("change", renderDhikrStats);
-    $("#dashboardDhikr").addEventListener("click", e => {
-      const button = e.target.closest("[data-dashboard-dhikr]");
-      if(!button) return;
-      $("#dhikrPeriod").value = "monthly";
-      $("#dhikrMonth").value = $("#treeMonth").value;
-      $("#reportDhikrDetails").open = true;
-      selectReportTab($("#reportTabDetails"));
-      const row = document.getElementById("details-" + button.dataset.dashboardDhikr);
-      row?.focus({preventScroll:true});
-      row?.scrollIntoView({block:"center"});
-    });
     $("#dhikrStats").addEventListener("click", e => {
       const tree = e.target.closest("[data-open-tree]");
       if(tree){
