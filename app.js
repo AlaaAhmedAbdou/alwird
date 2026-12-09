@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.09.39";
+const APP_RELEASE = "2026.12.09.40";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -1630,7 +1630,13 @@ const APP_RELEASE = "2026.12.09.39";
         if(!dialog.open || formulaDialogRequests.get(dialog) !== request) return;
         const text = String(getText() || "").trim();
         if(text){
-          view.innerHTML = formulaHTML(text);
+          if(view.id === "khatamTextView"){
+            const paragraph = document.createElement("p");
+            paragraph.textContent = text.replace(/\u0640/g, "").replace(/\s+/g, " ").trim();
+            view.replaceChildren(paragraph);
+          } else {
+            view.innerHTML = formulaHTML(text);
+          }
           view.scrollTop = 0;
           if(completionButton) completionButton.disabled = false;
           return;
@@ -2080,7 +2086,7 @@ const APP_RELEASE = "2026.12.09.39";
     $("#backToday").onclick = () => $("#dayReview").close();
     $("#editYesterday").onclick = () => {
       $("#dayReview").close();
-      gotoTab("reports", "reportTabSummary");
+      gotoTab("reports", "reportTabDetails");
       $("#reportWeekDetails").open = true;
       renderWardYesterday();
       $("#yesterday-morning").focus();
@@ -3865,7 +3871,7 @@ const APP_RELEASE = "2026.12.09.39";
         (totals.group.unknown ? '<p class="hint">فروض مكتملة من غير طريقة أداء مؤكدة: ' + fmt(totals.group.unknown) + '.</p>' : "");
     }
     function renderMonthlyTree(){
-      const wrap = $("#monthlyTreeWrap"), note = $("#monthlyTreeNote");
+      const wrap = $("#monthlyTreeWrap");
       if(!wrap) return;
       const today = todayKey(), month = $("#treeMonth"), currentMonth = today.slice(0, 7);
       month.max = currentMonth;
@@ -3921,10 +3927,8 @@ const APP_RELEASE = "2026.12.09.39";
       }catch(e){}
       const dhLog = state.dhikrLog || {};
       const range = {start:ym + "-01", end:ym === currentMonth ? today : ym + "-" + daysInMonth};
-      const [avgIst, avgSal, avgNight] = ["istighfar", "salat", "night"].map(id => {
-        const {avg} = dhikrPeriodTotals(dhLog, id, range);
-        return avg === null ? "—" : fmt(Math.round(avg));
-      });
+      const counts = DHIKR_SERIES.map(([id,label]) => ({id,label,...dhikrPeriodTotals(dhLog, id, range)}));
+      const [avgIst, avgSal, avgNight] = counts.map(({avg}) => avg === null ? "—" : fmt(Math.round(avg)));
       const ptsAvgTxt = ptsRec ? fmt(Math.round(ptsAvg * 10) / 10) : "—";
       const ptsTotTxt = ptsRec ? fmt(ptsTotal) : "—";
       wrap.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 560" width="100%" style="display:block" aria-label="شجرة الورد الشهرية">
@@ -3964,7 +3968,36 @@ const APP_RELEASE = "2026.12.09.39";
         <text x="210" y="528" text-anchor="middle" font-size="10.5" fill="#69766b">كل غصن يوم · الرموز تتلوّن حسب نسبة الإنجاز</text>
         ${clusters}
       </svg>`;
-      if(note) note.textContent = activeDays ? `أيام سجّلتها الشهر ده: ${fmt(activeDays)} من ${fmt(daysInMonth)} يوم · متوسط الإنجاز: ${fmt(avgPct)}٪` : "الشجرة بتتلوّن تلقائيًا مع كل يوم بتسجّله الشهر ده.";
+      $("#dashboardMonth").textContent = dkParse(range.start).toLocaleDateString("ar-EG",{month:"long",year:"numeric"});
+      const elapsed = Number(range.end.slice(-2));
+      $("#dashboardStats").innerHTML = `
+        <div><dt>متوسط الإنجاز</dt><dd>${activeDays ? fmt(avgPct) + "٪" : "—"}</dd></div>
+        <div><dt>أيام مسجّلة</dt><dd>${fmt(activeDays)} <small>من ${fmt(elapsed)}</small></dd></div>
+        <div><dt>أعلى إنجاز يومي</dt><dd>${activeDays ? fmt(Math.max(...Object.values(byDay))) + "٪" : "—"}</dd></div>`;
+      $("#dashboardDhikr").innerHTML = counts.map(({id,label,avg,total,days}) =>
+        `<div><dt><button type="button" class="btn ghost small" data-dashboard-dhikr="${id}">${label}</button></dt><dd>${days ? `<strong>${fmt(Math.round(avg * 10) / 10)}</strong> <small>· المجموع ${fmt(total)} في ${fmt(days)} أيام</small>` : "مفيش تسجيل"}</dd></div>`
+      ).join("");
+      renderDashboardDays(range, byDay, today);
+      $("#dashboardGoal").append($("#reportFollowUp"));
+      if(ym === currentMonth) renderReportFollowUp("weekly",reportDateRange("weekly",today).start,today);
+      else $("#reportFollowUp").hidden = true;
+    }
+    function renderDashboardDays(range, recorded, today){
+      const bars = [], cells = [];
+      const startColumn = (dkParse(range.start).getDay() + 1) % 7 + 1;
+      for(let day = range.start; day <= range.end; day = dkAddDays(day,1)){
+        const value = recorded[day], known = Number.isFinite(value);
+        const label = reportRangeLabel({start:day,end:day}) + " · " + (known ? fmt(value) + "٪" : "بلا تسجيل");
+        bars.push(`<li class="${known ? "" : "missing"}" style="height:${known ? value : 0}%" aria-label="${label}" title="${label}"></li>`);
+        const protectedDay = !state.gam?.ozr?.hideCalendar && isStreakProtected(day);
+        const level = protectedDay ? "protected" : !known ? "missing" : value >= 100 ? 3 : value >= 50 ? 2 : value > 0 ? 1 : 0;
+        const position = day === range.start ? ` style="grid-column:${startColumn}"` : "";
+        cells.push(`<button type="button"${position} data-report-day="${day}" data-level="${level}" aria-label="${label}${protectedDay ? " · يوم محمي" : ""}">${fmt(Number(day.slice(-2)))}</button>`);
+      }
+      $("#dashboardTrend").innerHTML = `<ul class="daily-series" aria-label="نسبة الإنجاز من ٠ إلى ١٠٠٪ من أول الشهر">${bars.join("")}</ul><p class="hint">${reportRangeLabel(range)} · كل عمود يوم، والشرطة المتقطعة يوم بلا تسجيل.</p>`;
+      $("#dashboardStreak").textContent = range.end === today ? "السلسلة الحالية · " + fmt(computeStreak()) + " أيام" : "";
+      const weekdays = ["سبت","أحد","اثنين","ثلاثاء","أربعاء","خميس","جمعة"];
+      $("#dashboardHeat").innerHTML = `<div class="month-heat">${weekdays.map(name => "<small>"+name+"</small>").join("")}${cells.join("")}</div><p class="hint">الأخضر الأغمق إنجاز أعلى، والإطار المنقّط صفر مسجّل، والذهبي يوم محمي. اضغط على اليوم لتفاصيله.</p>`;
     }
     function moodReportModel(today, moodLog, finishedDays, livePct){
       const byDay = {};
@@ -4214,24 +4247,24 @@ const APP_RELEASE = "2026.12.09.39";
       if(!state.user) return;
       if(!$("#reportPanelHistory").hidden){
         renderMonthlyTree();
-        if($("#reportYearCalendar").open) renderYearHeatmap();
-        if($("#annualReviewCard").open) renderAnnualReview();
-        if($("#pointsReportCard").open) renderPointsReport();
-        renderMoodReport();
         return;
       }
-      if(!$("#reportPanelDetails").hidden){
-        renderDetailedWorks();
-        if($("#reportDhikrDetails").open) renderDhikrStats();
-        return;
-      }
+      if($("#reportYearCalendar").open) renderYearHeatmap();
+      if($("#annualReviewCard").open) renderAnnualReview();
+      if($("#pointsReportCard").open) renderPointsReport();
+      renderMoodReport();
+      renderDetailedWorks();
+      if($("#reportDhikrDetails").open) renderDhikrStats();
       const period = $("#reportPeriod").value || "weekly";
       const today = todayKey(), model = reportProgressModel(period,today,state.finishedDays || [],progressParts().pct);
       $("#reportBars").innerHTML = reportProgressHTML(model,period);
-      const monthlyTrend = $("#reportMonthlyTrend");
-      monthlyTrend.hidden = period !== "monthly";
-      if(!monthlyTrend.hidden && monthlyTrend.open) renderMonthlyTrend(model.summary);
-      renderReportFollowUp(period,model.summary.start,today);
+      if(period === "monthly"){
+        $("#detailFollowUp").append($("#reportFollowUp"));
+        renderReportFollowUp(period,model.summary.start,today);
+      }else if($("#detailFollowUp").contains($("#reportFollowUp"))) $("#reportFollowUp").hidden = true;
+      const weeks = $("#reportWeekAverages");
+      weeks.hidden = period !== "monthly";
+      if(!weeks.hidden && weeks.open) renderMonthlyTrend(model.summary);
       if($("#reportLogDetails").open) renderReportDayLog(model.summary.recorded,model.summary.start,today);
       if($("#reportWeekDetails").open && $("#wardYesterdayForm").dataset.day !== dkAddDays(today,-1)) renderWardYesterday();
       if($("#reportPrayerDetails").open) renderPrayerCommitmentReport(model.summary.start,today,dkDaysBetween(model.summary.start,today)+1);
@@ -4349,7 +4382,7 @@ const APP_RELEASE = "2026.12.09.39";
       if(focus && reportFocusWorkChoices().some(item => item.key === focus.key)) saveReportFocus(focus);
     });
     $("#clearReportGoal").addEventListener("click", () => saveReportFocus(null));
-    for(const id of ["reportLogDetails","reportWeekDetails","reportPrayerDetails","reportYearCalendar","pointsReportCard","reportDhikrDetails","singleWorkDetails","singleWorkDaysDetails","compareWorkDetails","reportMonthlyTrend"]){
+    for(const id of ["reportLogDetails","reportWeekDetails","reportPrayerDetails","reportYearCalendar","pointsReportCard","reportDhikrDetails","singleWorkDetails","singleWorkDaysDetails","compareWorkDetails","reportWeekAverages"]){
       $("#" + id).addEventListener("toggle", event => {
         if(event.currentTarget.open && $("#page-reports").classList.contains("active")) renderReports();
       });
@@ -4413,9 +4446,9 @@ const APP_RELEASE = "2026.12.09.39";
       const format = k => dkParse(k).toLocaleDateString("ar-EG", {day:"numeric", month:"short", year:"numeric"});
       return start === end ? format(start) : format(start) + " – " + format(end);
     }
-    function monthlyTrendModel(summary){
+    function monthlyTrendModel(summary, completeMonth = false){
       const rows = [];
-      const last = dkAddDays(summary.end,-1);
+      const last = completeMonth ? summary.end : dkAddDays(summary.end,-1);
       for(let start = summary.start; start <= last;){
         const weekEnd = dkAddDays(reportDateRange("weekly", start).start,6);
         const end = weekEnd < last ? weekEnd : last;
@@ -4432,14 +4465,13 @@ const APP_RELEASE = "2026.12.09.39";
       }
       return rows;
     }
-    function renderMonthlyTrend(summary){
-      const rows = monthlyTrendModel(summary);
-      const body = $("#monthlyTrendBody");
+    function renderMonthlyTrend(summary, body = $("#monthlyTrendBody"), completeMonth = false){
+      const rows = monthlyTrendModel(summary, completeMonth);
       if(!rows.length){
         body.innerHTML = '<p class="hint">تطوّر الشهر بيظهر بعد انتهاء أول يوم منه.</p>';
         return;
       }
-      body.innerHTML = '<p class="hint">متوسط الأيام اللي اتسجّلت لحد امبارح. كل صف يجمع أيام الأسبوع من السبت للجمعة داخل الشهر.</p>' +
+      body.innerHTML = '<p class="hint">متوسط الإنجاز في الأيام المكتملة اللي اتسجّلت. كل صف يجمع أيام الأسبوع من السبت للجمعة داخل الشهر.</p>' +
         '<ul class="monthly-trend-list" role="list">' + rows.map(row => {
           const value = row.average === null ? "مفيش بيانات" : fmt(row.average) + "٪";
           const bar = row.average === null ? "" : '<div class="progress" aria-hidden="true"><i style="width:' + row.average + '%"></i></div>';
@@ -4543,11 +4575,22 @@ const APP_RELEASE = "2026.12.09.39";
           const comparison = period !== "daily" && prior.days && current.days
             ? `<p class="hint">الفترة المقابلة: ${number(current.total)} من ${fmt(current.days)} أيام مسجّلة · سابقًا ${number(prior.total)} من ${fmt(prior.days)} أيام (${reportRangeLabel(previous)})</p>`
             : "";
-          return `<div class="deed"><b>${label}</b><div class="rowflex"><b>${number(stats.days ? stats.total : null)}</b>${period !== "daily" ? `<span class="hint">متوسط ${number(stats.avg)} في اليوم · ${fmt(stats.days)} أيام مسجّلة</span>` : ""}</div>${comparison}${detail}</div>`;
+          return `<div class="deed" tabindex="-1" id="details-${id}"><b>${label}</b><div class="rowflex"><b>${number(stats.days ? stats.total : null)}</b>${period !== "daily" ? `<span class="hint">متوسط ${number(stats.avg)} في اليوم · ${fmt(stats.days)} أيام مسجّلة</span>` : ""}</div>${comparison}${detail}</div>`;
         }).join("") + '<p class="hint">الشرطة تعني إن العدد غير معروف. بعض الأصفار القديمة كانت تُكتب تلقائيًا، فبتظهر كبيانات غير مؤكدة.</p>';
     }
     $("#dhikrPeriod").addEventListener("change", renderDhikrStats);
     $("#dhikrMonth").addEventListener("change", renderDhikrStats);
+    $("#dashboardDhikr").addEventListener("click", e => {
+      const button = e.target.closest("[data-dashboard-dhikr]");
+      if(!button) return;
+      $("#dhikrPeriod").value = "monthly";
+      $("#dhikrMonth").value = $("#treeMonth").value;
+      $("#reportDhikrDetails").open = true;
+      selectReportTab($("#reportTabDetails"));
+      const row = document.getElementById("details-" + button.dataset.dashboardDhikr);
+      row?.focus({preventScroll:true});
+      row?.scrollIntoView({block:"center"});
+    });
     $("#dhikrStats").addEventListener("click", e => {
       const tree = e.target.closest("[data-open-tree]");
       if(tree){
