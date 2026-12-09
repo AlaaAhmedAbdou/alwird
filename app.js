@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.08.36";
+const APP_RELEASE = "2026.12.08.38";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -162,7 +162,7 @@ const APP_RELEASE = "2026.12.08.36";
       quran:{unit:"ayah", readMode:"ayah", read:0, readTarget:5, mem:0, memTarget:5, rev:0, revTarget:5, totalKhatmas:0},
       custom:[], weeklyDone:{}, monthlyDone:{}, itemsOff:{},
       notifs:[], notifSettings:{channel:"none", reminders:false, cats:{prayers:true, dhikr:true, deeds:true, agenda:true}},
-      finishedDays:[], dhikrLog:{}, moodLog:{}, sections:{quran:true, weekly:true, monthly:true, mood:true}, gam:null,
+      finishedDays:[], dhikrLog:{}, moodLog:{}, reportFocus:null, sections:{quran:true, weekly:true, monthly:true, mood:true}, gam:null,
       wardHistory:{}, wardPrefs:{focus:"none", readerSize:"normal"}, wardReader:{},
       prayerPrefs:{city:"zagazig", lat:30.5877, lng:31.5020, method:"egypt", madhab:"shafii", hijriAdjust:0, offsets:{fajr:0,dhuhr:0,asr:0,maghrib:0,isha:0}},
       dayStart:4, dayStartMode:"fajr"
@@ -512,7 +512,7 @@ const APP_RELEASE = "2026.12.08.36";
         agenda:state.agenda, occasions:state.occasions, prayers:state.prayers, nawafil:state.nawafil, wird:state.wird, adhkar:state.adhkar,
         counters:state.counters, night:state.night, quran:state.quran, custom:state.custom,
         weeklyDone:state.weeklyDone, monthlyDone:state.monthlyDone, itemsOff:state.itemsOff,
-        notifs:state.notifs.slice(0, 30), notifSettings:state.notifSettings, sections:state.sections, finishedDays:state.finishedDays, dhikrLog:state.dhikrLog, moodLog:state.moodLog, gam:state.gam,
+        notifs:state.notifs.slice(0, 30), notifSettings:state.notifSettings, sections:state.sections, finishedDays:state.finishedDays, dhikrLog:state.dhikrLog, moodLog:state.moodLog, reportFocus:state.reportFocus, gam:state.gam,
         dayStart:dayStartHour(), dayStartMode:dayStartMode(), wardHistory:state.wardHistory, wardTrackingStart:state.wardTrackingStart, wardPrefs:state.wardPrefs, wardReader:state.wardReader, prayerPrefs:state.prayerPrefs };
     }
     function snapshotSignature(s){ return JSON.stringify({...s, savedAt:0}); }
@@ -622,11 +622,9 @@ const APP_RELEASE = "2026.12.08.36";
       if(dayChanged){
         const entries = [];
         const {pct} = progressParts(null, entries);
-        const archived = state.finishedDays.find(d => d.key === prevDay);
-        if(archived) Object.assign(archived,{pct,entries});
-        else state.finishedDays.push({date:prevDay,key:prevDay,pct,entries});
         logDhikr(prevDay);
         if(typeof syncWardHistory === "function") syncWardHistory(prevDay);
+        autoRecordDay(pct, entries, prevDay);
         if(prevDay < periods.day){
           if(state.gam?.ozr?.active && dataDate(state.gam.ozr.startDay) && prevDay >= state.gam.ozr.startDay){
             state.gam.ozrDays = state.gam.ozrDays || {};
@@ -787,6 +785,7 @@ const APP_RELEASE = "2026.12.08.36";
       const hadRewardLedger = !!(s.gam && s.gam.ledger && typeof s.gam.ledger === "object" && !Array.isArray(s.gam.ledger));
       state.dhikrLog = (s.dhikrLog && typeof s.dhikrLog === "object" && !Array.isArray(s.dhikrLog)) ? s.dhikrLog : {};
       state.moodLog = cleanMoodLog(s.moodLog);
+      state.reportFocus = cleanReportFocus(s.reportFocus);
       state.gam = Object.assign(gamDefaults(), (s.gam && typeof s.gam === "object" && !Array.isArray(s.gam)) ? s.gam : {});
       state.gam.badges = (state.gam.badges && typeof state.gam.badges === "object") ? state.gam.badges : {};
       if(s.user && s.user.name) state.user = {name:String(s.user.name), id:state.userId || s.user.id || null};
@@ -887,9 +886,14 @@ const APP_RELEASE = "2026.12.08.36";
         if(!cur) {
           const result = {date:d.date || d.key,key:d.key,pct:Number(d.pct)||0};
           if(Array.isArray(d.entries) && d.entries.every(e => e && typeof e.label === "string" && Number.isFinite(e.value) && e.value >= 0 && Number.isFinite(e.target) && e.target > 0)) result.entries = d.entries;
+          if(d.weightMode === "equal" || d.weightMode === "fard50") result.weightMode = d.weightMode;
+          if(d.pctUnverified === true) result.pctUnverified = true;
           seen[d.key] = result;
         }
-        else cur.pct = Math.max(cur.pct, Number(d.pct) || 0);
+        else if((Number(d.pct) || 0) > cur.pct){
+          cur.pct = Number(d.pct);
+          delete cur.weightMode;
+        }
       });
       state.finishedDays = Object.keys(seen).sort().map(k => seen[k]);
       return state.finishedDays;
@@ -1948,6 +1952,7 @@ const APP_RELEASE = "2026.12.08.36";
         $("#reviewSummary").textContent += " · " + fmt(Math.round(stats.done*100)/100) + " من " + fmt(stats.total) + " عناصر";
         if(!items.length) items.push("لسه مفيش أعمال مسجّلة.");
       }else if(stored?.entries){
+        if(stored.pctUnverified) $("#reviewSummary").textContent += " · النسبة القديمة محفوظة لأن طريقة حسابها وقت التسجيل غير معروفة.";
         stored.entries.filter(e => e.value > 0).forEach(e => items.push(e.label +
           (e.quranGoals ? " · " + (e.readingCorrection ? "تم التصحيح يدويًا" : quranGoalText(e.quranGoals)) :
             e.counted ? " · " + fmt(e.value) + " من " + fmt(e.target) + (quranEntryUnit(e) ? " " + quranEntryUnit(e) : "") : "")));
@@ -2007,11 +2012,28 @@ const APP_RELEASE = "2026.12.08.36";
       selectReportTab($("#reportTabSummary"));
       gotoTab("reports");
       $("#reportWeekDetails").open = true;
-      $(".ward-yesterday").open = true;
       renderWardYesterday();
       $("#yesterday-morning").focus();
     };
     function archivedQuranReading(entry){ return entry.key === "quran" || entry.key === "q_read"; }
+    function correctedArchivePercent(archived, nextEntries){
+      const mode = archived.weightMode;
+      if(mode === "equal" || mode === "fard50") return {pct:archivedEntryPercent(nextEntries, mode), weightMode:mode};
+      const unverified = {pct:archived.pct,pctUnverified:true};
+      if(!archived.pctUnverified){
+        const equalMatches = archivedEntryPercent(archived.entries, "equal") === archived.pct;
+        const fardMatches = archivedEntryPercent(archived.entries, "fard50") === archived.pct;
+        if(equalMatches !== fardMatches){
+          const inferredMode = fardMatches ? "fard50" : "equal";
+          return {pct:archivedEntryPercent(nextEntries, inferredMode), weightMode:inferredMode};
+        }
+        if(equalMatches && fardMatches){
+          const equal = archivedEntryPercent(nextEntries, "equal");
+          if(equal === archivedEntryPercent(nextEntries, "fard50")) return {pct:equal};
+        }
+      }
+      return unverified;
+    }
     function renderWardYesterday(){
       const form = $("#wardYesterdayForm");
       const day = dkAddDays(todayKey(), -1);
@@ -2053,9 +2075,9 @@ const APP_RELEASE = "2026.12.08.36";
       }
       const previous = state.wardHistory[day];
       const previousStart = state.wardTrackingStart;
-      const archived = state.finishedDays.find(d => d.key === day);
+      const archiveIndex = state.finishedDays.findIndex(d => d.key === day);
+      const archived = state.finishedDays[archiveIndex];
       const oldEntries = archived?.entries;
-      const oldPct = archived?.pct;
       const oldPoints = state.points;
       const oldLevelBest = state.gam.levelBest;
       const oldLog = [...(state.gam.rewardLog || [])];
@@ -2080,21 +2102,25 @@ const APP_RELEASE = "2026.12.08.36";
             return;
           }
         }
-        archived.entries = oldEntries.map(e => {
-          const key = archivedQuranReading(e) ? "quran" : e.key;
+        const entries = oldEntries.map(e => {
+          const key = archivedQuranReading(e) ? "quran" : e.key === "w_morning" ? "morning" : e.key === "w_evening" ? "evening" : e.key;
           if(!WARD_KEYS.includes(key)) return e;
           if(key === "quran" && e.quranGoals){
             if(previous?.quran === record.quran) return e;
             const value = record.quran === "done" ? e.target : record.quran === "partial" && e.value < e.target ? e.value : 0;
             return {...e,value,readingCorrection:true};
           }
-          if(previous?.[key] === record[key] && (key !== "quran" || record.quran !== "partial" || e.value === pages)) return e;
+          if(previous?.[key] === record[key] && (key === "quran" ? record.quran !== "partial" || e.value === pages : !record[key])) return e;
           const value = record[key] === "done" ? (key === "quran" ? Math.max(e.value,e.target) : 1)
             : key === "quran" && record.quran === "partial" ? pages : 0;
           return e.value === value ? e : {...e,value};
         });
-        const done = archived.entries.reduce((sum,e) => sum + Math.min(1,e.value/e.target),0);
-        if(archived.entries.some((entry,index) => entry !== oldEntries[index])) archived.pct = resultPercent(done,archived.entries.length);
+        if(entries.some((entry,index) => entry !== oldEntries[index])){
+          const corrected = correctedArchivePercent(archived, entries);
+          const next = {...archived, entries, ...corrected};
+          if(!corrected.pctUnverified) delete next.pctUnverified;
+          state.finishedDays[archiveIndex] = next;
+        }
       }
       for(const key of ["morning","evening"]){
         if(previous?.[key] === record[key]) continue;
@@ -2124,7 +2150,7 @@ const APP_RELEASE = "2026.12.08.36";
         if(previous) state.wardHistory[day] = previous;
         else delete state.wardHistory[day];
         state.wardTrackingStart = previousStart;
-        if(oldEntries) Object.assign(archived,{entries:oldEntries,pct:oldPct});
+        if(oldEntries) state.finishedDays[archiveIndex] = archived;
         state.points = oldPoints;
         state.gam.levelBest = oldLevelBest;
         state.gam.rewardLog = oldLog;
@@ -2137,7 +2163,7 @@ const APP_RELEASE = "2026.12.08.36";
       $("#uiPoints").textContent = fmt(state.points);
       renderWardFocus();
       renderGamification();
-      renderPointsReport();
+      renderReports();
       toast("اتحفظ تصحيح ورد امبارح");
     });
 
@@ -3127,6 +3153,9 @@ const APP_RELEASE = "2026.12.08.36";
         : deedCard(d)).join("");
       const doneCount = items.filter(d => d.type === "check" ? (d.done || state.weeklyDone[d.id]) : d.count >= d.target).length;
       const pct = items.length ? Math.round(doneCount / items.length * 100) : 0;
+      const start = weekKey();
+      $("#weekWorkDates").textContent = "الاثنين إلى الأحد · " + reportRangeLabel({start,end:dkAddDays(start,6)});
+      $("#weekWorkCount").textContent = "الأعمال المكتملة · " + fmt(doneCount) + " من " + fmt(items.length);
       $("#weekPct").textContent = pct + "%"; $("#weekBar").style.width = pct + "%";
     }
     function renderMonthly(){
@@ -3147,6 +3176,7 @@ const APP_RELEASE = "2026.12.08.36";
       const cDone = customs.filter(d => d.type === "check" ? d.done : d.count >= d.target).length;
       const total = visMonthly.length + customs.length, done = checks + cDone;
       const pct = total ? Math.round(done / total * 100) : 0;
+      $("#monthWorkCount").textContent = "الأعمال المكتملة · " + fmt(done) + " من " + fmt(total);
       $("#monthPct").textContent = pct + "%"; $("#monthBar").style.width = pct + "%";
     }
     document.addEventListener("click", e => {
@@ -3460,11 +3490,29 @@ const APP_RELEASE = "2026.12.08.36";
     function resultPercent(done,total){
       return !total ? 0 : done >= total ? 100 : Math.min(99,Math.round(done/total*100));
     }
+    function workValueFraction(value,target){
+      return target === undefined ? Number(!!value) : Math.min(1,Math.max(0,Number(value)||0)/Math.max(1,Number(target)||1));
+    }
+    function progressPercent(done,total,fardDone,fardTotal,otherDone,otherTotal,weightMode){
+      return weightMode === "fard50" && fardTotal > 0 && otherTotal > 0
+        ? resultPercent(0.5 * (fardDone / fardTotal) + 0.5 * (otherDone / otherTotal), 1)
+        : resultPercent(done, total);
+    }
+    function archivedEntryPercent(entries,weightMode){
+      let done = 0, fardTotal = 0, fardDone = 0, otherTotal = 0, otherDone = 0;
+      for(const entry of entries){
+        const fraction = workValueFraction(entry.value,entry.target);
+        done += fraction;
+        if(/^p_(fajr|dhuhr|asr|maghrib|isha)_fard$/.test(entry.key)){ fardTotal++; fardDone += fraction; }
+        else { otherTotal++; otherDone += fraction; }
+      }
+      return progressPercent(done,entries.length,fardDone,fardTotal,otherDone,otherTotal,weightMode);
+    }
     function progressParts(items, entries){
       let total = 0, done = 0, fardTotal = 0, fardDone = 0, otherTotal = 0, otherDone = 0;
       const ozrActive = !!(state.gam && state.gam.ozr && state.gam.ozr.active);
       function add(label, value, target, key, isFard, unit, metadata){
-        const fraction = target === undefined ? Number(!!value) : Math.min(1,Math.max(0,Number(value)||0)/Math.max(1,Number(target)||1));
+        const fraction = workValueFraction(value,target);
         if(entries) entries.push({label,value:Number(value)||0,target:Number(target)||1,counted:target !== undefined,key:key || "",...(unit ? {unit} : {}),...(metadata || {})});
         total++;
         done += fraction;
@@ -3506,8 +3554,7 @@ const APP_RELEASE = "2026.12.08.36";
         if(d.type === "check") add(d.name,d.done,undefined,"custom_"+d.id);
         else add(d.name,d.count,d.target,"custom_"+d.id);
       });
-      const useFard50 = state.gam?.weightMode === "fard50" && fardTotal > 0 && otherTotal > 0;
-      const pct = useFard50 ? resultPercent(0.5 * (fardDone / fardTotal) + 0.5 * (otherDone / otherTotal), 1) : resultPercent(done, total);
+      const pct = progressPercent(done,total,fardDone,fardTotal,otherDone,otherTotal,state.gam?.weightMode);
       return {total,done,pct};
     }
     function matrixPctCalc(){
@@ -3517,12 +3564,17 @@ const APP_RELEASE = "2026.12.08.36";
       NAWAFIL.forEach(([id]) => { if(actOff("n_" + id)) return; total++; if(state.nawafil[id]) done++; });
       return total ? Math.round(done / total * 100) : 0;
     }
-    function autoRecordDay(pct, entries){
-      const key = todayKey();
+    function autoRecordDay(pct, entries, key = todayKey(), date){
       state.finishedDays = state.finishedDays || [];
       const ex = state.finishedDays.find(d => d && d.key === key);
-      if(ex){ ex.pct = pct; if(Array.isArray(entries)) ex.entries = entries; }
-      else if(pct > 0 || wardDayStatus(key)) state.finishedDays.push({date:key, key, pct, entries:Array.isArray(entries) ? entries : undefined});
+      if(!ex && !date && pct <= 0 && !entries?.some(entry => entry.value > 0) && !wardDayStatus(key) && !wardDayStatus(key,"quran")) return;
+      const weightMode = state.gam?.weightMode === "fard50" ? "fard50" : "equal";
+      const record = {date:date || ex?.date || key,key,pct,entries,weightMode};
+      if(ex){
+        Object.assign(ex,record);
+        delete ex.pctUnverified;
+      }
+      else state.finishedDays.push(record);
     }
     function updateProgress(){
       if(!state.user) return;
@@ -3551,9 +3603,7 @@ const APP_RELEASE = "2026.12.08.36";
       state.gam.confirmedDays = state.gam.confirmedDays || {};
       state.gam.confirmedDays[key] = true;
       dedupeFinishedDays();
-      const ex = (state.finishedDays || []).find(d => d && d.key === key);
-      if(ex){ ex.pct = pct; ex.date = today; ex.entries = entries; }
-      else state.finishedDays.push({date: today, key, pct, entries});
+      autoRecordDay(pct, entries, key, today);
       if(alreadyConfirmed){
         toast("تم تحديث نتيجة اليوم: " + pct + "%");
       } else {
@@ -3574,6 +3624,8 @@ const APP_RELEASE = "2026.12.08.36";
       });
       NAWAFIL.forEach(([id,label]) => { if(actOn("n_"+id)) choices.push({key:"n_"+id,label}); });
       ["morning","evening"].forEach(key => { if(actOn("w_"+key) && wardEnabled(key)) choices.push({key:"w_"+key,label:WARD_TITLES[key],wardKey:key}); });
+      if(actOn("a_morning")) choices.push({key:"a_morning",label:"أذكار الصباح"});
+      if(actOn("a_evening")) choices.push({key:"a_evening",label:"أذكار المساء"});
       state.counters.forEach(c => { if(actOn("c_"+c.id)) choices.push({key:"c_"+c.id,label:c.name}); });
       if(actOn("night")) choices.push({key:"night",label:"الذكر الليلي"});
       if(secOn("quran") || wardEnabled("quran")) ["read","mem","rev"].forEach(key => {
@@ -3582,21 +3634,18 @@ const APP_RELEASE = "2026.12.08.36";
       state.custom.filter(d => d.period === "daily").forEach(d => choices.push({key:"custom_"+d.id,label:d.name}));
       return choices;
     }
-    function fillReportWorkSelects(){
+    function fillReportWorkSelect(preferred){
       const choices = reportWorkChoices();
-      ["singleWorkSelect","compareWorkSelect"].forEach(id => {
-        const select = $("#"+id), previous = select.value;
-        select.innerHTML = choices.length ? choices.map(work => `<option value="${esc(work.key)}">${esc(work.label)}</option>`).join("") : '<option value="">مفيش أعمال مفعّلة</option>';
-        if(choices.some(work => work.key === previous)) select.value = previous;
-      });
-      return choices;
+      const select = $("#singleWorkSelect"), selected = preferred || select.value;
+      select.innerHTML = choices.length ? choices.map(work => `<option value="${esc(work.key)}">${esc(work.label)}</option>`).join("") : '<option value="">مفيش أعمال مفعّلة</option>';
+      if(choices.some(work => work.key === selected)) select.value = selected;
     }
     function reportWorkForKey(key){ return reportWorkChoices().find(work => work.key === key) || null; }
-    function reportWorkDay(day, work){
-      if(!work || day > todayKey()) return null;
-      const archived = day === todayKey() ? null : (state.finishedDays || []).find(entry => entry && entry.key === day);
+    function reportWorkDay(day, work, records, today = todayKey()){
+      if(!work || day > today) return null;
+      const archived = day === today ? null : records ? records[day] : (state.finishedDays || []).find(entry => entry && entry.key === day);
       let entries = archived && Array.isArray(archived.entries) ? archived.entries : null;
-      if(day === todayKey()){
+      if(day === today){
         const currentRecord = (state.finishedDays || []).find(entry => entry && entry.key === day);
         if(!currentRecord && !(work.wardKey && wardDayStatus(day,work.wardKey))) return null;
         entries = [];
@@ -3646,9 +3695,9 @@ const APP_RELEASE = "2026.12.08.36";
       const components=result?.components ? `<details><summary>تفاصيل الصلاة</summary><ul>${result.components.map(item=>`<li>${esc(item.label)} · ${REPORT_STATUS_LABELS[item.status]}</li>`).join("")}</ul></details>` : "";
       return `<div class="report-daily-row"><span>${date}</span><span>${value}${bar ? "<br>"+bar : ""}${components}</span><b class="report-status" data-status="${status}">${REPORT_STATUS_LABELS[status]}</b><button type="button" class="btn ghost small" data-report-day="${day}" aria-label="تفاصيل يوم ${date}">تفاصيل</button></div>`;
     }
-    function reportSummaryCounts(days,work){
-      const counts={done:0,partial:0,missed:0,unknown:0};
-      days.forEach(day=>{const result=reportWorkDay(day,work);const status=result?result.status:"unknown";counts[status]++;});
+    function reportSummaryCounts(days,work,records){
+      const counts={done:0,partial:0,missed:0,unknown:0}, today = todayKey();
+      days.forEach(day=>{const result=reportWorkDay(day,work,records,today);const status=result?result.status:"unknown";counts[status]++;});
       const known=days.length-counts.unknown;
       return {...counts,known,rate:known?Math.round(counts.done*100/known):null};
     }
@@ -3663,13 +3712,13 @@ const APP_RELEASE = "2026.12.08.36";
       if(days.error){summary.innerHTML="";rows.innerHTML=`<p class="hint">${days.error}</p>`;return;}
       const counts=reportSummaryCounts(days,work);
       summary.innerHTML=[["أيام مكتملة",counts.done],["أيام جزئية",counts.partial],["أيام لم يُسجَّل فيها",counts.missed],["بلا بيانات",counts.unknown]].map(([label,value])=>`<div class="wk"><span class="wkl">${label}</span><span class="wkv">${fmt(value)}</span></div>`).join("");
-      rows.innerHTML=`<h3>تفاصيل ${esc(work.label)} · ${fmt(days.length)} يوم</h3>`+days.map(day=>reportStateRow(day,work)).join("");
+      rows.innerHTML=$("#singleWorkDaysDetails").open ? days.map(day=>reportStateRow(day,work)).join("") : "";
     }
     function renderCompareWorkReport(){
       const today=todayKey(),ids=["compareFromA","compareToA","compareFromB","compareToB"],inputs=ids.map(id=>$("#"+id));
       const defaults=[[dkAddDays(today,-13),dkAddDays(today,-7)],[dkAddDays(today,-6),today]];
       inputs.forEach((input,index)=>{if(!input.value)input.value=defaults[Math.floor(index/2)][index%2];input.max=today;});
-      const work=reportWorkForKey($("#compareWorkSelect").value),container=$("#compareReportResult");
+      const work=reportWorkForKey($("#singleWorkSelect").value),container=$("#compareReportResult");
       if(!work){container.innerHTML='<p class="hint">فعّل عملًا من الإعدادات عشان يظهر تقريره.</p>';return;}
       const ranges=[[inputs[0].value,inputs[1].value],[inputs[2].value,inputs[3].value]],days=ranges.map(([from,to])=>reportRangeDays(from,to));
       if(days.some(range=>!range)){container.innerHTML='<p class="hint">راجع تواريخ الفترتين، واختار أيامًا لحد النهارده.</p>';return;}
@@ -3690,7 +3739,7 @@ const APP_RELEASE = "2026.12.08.36";
       return null;
     }
     function renderPrayerCommitmentReport(startKey, today, span){
-      const totals = {group:{done:0,total:0,unknown:0}, sunnah:{done:0,total:0}, khatam:{done:0,total:0}, nawafil:{done:0,total:0}};
+      const totals = {fard:{done:0,total:0}, group:{done:0,total:0,unknown:0}, sunnah:{done:0,total:0}, khatam:{done:0,total:0}, nawafil:{done:0,total:0}};
       let savedDays = 0;
       for(let offset=0; offset<span; offset++){
         const day = dkAddDays(startKey, offset);
@@ -3701,12 +3750,15 @@ const APP_RELEASE = "2026.12.08.36";
           const record = (state.finishedDays || []).find(item => item && item.key === day);
           if(record && Array.isArray(record.entries)) entries = record.entries;
         }
-        if(!Array.isArray(entries)) continue;
+        if(!Array.isArray(entries) || !entries.some(entry => /^(p_|n_)/.test(entry?.key))) continue;
         savedDays++;
         entries.forEach(entry => {
           const key = String(entry.key || "");
           const done = Number(entry.value) > 0;
-          if(/^p_.*_fard$/.test(key) && done){
+          if(/^p_.*_fard$/.test(key)){
+            totals.fard.total++;
+            if(!done) return;
+            totals.fard.done++;
             const mode = recordedPrayerMode(entry);
             if(mode){
               totals.group.total++;
@@ -3730,6 +3782,7 @@ const APP_RELEASE = "2026.12.08.36";
           '<span class="wkl">نسبة البند ' + rate + '</span>';
       }
       const cards = [
+        ["الفروض المسجّلة", totals.fard],
         ["الصلاة في جماعة", totals.group],
         ["السنن", totals.sunnah],
         ["ختام الصلاة", totals.khatam],
@@ -3751,7 +3804,11 @@ const APP_RELEASE = "2026.12.08.36";
       const [yr, mo] = ym.split("-").map(Number);
       const daysInMonth = (yr && mo) ? new Date(yr, mo, 0).getDate() : 30;
       const byDay = {};
-      (state.finishedDays || []).forEach(d => { if(d && d.key && d.key.startsWith(ym)) byDay[d.key] = Math.max(Number(byDay[d.key]) || 0, Number(d.pct) || 0); });
+      (state.finishedDays || []).forEach(d => {
+        if(d && !d.pctUnverified && d.key <= today && d.key.startsWith(ym)){
+          byDay[d.key] = Math.max(Number(byDay[d.key]) || 0, Number(d.pct) || 0);
+        }
+      });
       try{
         const livePct = Number(progressParts().pct) || 0;
         if(ym === currentMonth && livePct > 0) byDay[today] = Math.max(Number(byDay[today]) || 0, livePct);
@@ -3841,7 +3898,7 @@ const APP_RELEASE = "2026.12.08.36";
     }
     function moodReportModel(today, moodLog, finishedDays, livePct){
       const byDay = {};
-      (finishedDays || []).forEach(d => { if(d && d.key) byDay[d.key] = Math.max(Number(byDay[d.key]) || 0, Number(d.pct) || 0); });
+      (finishedDays || []).forEach(d => { if(d && !d.pctUnverified && d.key) byDay[d.key] = Math.max(Number(byDay[d.key]) || 0, Number(d.pct) || 0); });
       if(typeof livePct === "number" && livePct > 0) byDay[today] = Math.max(Number(byDay[today]) || 0, livePct);
       const log = moodLog || {};
       const strip = Array.from({length:14}, (_, i) => {
@@ -3850,24 +3907,7 @@ const APP_RELEASE = "2026.12.08.36";
         const info = rec && MOOD_MAP[rec.mood] ? MOOD_MAP[rec.mood] : null;
         return {day, mood:info ? info.id : null, label:info ? info.label : "بلا تسجيل", color:info ? info.color : "", pct:byDay[day] != null ? byDay[day] : null, note:rec?.note || ""};
       });
-      const start30 = dkAddDays(today, -29);
-      const buckets = {};
-      let totalMoodDays = 0;
-      Object.keys(log).forEach(day => {
-        if(day < start30 || day > today) return;
-        const rec = log[day];
-        if(!rec || !MOOD_MAP[rec.mood]) return;
-        totalMoodDays++;
-        const b = buckets[rec.mood] || (buckets[rec.mood] = {id:rec.mood, count:0, pctSum:0, pctDays:0});
-        b.count++;
-        if(byDay[day] != null){ b.pctSum += byDay[day]; b.pctDays++; }
-      });
-      const summary = MOOD_STATES.map(m => {
-        const b = buckets[m.id];
-        if(!b || b.count < 1) return null;
-        return {id:m.id, label:m.label, color:m.color, count:b.count, avgPct:b.pctDays ? Math.round(b.pctSum / b.pctDays) : null};
-      }).filter(Boolean);
-      return {strip, summary, totalMoodDays, ready:totalMoodDays >= 7};
+      return strip;
     }
     function renderMoodDaily(){
       const wrap = $("#moodDailyWrap"), chips = $("#moodChips"), msg = $("#moodMsg"), noteRow = $("#moodNoteRow"), noteInput = $("#moodNoteInput");
@@ -3902,31 +3942,19 @@ const APP_RELEASE = "2026.12.08.36";
       const today = todayKey();
       let livePct = 0;
       try{ livePct = Number(progressParts().pct) || 0; }catch(e){}
-      const model = moodReportModel(today, state.moodLog, state.finishedDays, livePct);
-      const anyStrip = model.strip.some(d => d.mood);
-      if(!anyStrip && model.totalMoodDays === 0){
-        body.innerHTML = '<p class="hint" style="margin:0">لو سجّلت حال قلبك اليوم (اختياريًا في آخر صفحة «يومي»)، هتظهر هنا قراءة هادئة لتطور حال قلبك وعلاقته بمداومتك على الورد.</p>';
+      const strip = moodReportModel(today, state.moodLog, state.finishedDays, livePct);
+      const anyStrip = strip.some(d => d.mood);
+      if(!anyStrip){
+        body.innerHTML = '<p class="hint" style="margin:0">لسه مفيش تسجيل لحال القلب في آخر ١٤ يوم. تقدر تضيف تسجيل من صفحة «يومي».</p>';
         return;
       }
       const selectedDay = body.querySelector('[data-mood-day][aria-pressed="true"]')?.dataset.moodDay;
-      const stripHTML = '<div class="mood-strip" role="group" aria-label="حال القلب خلال آخر ١٤ يومًا">' + model.strip.map(d => {
+      const stripHTML = '<div class="mood-strip" role="group" aria-label="حال القلب خلال آخر ١٤ يومًا">' + strip.map(d => {
         const dayNum = fmt(Number(d.day.slice(-2)));
         const summary = d.day + " · " + d.label + (d.pct != null ? " · إنجاز " + fmt(d.pct) + "٪" : "") + (d.note ? " · " + d.note : "");
         return `<button type="button" class="mood-day-dot" data-mood-day="${d.day}" data-mood-summary="${esc(summary)}" aria-label="يوم ${dayNum} · ${esc(d.label)}" aria-pressed="false"><i style="${d.color ? "background:" + d.color + ";border-color:" + d.color : ""}" aria-hidden="true"></i><span>${dayNum}</span></button>`;
       }).join("") + '</div><p class="hint" id="moodDaySummary" aria-live="polite"></p>';
-      let statsHTML = "";
-      if(!model.ready){
-        const left = 7 - model.totalMoodDays;
-        statsHTML = `<p class="hint" style="margin:.4rem 0 0">سجّلت ${fmt(model.totalMoodDays)} يوم في آخر ٣٠ يومًا. ملخص العلاقة بين حال القلب والالتزام يظهر بعد إكمال ٧ أيام تسجيل (متبقي ${fmt(left)} يوم) عشان تكون الصورة صادقة ومتزنة.</p>`;
-      } else {
-        statsHTML = '<div style="margin-top:.45rem">' + model.summary.map(row => {
-          const pctTxt = row.avgPct != null ? fmt(row.avgPct) + "٪" : "—";
-          const gentle = (row.id === "tired" || row.id === "heavy") && row.avgPct != null && row.avgPct > 0
-            ? ` <span class="hint" style="font-size:.74rem">(ثباتٌ يُحمد)</span>` : "";
-          return `<div class="mood-stat-row"><span><span style="display:inline-block;width:.55rem;height:.55rem;border-radius:50%;background:${row.color};margin-inline-end:.35rem"></span><b>${row.label}</b> <span class="hint">(${fmt(row.count)} يوم)</span></span><span>متوسط الإنجاز: <b>${pctTxt}</b>${gentle}</span></div>`;
-        }).join("") + '</div>';
-      }
-      body.innerHTML = stripHTML + statsHTML;
+      body.innerHTML = stripHTML;
       if(selectedDay){
         const selected = Array.from(body.querySelectorAll("[data-mood-day]")).find(day => day.dataset.moodDay === selectedDay);
         if(selected) showMoodDay(selected);
@@ -3939,18 +3967,109 @@ const APP_RELEASE = "2026.12.08.36";
       $("#moodDaySummary").textContent = button.dataset.moodSummary;
     }
     function renderDetailedWorks(){
-      if(!$("#singleWorkDetails").open && !$("#compareWorkDetails").open) return;
-      fillReportWorkSelects();
-      if($("#singleWorkDetails").open) renderSingleWorkReport();
+      if(!$("#singleWorkDetails").open) return;
+      fillReportWorkSelect();
+      renderSingleWorkReport();
       if($("#compareWorkDetails").open) renderCompareWorkReport();
+    }
+    function cleanReportFocus(value){
+      if(!value || typeof value.key !== "string" || !/^[\w-]{1,120}$/.test(value.key) ||
+        !Number.isInteger(value.days) || value.days < 1 || value.days > 7) return null;
+      return {key:value.key, days:value.days};
+    }
+    function openReportWork(key, start, end){
+      $("#singleWorkDetails").open = true;
+      $("#singleReportFrom").value = start;
+      $("#singleReportTo").value = end;
+      fillReportWorkSelect(key);
+      selectReportTab($("#reportTabDetails"));
+      $("#singleWorkSelect").focus();
+    }
+    function reportFocusWorkChoices(){
+      return reportWorkChoices().filter(work => !work.children);
+    }
+    function renderReportFollowUp(period, start, today){
+      const box = $("#reportFollowUp"), result = $("#reportFollowUpResult");
+      const editor = $("#reportGoalEditor"), weekly = period === "weekly";
+      box.hidden = true;
+      if(!weekly && period !== "monthly") return;
+      const focus = weekly ? state.reportFocus : null;
+      const length = dkDaysBetween(start,today) + (focus ? 1 : 0);
+      if(!weekly && length < 3) return;
+      const choices = reportFocusWorkChoices();
+      const work = focus ? choices.find(item => item.key === focus.key) : null;
+      const days = Array.from({length}, (_, i) => dkAddDays(start,i))
+        .filter(day => !isOzrDay(day,today) && !isJabrDay(day));
+      let detail = work;
+      const required = Math.max(3, Math.ceil(days.length / 2));
+      const records = work || (!focus && days.length >= required) ?
+        Object.fromEntries(state.finishedDays.filter(record => record?.key >= start && record.key <= today).map(record => [record.key, record])) : {};
+      if(focus && work){
+        const counts = reportSummaryCounts(days,work,records);
+        const remaining = Math.max(0, focus.days - counts.done);
+        result.innerHTML = `<p><strong>هدف الأسبوع · ${esc(work.label)}</strong></p>
+          <p>الأيام المكتملة ${fmt(counts.done)} · الهدف ${fmt(focus.days)} · ${remaining === 0 ? "الهدف تحقق" : "المتبقي " + fmt(remaining)}</p>
+          <p class="hint">أيام المتابعة اللي فيها بيانات · ${fmt(counts.known)} من ${fmt(days.length)} حتى اليوم.</p>`;
+      }else if(focus){
+        result.innerHTML = '<p class="hint">العمل المثبّت مش متاح حاليًا. تقدر تختار عملًا تاني أو تلغي التثبيت.</p>';
+      }else{
+        detail = days.length < required ? null : choices
+          .map(work => ({...work, ...reportSummaryCounts(days,work,records)}))
+          .filter(work => work.known >= required && work.known > work.done)
+          .sort((a,b) => a.rate - b.rate || b.known - a.known)[0];
+        result.innerHTML = detail ? `<p><strong>عمل مقترح للمتابعة</strong></p><p>${esc(detail.label)} · اكتمل في ${fmt(detail.done)} من ${fmt(detail.known)} أيام فيها بيانات.</p>` : "";
+      }
+      if(detail){
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn ghost small";
+        button.id = "openFollowUpWork";
+        button.textContent = "شوف تفاصيل العمل";
+        button.onclick = () => openReportWork(detail.key,start,focus ? today : dkAddDays(today,-1));
+        result.appendChild(button);
+      }
+      editor.hidden = !weekly || (!choices.length && !focus);
+      box.hidden = !detail && !focus && editor.hidden;
+      if(editor.hidden) return;
+      const form = $("#reportGoalForm");
+      const sameProfile = form.dataset.profile === state.userId;
+      const workSelect = $("#reportGoalWork"), daysSelect = $("#reportGoalDays");
+      const draft = sameProfile && editor.open;
+      const selected = draft ? workSelect.value : focus?.key || detail?.key;
+      if(!sameProfile) editor.open = false;
+      form.dataset.profile = state.userId;
+      $("#reportGoalEditorLabel").textContent = focus ? "تعديل هدف الأسبوع" : "اختار هدف الأسبوع";
+      $("#clearReportGoal").hidden = !focus;
+      workSelect.innerHTML = '<option value="">اختار عملًا يوميًا</option>' + choices.map(item =>
+        `<option value="${esc(item.key)}">${esc(item.label)}</option>`).join("");
+      workSelect.value = choices.some(item => item.key === selected) ? selected : "";
+      if(!draft) daysSelect.value = focus?.days ?? 3;
+    }
+    function saveReportFocus(focus){
+      const previous = state.reportFocus;
+      state.reportFocus = focus;
+      if(!saveData({keepImages:true})){
+        state.reportFocus = previous;
+        toast("تعذّر حفظ هدف المتابعة.");
+        return;
+      }
+      $("#reportGoalEditor").open = false;
+      renderReports();
+      $("#reportGoalEditorLabel").focus();
     }
     function reportProgressModel(period, today, records, live){
       const range = reportDateRange(period, today);
       const byDay = Object.create(null);
+      const plans = Object.create(null), weights = Object.create(null);
       for(const record of records){
-        if(!record || !dataDate(record.key) || record.key > today || record.pct == null || record.pct === "") continue;
+        if(!record || record.pctUnverified || !dataDate(record.key) || record.key > today || record.pct == null || record.pct === "") continue;
         const pct = Number(record.pct);
-        if(Number.isFinite(pct)) byDay[record.key] = Math.max(byDay[record.key] || 0, Math.min(100, Math.max(0, pct)));
+        if(!Number.isFinite(pct)) continue;
+        byDay[record.key] = Math.max(byDay[record.key] || 0, Math.min(100, Math.max(0, pct)));
+        if(record.weightMode) weights[record.key] = record.weightMode;
+        if(record.entries?.length && record.entries.every(entry => entry?.key)){
+          plans[record.key] = JSON.stringify(record.entries.map(entry => [entry.key, entry.target]).sort((a,b) => a[0].localeCompare(b[0])));
+        }
       }
       if(live > 0 || Object.hasOwn(byDay,today)) byDay[today] = live;
       const stats = (start,end) => {
@@ -3969,14 +4088,16 @@ const APP_RELEASE = "2026.12.08.36";
       const current = stats(range.start,dkAddDays(range.start,days-1));
       const prior = stats(previous.start,dkAddDays(previous.start,days-1));
       const required = Math.max(2,Math.ceil(days/2));
-      const delta = current.count >= required && prior.count >= required ? current.average - prior.average : null;
-      return {byDay,summary,comparison:{days,current,prior,delta}};
+      const comparedDays = [...Object.keys(current.recorded), ...Object.keys(prior.recorded)];
+      const changed = [plans,weights].some(values => new Set(comparedDays.map(key => values[key]).filter(Boolean)).size > 1);
+      const delta = !changed && current.count >= required && prior.count >= required ? current.average - prior.average : null;
+      return {byDay,summary,comparison:{days,current,prior,delta,changed}};
     }
-    function reportProgressHTML(model){
+    function reportProgressHTML(model, period){
       const {summary,comparison} = model;
       const pct = value => value === null ? "—" : fmt(value) + "٪";
       const count = dkDaysBetween(summary.start,summary.end) + 1;
-      const main = `<p class="hint report-overview-dates">${reportRangeLabel(summary)}</p>
+      const main = `<p class="hint report-overview-dates">${period === "weekly" ? "السبت إلى الجمعة · " : ""}${reportRangeLabel(summary)}</p>
         <dl class="report-overview-stats">
           <div><dt>متوسط الإنجاز</dt><dd>${pct(summary.average)}</dd></div>
           <div><dt>أيام مسجّلة</dt><dd>${fmt(summary.count)} <small>من ${fmt(count)}</small></dd></div>
@@ -3984,13 +4105,14 @@ const APP_RELEASE = "2026.12.08.36";
         </dl>`;
       if(!comparison) return main + (summary.count ? "" : '<p class="hint">لسه مفيش إنجاز مسجّل النهارده.</p>');
       if(!comparison.days) return main + '<p class="hint">المقارنة بتظهر بعد انتهاء أول يوم من الفترة.</p>';
-      const {days,current,prior,delta} = comparison;
+      const {days,current,prior,delta,changed} = comparison;
       const row = (label,window) => `<div class="report-overview-row">
         <div class="rowflex report-overview-row-head"><strong>${label}</strong><b>${pct(window.average)}</b></div>
         <div class="progress" aria-hidden="true"><i style="width:${window.average ?? 0}%"></i></div>
         <p class="hint">${reportRangeLabel(window)} · ${fmt(window.count)} من ${fmt(days)} أيام مسجّلة</p>
       </div>`;
-      const insight = delta === null ? "المقارنة بتحتاج تسجيل يومين على الأقل ونصف أيام كل فترة." :
+      const insight = changed ? "الأعمال أو طريقة الحساب اتغيّرت بين الأيام المسجّلة." :
+        delta === null ? "المقارنة بتحتاج تسجيل يومين على الأقل ونصف أيام كل فترة." :
         delta === 0 ? "متوسط الإنجاز متساوٍ" : (delta > 0 ? "ارتفاع" : "انخفاض") + " " + fmt(Math.abs(delta)) + " نقطة مئوية";
       return main + `<section class="report-overview-comparison" aria-labelledby="reportComparisonTitle">
         <h3 id="reportComparisonTitle">${insight}</h3>
@@ -4018,71 +4140,31 @@ const APP_RELEASE = "2026.12.08.36";
       const note = all.length > shown.length ? '<p class="hint" style="margin:.5rem 0 0">بيظهر آخر ٣٠ يوم مسجّل — وفيه ' + fmt(all.length - shown.length) + ' يوم أقدم في الفترة دي.</p>' : "";
       $("#reportDayLog").innerHTML = rows + note;
     }
-    function renderTodayBreakdown(){
-      const average = values => values.length ? Math.round(values.reduce((sum, v) => sum + Math.min(1, Math.max(0, v || 0)), 0) * 100 / values.length) : null;
-      const activePrayers = PRAYERS.some(p => actOn("p_" + p.id)) || NAWAFIL.some(([id]) => actOn("n_" + id));
-      const activeQuran = secOn("quran") ? ["read", "mem", "rev"].filter(k => actOn("q_" + k)) : [];
-      const q = state.quran;
-      const visibleCats = [
-        ["الصلوات والسنن والختم", activePrayers ? matrixPctCalc() : null],
-        ["الورد الصباحي والمسائي", average(["morning","evening"].filter(wardEnabled).map(k => state.wird[k] ? 1 : 0))],
-        ["الأذكار العددية", average(state.counters.filter(c => actOn("c_" + c.id)).map(c => c.count / c.target))],
-        ["الذكر الليلي", actOn("night") ? average([state.night.today / state.night.target]) : null],
-        ["القرآن", average(activeQuran.map(k => k === "read" ? quranReadingProgress(q).fraction : q[k] / Math.max(1, Number(q[k + "Target"]) || 1)))]
-      ].filter(([,value]) => value !== null);
-      $("#reportTodayBreakdown").innerHTML = visibleCats.length ? visibleCats.map(([label,v]) =>
-        `<div class="report-category"><div class="rowflex report-overview-row-head"><span>${label}</span><b>${fmt(v)}٪</b></div><div class="progress" aria-hidden="true"><i style="width:${v}%"></i></div></div>`
-      ).join("") : '<p class="hint">فعّل أعمال اليوم من الإعدادات عشان تظهر نسبها هنا.</p>';
-    }
-    function renderRecentTrend(byDay,today){
-      const hideOzr = !!(state.gam && state.gam.ozr && state.gam.ozr.hideCalendar);
-      const days = Array.from({length:7}, (_, i) => {
-        const key = dkAddDays(today, i - 6);
-        const jabr = isJabrDay(key);
-        const ozr = !hideOzr && isOzrDay(key,today);
-        return {
-          date:key === today ? "اليوم" : dkParse(key).toLocaleDateString("ar-EG", {day:"numeric", month:"numeric"}),
-          pct:byDay[key] === undefined ? null : byDay[key],
-          special: byDay[key] === undefined ? (jabr ? "jabr" : ozr ? "ozr" : "") : ""
-        };
-      });
-      const trendLabel = days.map(d => d.date + " " + (d.special === "jabr" ? "جبر" : d.special === "ozr" ? "عذر" : d.pct === null ? "بلا تسجيل" : fmt(d.pct) + "٪")).join("، ");
-      $("#trendChart").innerHTML = `<svg viewBox="0 0 320 130" width="100%" role="img" aria-label="${esc(trendLabel)}" style="direction:ltr">
-        <line x1="30" y1="10" x2="30" y2="105" stroke="var(--line)"/><line x1="30" y1="105" x2="310" y2="105" stroke="var(--line)"/>
-        ${days.map((d, i) => {
-          const x = 45 + i * 42;
-          const h = d.pct !== null ? Math.max(1, d.pct / 100 * 85) : d.special ? 42 : 0;
-          const y = 105 - h;
-          const fill = d.special === "jabr" ? "var(--green2)" : d.special === "ozr" ? "var(--gold)" : "var(--green)";
-          const bar = (d.pct === null && !d.special) ? "" : `<rect x="${x - 12}" y="${y}" width="24" height="${h}" rx="4" fill="${fill}"${d.special ? ' opacity="0.55"' : ''}/>`;
-          const label = d.special === "jabr" ? "جبر" : d.special === "ozr" ? "عذر" : d.pct === null ? "—" : fmt(d.pct) + "٪";
-          return bar + `<text x="${x}" y="${y - 5}" text-anchor="middle" font-size="11" fill="var(--ink)">${label}</text><text x="${x}" y="122" text-anchor="middle" font-size="9" fill="var(--muted)">${d.date}</text>`;
-        }).join("")}
-      </svg><p class="hint" style="margin:0">الشرطة تعني إن اليوم بلا تسجيل.</p>`;
-    }
     function renderReports(){
       if(!state.user) return;
       if(!$("#reportPanelHistory").hidden){
         renderMonthlyTree();
         if($("#reportYearCalendar").open) renderYearHeatmap();
+        if($("#annualReviewCard").open) renderAnnualReview();
+        if($("#pointsReportCard").open) renderPointsReport();
         renderMoodReport();
         return;
       }
       if(!$("#reportPanelDetails").hidden){
-        renderPointsReport();
-        renderDhikrStats();
         renderDetailedWorks();
+        if($("#reportDhikrDetails").open) renderDhikrStats();
         return;
       }
       const period = $("#reportPeriod").value || "weekly";
       const today = todayKey(), model = reportProgressModel(period,today,state.finishedDays || [],progressParts().pct);
-      $("#reportBars").innerHTML = reportProgressHTML(model);
+      $("#reportBars").innerHTML = reportProgressHTML(model,period);
+      const monthlyTrend = $("#reportMonthlyTrend");
+      monthlyTrend.hidden = period !== "monthly";
+      if(!monthlyTrend.hidden && monthlyTrend.open) renderMonthlyTrend(model.summary);
+      renderReportFollowUp(period,model.summary.start,today);
       if($("#reportLogDetails").open) renderReportDayLog(model.summary.recorded,model.summary.start,today);
-      if($("#reportBreakdownDetails").open) renderTodayBreakdown();
-      if($("#reportTrendDetails").open) renderRecentTrend(model.byDay,today);
-      if($("#reportWeekDetails").open) renderWeeklySummary();
+      if($("#reportWeekDetails").open && $("#wardYesterdayForm").dataset.day !== dkAddDays(today,-1)) renderWardYesterday();
       if($("#reportPrayerDetails").open) renderPrayerCommitmentReport(model.summary.start,today,dkDaysBetween(model.summary.start,today)+1);
-      if($("#annualReviewCard").open) renderAnnualReview();
     }
     function pointsReportModel(today, period, totals, liveDay = today){
       const first = period === "weekly" ? dkAddDays(today, -((dkParse(today).getDay() + 1) % 7)) : today.slice(0,7) + "-01";
@@ -4127,7 +4209,7 @@ const APP_RELEASE = "2026.12.08.36";
       if(!box || !state.user) return;
       const today = todayKey();
       const byDay = {};
-      (state.finishedDays || []).forEach(d => { if(d && d.key) byDay[d.key] = Math.max(Number(byDay[d.key]) || 0, Number(d.pct) || 0); });
+      (state.finishedDays || []).forEach(d => { if(d && !d.pctUnverified && d.key) byDay[d.key] = Math.max(Number(byDay[d.key]) || 0, Number(d.pct) || 0); });
       const cells = [];
       for(let i = 364; i >= 0; i--){
         const k = dkAddDays(today, -i);
@@ -4142,8 +4224,6 @@ const APP_RELEASE = "2026.12.08.36";
       }
       box.innerHTML = `<div class="hm-scroll"><div class="hm-grid">${cells.join("")}</div></div><p class="hint" style="margin:.4rem 0 0">بلا تسجيل · بداية · محفوظ · كامل · جبر/عذر</p>`;
     }
-    $("#singleWorkDetails").addEventListener("toggle", renderDetailedWorks);
-    $("#compareWorkDetails").addEventListener("toggle", renderDetailedWorks);
     $("#treeMonth").addEventListener("change", renderMonthlyTree);
     $("#monthlyTreeWrap").addEventListener("click", e => {
       const branch = e.target.closest("[data-tree-day]");
@@ -4193,12 +4273,18 @@ const APP_RELEASE = "2026.12.08.36";
       }
     });
     $("#reportPeriod").addEventListener("change", renderReports);
-    for(const id of ["reportLogDetails","reportBreakdownDetails","reportTrendDetails","reportWeekDetails","reportPrayerDetails","reportYearCalendar"]){
+    $("#reportGoalForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const focus = cleanReportFocus({key:$("#reportGoalWork").value, days:Number($("#reportGoalDays").value)});
+      if(focus && reportFocusWorkChoices().some(item => item.key === focus.key)) saveReportFocus(focus);
+    });
+    $("#clearReportGoal").addEventListener("click", () => saveReportFocus(null));
+    for(const id of ["reportLogDetails","reportWeekDetails","reportPrayerDetails","reportYearCalendar","pointsReportCard","reportDhikrDetails","singleWorkDetails","singleWorkDaysDetails","compareWorkDetails","reportMonthlyTrend"]){
       $("#" + id).addEventListener("toggle", event => {
         if(event.currentTarget.open && $("#page-reports").classList.contains("active")) renderReports();
       });
     }
-    ["singleWorkSelect","singleReportFrom","singleReportTo","compareWorkSelect","compareFromA","compareToA","compareFromB","compareToB"].forEach(id => $("#"+id).addEventListener("change", renderReports));
+    ["singleWorkSelect","singleReportFrom","singleReportTo","compareFromA","compareToA","compareFromB","compareToB"].forEach(id => $("#"+id).addEventListener("change", renderReports));
     document.addEventListener("click", event => {
       const button=event.target.closest("[data-report-day]");
       if(button) showDayReview(button.dataset.reportDay);
@@ -4257,11 +4343,47 @@ const APP_RELEASE = "2026.12.08.36";
       const format = k => dkParse(k).toLocaleDateString("ar-EG", {day:"numeric", month:"short", year:"numeric"});
       return start === end ? format(start) : format(start) + " – " + format(end);
     }
+    function monthlyTrendModel(summary){
+      const rows = [];
+      const last = dkAddDays(summary.end,-1);
+      for(let start = summary.start; start <= last;){
+        const weekEnd = dkAddDays(reportDateRange("weekly", start).start,6);
+        const end = weekEnd < last ? weekEnd : last;
+        const days = dkDaysBetween(start,end) + 1;
+        let count = 0, sum = 0;
+        for(let day = start; day <= end; day = dkAddDays(day,1)){
+          const value = summary.recorded[day];
+          if(!Number.isFinite(value)) continue;
+          count++;
+          sum += value;
+        }
+        rows.push({start,end,days,count,average:count ? Math.round(sum/count) : null});
+        start = dkAddDays(end,1);
+      }
+      return rows;
+    }
+    function renderMonthlyTrend(summary){
+      const rows = monthlyTrendModel(summary);
+      const body = $("#monthlyTrendBody");
+      if(!rows.length){
+        body.innerHTML = '<p class="hint">تطوّر الشهر بيظهر بعد انتهاء أول يوم منه.</p>';
+        return;
+      }
+      body.innerHTML = '<p class="hint">متوسط الأيام اللي اتسجّلت لحد امبارح. كل صف يجمع أيام الأسبوع من السبت للجمعة داخل الشهر.</p>' +
+        '<ul class="monthly-trend-list" role="list">' + rows.map(row => {
+          const value = row.average === null ? "مفيش بيانات" : fmt(row.average) + "٪";
+          const bar = row.average === null ? "" : '<div class="progress" aria-hidden="true"><i style="width:' + row.average + '%"></i></div>';
+          return `<li class="monthly-trend-row">
+            <div class="rowflex"><span>${reportRangeLabel(row)}</span><strong>${value}</strong></div>
+            ${bar}<p class="hint">${fmt(row.count)} من ${fmt(row.days)} أيام مسجّلة</p>
+          </li>`;
+        }).join("") + '</ul>';
+    }
     function renderAnnualReview(){
       if(!state.user || !$("#annualReviewCard").open) return;
       const today = todayKey(), range = reportDateRange("yearly",today);
       const year = today.slice(0,4);
-      const days = Object.fromEntries(state.finishedDays.filter(d => d.key >= range.start && d.key <= today).map(d => [d.key,d.pct]));
+      const days = Object.fromEntries(state.finishedDays.filter(d => !d.pctUnverified && d.key >= range.start && d.key <= today).map(d => [d.key,d.pct]));
       const live = progressParts().pct;
       if(live > 0) days[today] = live;
       const months = {}, moods = {};
@@ -5885,57 +6007,6 @@ const APP_RELEASE = "2026.12.08.36";
       return wardWindow(null).done;
     }
 
-    function weekStats(range){
-      const records = state.finishedDays.filter(d => d.key >= range.start && d.key <= range.end);
-      const today = todayKey(), first = state.wardTrackingStart || today;
-      let morning = 0, evening = 0, both = 0, partial = 0, observed = 0;
-      for(let day = range.start; day <= range.end; day = dkAddDays(day,1)){
-        if(day >= first) observed++;
-        if(wardDayStatus(day,"morning") === "done") morning++;
-        if(wardDayStatus(day,"evening") === "done") evening++;
-        const status = wardDayStatus(day,null);
-        if(status === "done") both++;
-        if(status === "partial") partial++;
-      }
-      const avg = records.length ? Math.round(records.reduce((sum,d)=>sum + d.pct,0) / records.length) : null;
-      const dh = DHIKR_SERIES.reduce((sum,[id])=>sum + dhikrPeriodTotals(state.dhikrLog,id,range).total,0);
-      return {morning,evening,both,partial,observed,avg,dh};
-    }
-    function renderWeeklySummary(){
-      const el = $("#gamiWeek");
-      if(!el || !state.user) return;
-      const today = todayKey(), current = reportDateRange("weekly",today);
-      const reviewingPrevious = $("#weekSummaryPeriod").value === "previous";
-      const range = reviewingPrevious ? {start:dkAddDays(current.start,-7),end:dkAddDays(current.start,-1)} : current;
-      const comparison = {start:dkAddDays(range.start,-7),end:dkAddDays(range.end,-7)};
-      const cur = weekStats(range), prev = weekStats(comparison);
-      const comparable = cur.observed > 0 && prev.observed === cur.observed;
-      const pct = n => n === null ? "—" : fmt(n) + "٪";
-      const days = n => fmt(n) + " من " + fmt(cur.observed);
-      const rows = [
-        ["الورد الصباحي المكتمل",days(cur.morning),fmt(prev.morning)],
-        ["الورد المسائي المكتمل",days(cur.evening),fmt(prev.evening)],
-        ["أيام اكتمل فيها الوردان",fmt(cur.both),fmt(prev.both)],
-        ["أيام فيها قراءة جزئية فقط",fmt(cur.partial),fmt(prev.partial)],
-        ["متوسط إنجاز الأيام المسجّلة",pct(cur.avg),pct(prev.avg)],
-        ["إجمالي الذكر",fmt(cur.dh),fmt(prev.dh)]
-      ];
-      const light = Math.max(0,Math.min(1,(cur.avg || 0)/100));
-      const endFriday = dkAddDays(range.start,6);
-      el.innerHTML = `<p class="hint">السبت إلى الجمعة · ${reportRangeLabel({start:range.start,end:endFriday})}${range.end < endFriday ? " · حتى " + reportRangeLabel({start:range.end,end:range.end}) : ""}</p>
-        <div class="rowflex" style="margin:.55rem 0;gap:.65rem">
-          <svg width="46" height="48" viewBox="0 0 46 48" aria-hidden="true">
-            <circle cx="23" cy="24" r="20" fill="#f3c669" opacity="${(light * .6).toFixed(3)}"/>
-            <path d="M18 12V9a5 5 0 0 1 10 0v3" fill="none" stroke="var(--gold)" stroke-width="2"/>
-            <rect x="13" y="12" width="20" height="28" rx="5" fill="#ffc64e" fill-opacity="${(light * .9).toFixed(3)}" stroke="var(--gold)" stroke-width="1.8"/>
-            <path d="M23 17Q31 27 23 33Q15 27 23 17Z" fill="#ffb33e" opacity="${light.toFixed(3)}"/>
-          </svg>
-          <div><b>سراج الأسبوع · ${pct(cur.avg)}</b><div class="hint">متوسط إنجاز الأيام المسجّلة</div></div>
-        </div><div class="week-grid">${rows.map(([label,value,prior])=>
-          `<div class="wk"><span class="wkl">${label}</span><span class="wkv">${value}</span>${comparable ? `<span class="hint">السابق: ${prior}</span>` : ""}</div>`
-        ).join("")}</div>${comparable ? `<p class="hint">الفترة المقابلة: ${reportRangeLabel(comparison)}</p>` : ""}`;
-    }
-    $("#weekSummaryPeriod").addEventListener("change",renderWeeklySummary);
     /* ---------- تقدّم الاسم الحالي في الذكر الليلي ---------- */
     function nightMilesHTML(){
       const n = state.night, cur = NIGHT_NAMES[n.nameIdx];

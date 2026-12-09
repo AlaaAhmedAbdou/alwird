@@ -14,8 +14,8 @@ test("manifest.webmanifest allows any orientation", () => {
   assert.equal(manifest.orientation, "any");
 });
 
-test("yearly heatmap card and lazy renderYearHeatmap exist alongside 7-day trendChart", () => {
-  assert(html.includes('id="trendChart"'));
+test("yearly heatmap remains available in the report history and renders on demand", () => {
+  assert(!html.includes('id="trendChart"'));
   assert(html.includes('id="yearHeatmap"'));
   assert(html.includes(".hm-scroll{overflow-x:auto"));
   assert(appJs.includes("function renderYearHeatmap()"));
@@ -146,39 +146,14 @@ test("Mood feature (حال القلب اليوم) is optional, local-only, sanit
   assert.deepEqual(Object.keys(cleaned), ["2026-12-08"]);
   assert.equal(cleaned["2026-12-08"].note, "يوم طيب");
 
-  // Report model requires 7 days before showing adherence breakdown
   const today = "2026-12-08";
-  const under7 = moodReportModel(today, { "2026-12-08": { mood: "sakina" } }, [], 80);
-  assert.equal(under7.strip.length, 14);
-  assert.equal(under7.ready, false);
-  assert.equal(under7.totalMoodDays, 1);
-
-  const log7 = {
-    "2026-12-02": { mood: "sakina" },
-    "2026-12-03": { mood: "sakina" },
-    "2026-12-04": { mood: "tired" },
-    "2026-12-05": { mood: "tired" },
-    "2026-12-06": { mood: "steady" },
-    "2026-12-07": { mood: "gratitude" },
-    "2026-12-08": { mood: "sakina" }
-  };
-  const finished = [
-    { key: "2026-12-02", pct: 90 },
-    { key: "2026-12-03", pct: 80 },
-    { key: "2026-12-04", pct: 50 },
-    { key: "2026-12-05", pct: 60 },
-    { key: "2026-12-06", pct: 70 },
-    { key: "2026-12-07", pct: 85 }
-  ];
-  const full = moodReportModel(today, log7, finished, 100);
-  assert.equal(full.ready, true);
-  assert.equal(full.totalMoodDays, 7);
-  const sakina = full.summary.find(s => s.id === "sakina");
-  const tired = full.summary.find(s => s.id === "tired");
-  assert.equal(sakina.count, 3);
-  assert.equal(sakina.avgPct, 90); // (90+80+100)/3
-  assert.equal(tired.count, 2);
-  assert.equal(tired.avgPct, 55); // (50+60)/2
+  const strip = moodReportModel(today, cleaned, [{key:"2026-12-07",pct:0}], 80);
+  assert.equal(strip.length, 14);
+  assert.equal(strip.at(-3).pct, null);
+  assert.equal(strip.at(-2).pct, 0);
+  assert.equal(strip.at(-1).mood, "sakina");
+  assert.equal(strip.at(-1).note, "يوم طيب");
+  assert.equal(strip.at(-1).pct, 80);
 });
 
 console.log(`${passed} Batch 4 tests passed`);
