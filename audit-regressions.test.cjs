@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const test = require("node:test");
 const vm = require("node:vm");
+const {gzipSync} = require("node:zlib");
 const {webcrypto} = require("node:crypto");
 
 const read = name => fs.readFileSync(__dirname + "/" + name, "utf8");
@@ -26,6 +27,16 @@ test("all files declare the same release", () => {
   assert.equal(textBundle.release, version);
   assert(html.includes('src="app.js?v=' + version + '"'));
   assert(html.includes('dir="ltr">' + version + "</bdi>"));
+});
+
+test("initial interface download estimate stays close to the bundled assets", () => {
+  const label = html.match(/id="appInterfaceDownloadKb"[^>]*>(\d+)<\/bdi>/);
+  assert(label, "missing initial interface download estimate");
+  const bytes = gzipSync(html.replace(/\r\n/g,"\n")).byteLength +
+    gzipSync(app.replace(/\r\n/g,"\n")).byteLength +
+    gzipSync(fs.readFileSync(__dirname + "/fonts/Amiri-Regular.ttf")).byteLength +
+    fs.statSync(__dirname + "/images/library-1.jpg").size;
+  assert(Math.abs(Number(label[1]) - bytes / 1000) <= 5, "update the rounded download estimate after a size change");
 });
 
 test("legacy adhkar migrate only after defaults load and keep customized text once", () => {
