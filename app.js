@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.10.43";
+const APP_RELEASE = "2026.12.10.44";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -1080,6 +1080,7 @@ const APP_RELEASE = "2026.12.10.43";
       checkWardReminder();
       checkReminders(new Date(), true);
       checkBackupReminder();
+      maybeOpenDailyWelcomeModal();
     }
     let pinAttempts = 0, pinLockUntil = 0;
     $("#loginForm").addEventListener("submit", async e => {
@@ -1169,28 +1170,34 @@ const APP_RELEASE = "2026.12.10.43";
     }
     $("#logoutBtn").addEventListener("click", () => logoutToLogin(state.user ? state.user.name : ""));
 
-    /* ---------- tabs ---------- */
+    /* ---------- tabs (shallow mobile-friendly back stack) ---------- */
     let navSession = null, navIndex = 0, navTrail = [], returningTo = null;
     function navigationView(){
       const page = $("section.page.active");
       const overlay = $("dialog[open]") || $("#tasbihOverlay.open");
-      return {page:page.id, section:page.querySelector('.section-tabs [aria-selected="true"]')?.id,
-        overlay:overlay?.id, inner:overlay?.querySelector('[role=tab][aria-selected="true"]')?.id};
+      return {page:page ? page.id : "page-daily", overlay:overlay ? overlay.id : undefined};
     }
     function startNavigation(){
       navSession = String(Date.now()) + Math.random();
       if(!$("#page-daily.active")) gotoTab("daily");
       navIndex = 0;
       returningTo = null;
-      navTrail = [navigationView()];
+      navTrail = [{page:"page-daily", overlay:undefined}];
       history.replaceState({navSession, navIndex}, "");
     }
     function recordNavigation(){
       if(!navSession) return;
       const view = navigationView(), old = navTrail[navIndex];
-      const same = other => other && Object.keys(view).every(key => view[key] === other[key]);
+      const same = other => other && view.page === other.page && view.overlay === other.overlay;
       if(same(old)) return;
       if(returningTo !== null) return;
+      // Returning to root daily tab with no overlay collapses the stack back to index 0
+      if(!view.overlay && view.page === "page-daily" && navIndex > 0){
+        returningTo = 0;
+        history.go(-navIndex);
+        return;
+      }
+      // Closing an overlay or leaving page-about returns cleanly to the previous entry
       if((old.overlay && old.overlay !== view.overlay) || old.page === "page-about"){
         let index = navIndex - 1;
         while(index >= 0 && navTrail[index].overlay === old.overlay && old.overlay) index--;
@@ -1201,15 +1208,22 @@ const APP_RELEASE = "2026.12.10.43";
         }
         if(old.overlay && !view.overlay){
           navTrail[navIndex] = view;
+          history.replaceState({navSession, navIndex}, "");
           return;
         }
+      }
+      // Switching between non-daily tabs replaces the single tab layer instead of piling up Back presses
+      if(!old.overlay && !view.overlay && old.page !== "page-daily" && view.page !== "page-daily" && view.page !== "page-about" && navIndex === 1){
+        navTrail[navIndex] = view;
+        history.replaceState({navSession, navIndex}, "");
+        return;
       }
       navTrail.splice(++navIndex, Infinity, view);
       history.pushState({navSession, navIndex}, "");
     }
     const navigationObserver = new MutationObserver(recordNavigation);
-    for(const node of $$("section.page, .section-tabs [role=tab], dialog, #tasbihOverlay")){
-      navigationObserver.observe(node,{attributes:true,attributeFilter:["class","aria-selected","open"]});
+    for(const node of $$("section.page, dialog, #tasbihOverlay")){
+      navigationObserver.observe(node,{attributes:true,attributeFilter:["class","open"]});
     }
     window.addEventListener("popstate", event => {
       if(!navSession || event.state?.navSession !== navSession) return;
@@ -1226,15 +1240,14 @@ const APP_RELEASE = "2026.12.10.43";
         if(dialog.id === view.overlay) continue;
         if(dialog === wardDialog) rememberWardPosition(true);
         if(dialog === quranDialog) rememberQuranPosition();
+        if(dialog.id === "dailyWelcomeModal"){ markTodayMessageRead(); gamiUpdateBar(); }
         dialog.close();
       }
       if($("#tasbihOverlay.open") && view.overlay !== "tasbihOverlay") closeTasbih();
       if(navigationView().page !== view.page){
         if(view.page === "page-about") $("#openAboutPage").click();
-        else gotoTab(view.page.slice(5), view.section);
+        else gotoTab(view.page.slice(5));
       }
-      if(view.section && navigationView().section !== view.section) document.getElementById(view.section)?.click();
-      if(view.inner && navigationView().overlay === view.overlay) document.getElementById(view.inner)?.click();
       navTrail[navIndex] = navigationView();
     });
     $$("#tabsBar button").forEach(b => {
@@ -3567,6 +3580,37 @@ const APP_RELEASE = "2026.12.10.43";
       markTodayMessageRead();
       gamiUpdateBar();
       $("#nowStepToggle").focus({preventScroll:true});
+    });
+    function maybeOpenDailyWelcomeModal(){
+      const modal = $("#dailyWelcomeModal");
+      if(!modal || modal.open || !state.user || !state.gam) return;
+      if($("dialog[open]")) return;
+      const day = todayKey();
+      if(state.gam.msgSeen === day) return;
+      renderDailyQuote(progressParts().pct, $("#welcomeQuoteText"), $("#welcomeQuoteSrc"), null, day);
+      try{
+        const treeMonth = $("#treeMonth");
+        if(treeMonth) treeMonth.value = day.slice(0, 7);
+        renderMonthlyTree();
+        const srcSvg = $("#monthlyTreeWrap svg");
+        const dst = $("#welcomeTreeWrap");
+        if(srcSvg && dst) dst.replaceChildren(srcSvg.cloneNode(true));
+      }catch(e){}
+      try{ modal.showModal(); }catch(e){}
+    }
+    function closeDailyWelcomeModal(openReports = false){
+      const modal = $("#dailyWelcomeModal");
+      markTodayMessageRead();
+      gamiUpdateBar();
+      if(modal && modal.open) modal.close();
+      if(openReports) gotoTab("reports", "reportTabHistory");
+    }
+    $("#welcomeStartBtn")?.addEventListener("click", () => closeDailyWelcomeModal(false));
+    $("#dailyWelcomeClose")?.addEventListener("click", () => closeDailyWelcomeModal(false));
+    $("#welcomeOpenReportsBtn")?.addEventListener("click", () => closeDailyWelcomeModal(true));
+    $("#dailyWelcomeModal")?.addEventListener("cancel", () => {
+      markTodayMessageRead();
+      gamiUpdateBar();
     });
     $("#nowStepToggle").addEventListener("click", () => setNowStepExpanded($("#nowStepDetails").hidden));
     document.addEventListener("click", e => {
