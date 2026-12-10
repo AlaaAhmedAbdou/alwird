@@ -149,3 +149,37 @@ test("season banner lives inside brand-profile, dailyWelcomeModal exists, and Ba
   nav.recordNavigation();
   assert.deepEqual(goes, [-1]);
 });
+
+test("seasonal reminders fire once for Friday night/day and Hijri crescent without Eid collision", () => {
+  const start = app.indexOf("    function checkSeasonalReminders(");
+  const end = app.indexOf("    setInterval(", start);
+  const sent = {}, alerts = [];
+  const makeFn = (dowHour, seasonObj) => new Function(
+    "getTodayPrayerTimes", "cityWallParts", "resolveSeasonBanner", "addNotif",
+    app.slice(start, end) + "return checkSeasonalReminders;"
+  )(
+    () => ({ maghrib: 1080 }),
+    () => dowHour,
+    () => seasonObj,
+    (t, b, c) => alerts.push({ t, b, c })
+  );
+  // Thursday after Maghrib (2026-12-10 is Thursday)
+  const thu = makeFn({ year: 2026, month: 12, day: 10, hour: 19, minute: 0 }, { t: "🌿 ليلة الجمعة المباركة" });
+  assert.equal(thu(new Date("2026-12-10T19:00:00"), "2026-12-10", sent), true);
+  assert.equal(thu(new Date("2026-12-10T19:05:00"), "2026-12-10", sent), false);
+  assert(alerts[0].t.includes("ليلة الجمعة"));
+
+  // Eid al-Fitr (1 Shawwal) does NOT trigger crescent alert
+  const eid = makeFn({ year: 2026, month: 3, day: 20, hour: 9, minute: 0 }, { t: "🎉 عيد فطر مبارك · تقبل الله منا ومنكم" });
+  alerts.length = 0;
+  eid(new Date("2026-03-20T09:00:00"), "2026-03-20", {});
+  assert(!alerts.some(a => a.t.includes("غُرّة")));
+
+  // Regular Hijri 1st (e.g. 1 Rajab) triggers crescent alert once
+  const rajab1 = makeFn({ year: 2026, month: 12, day: 10, hour: 9, minute: 0 }, { t: "🌙 غُرّة وهلال شهر رجب" });
+  const sent2 = {};
+  alerts.length = 0;
+  assert.equal(rajab1(new Date("2026-12-10T09:00:00"), "2026-12-10", sent2), true);
+  assert.equal(rajab1(new Date("2026-12-10T09:30:00"), "2026-12-10", sent2), false);
+  assert(alerts[0].t.includes("غُرّة وهلال شهر رجب"));
+});
