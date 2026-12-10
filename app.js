@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.10.44";
+const APP_RELEASE = "2026.12.10.45";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -4818,12 +4818,28 @@ const APP_RELEASE = "2026.12.10.44";
       {id:"ashura", name:"يوم عاشوراء", month:1, day:10},
       {id:"mawlid-nabawi", name:"المولد النبوي الشريف", month:3, day:12},
       {id:"isra", name:"ليلة الإسراء والمعراج", month:7, day:27, night:true},
-      {id:"nisf-shaban", name:"ليلة النصف من شعبان", month:8, day:15, night:true}
+      {id:"nisf-shaban", name:"ليلة النصف من شعبان", month:8, day:15, night:true},
+      {id:"laylat-qadr", name:"ليلة القدر (الليالي الوترية)", month:9, days:[21,23,25,27,29], night:true}
+    ];
+    const MAWLID_DIRECTORY = [
+      {name:"مولد السيدة زينب (رئيسة الدواوين)", duration:7, calendar:"hijri", month:7},
+      {name:"مولد سيدنا الإمام الحسين (ولي النعم)", duration:7, calendar:"hijri", month:4},
+      {name:"مولد سيدي أحمد البدوي", duration:7, calendar:"gregorian"},
+      {name:"مولد سيدي علي نور الدين البيومي", duration:7, calendar:"hijri"},
+      {name:"مولد السيدة نفيسة (نفيسة العلوم)", duration:7, calendar:"hijri"},
+      {name:"مولد السجاد الإمام علي زين العابدين (طبيب المبتلى والمساكين)", duration:7, calendar:"hijri"},
+      {name:"مولد السيدة فاطمة النبوية", duration:7, calendar:"hijri"},
+      {name:"مولد السيدة عائشة", duration:7, calendar:"hijri"},
+      {name:"مولد السيدة سكينة", duration:7, calendar:"hijri"},
+      {name:"مولد سيدي أبو خليل", duration:7, calendar:"hijri"},
+      {name:"عيد ميلاد فضيلة الشيخ صالح أبو خليل (أطال الله عمره)", duration:1, calendar:"gregorian"},
+      {name:"مولد ستنا نور الصباح", duration:7, calendar:"hijri"}
     ];
     let occasionCalendar;
     function validMawlid(item){
       if(!item || typeof item !== "object" || typeof item.id !== "string" || !/^[\w-]+$/.test(item.id) ||
         typeof item.name !== "string" || !item.name.trim() || item.name.length > 120 || typeof item.show !== "boolean") return false;
+      if(item.duration !== undefined && (!Number.isInteger(item.duration) || item.duration < 1 || item.duration > 14)) return false;
       if(item.calendar === "gregorian") return dataDate(item.date);
       return item.calendar === "hijri" && Number.isInteger(item.month) && item.month >= 1 && item.month <= 12 &&
         Number.isInteger(item.day) && item.day >= 1 && item.day <= 30;
@@ -4847,12 +4863,34 @@ const APP_RELEASE = "2026.12.10.44";
       const beforeFajr = minutes < (times.fajr ?? 240);
       const hijri = readOccasionHijriDay(date, adjustment);
       const night = afterMaghrib ? readOccasionHijriDay(date, adjustment + 1) : beforeFajr ? hijri : {};
-      const matches = (item, day) => item.month === day.month && item.day === day.day;
+      const matches = (item, day) => Array.isArray(item.days) ?
+        (item.month === day.month && item.days.includes(day.day)) :
+        (item.month === day.month && item.day === day.day);
       const selected = RELIGIOUS_OCCASIONS.filter(item => !settings.hidden.includes(item.id) &&
         matches(item, item.night ? night : hijri));
       const today = dayKey(date);
-      return selected.concat(settings.mawlids.filter(item => item.show &&
-        (item.calendar === "hijri" ? matches(item, hijri) : item.date === today)));
+      const activeMawlids = [];
+      for(const item of settings.mawlids){
+        if(!item.show) continue;
+        const dur = Math.max(1, Number(item.duration) || 1);
+        let dayNum = 0;
+        if(item.calendar === "gregorian"){
+          const [sy, sm, sd] = String(item.date || "").split("-").map(Number);
+          const [ty, tm, td] = today.split("-").map(Number);
+          const diff = Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(sy, sm - 1, sd)) / 86400000);
+          if(diff >= 0 && diff < dur) dayNum = diff + 1;
+        } else {
+          for(let back = 0; back < dur; back++){
+            const h = back === 0 ? hijri : readOccasionHijriDay(new Date(date.getFullYear(), date.getMonth(), date.getDate() - back, 12), adjustment);
+            if(h.month === item.month && h.day === item.day){ dayNum = back + 1; break; }
+          }
+        }
+        if(dayNum > 0){
+          const suffix = dur > 1 ? (dayNum === dur ? " · الليلة الكبيرة" : ` · اليوم ${fmt(dayNum)} من ${fmt(dur)}`) : "";
+          activeMawlids.push({...item, name:item.name + suffix});
+        }
+      }
+      return selected.concat(activeMawlids);
     }
     function renderOccasionBanner(now = new Date(), info = getRamadanInfo(now)){
       const banner = $("#ramadanBanner"), list = $("#occasionBannerNotices");
@@ -4886,9 +4924,11 @@ const APP_RELEASE = "2026.12.10.44";
         input.checked = !settings.hidden.includes(input.value);
       });
       $("#mawlidList").innerHTML = settings.mawlids.length ? settings.mawlids.map(item => {
+        const dur = Math.max(1, Number(item.duration) || 1);
+        const durTxt = dur > 1 ? ` · مدة ${fmt(dur)} أيام` : "";
         const date = item.calendar === "hijri" ?
-          fmt(item.day) + " " + HIJRI_OCCASION_MONTHS[item.month - 1] + " · كل سنة هجرية" :
-          dkParse(item.date).toLocaleDateString("ar-EG", {calendar:"gregory", day:"numeric", month:"long", year:"numeric"});
+          fmt(item.day) + " " + HIJRI_OCCASION_MONTHS[item.month - 1] + " · كل سنة هجرية" + durTxt :
+          dkParse(item.date).toLocaleDateString("ar-EG", {calendar:"gregory", day:"numeric", month:"long", year:"numeric"}) + durTxt;
         return `<div class="list-item mawlid-item">
           <div><span class="dname">${esc(item.name)}</span><span class="dmeta">${esc(date)}${item.show ? " · هيظهر في البانر" : ""}</span></div>
           <div class="rowflex">
@@ -4926,11 +4966,30 @@ const APP_RELEASE = "2026.12.10.44";
       $("#mawlidCancel").hidden = true;
       showMawlidDateFields();
     }
-    $("#religiousOccasions").innerHTML = RELIGIOUS_OCCASIONS.map(item =>
-      `<label class="occasion-choice">
+    $("#religiousOccasions").innerHTML = RELIGIOUS_OCCASIONS.map(item => {
+      const when = Array.isArray(item.days) ? item.days.map(fmt).join("، ") + " " + HIJRI_OCCASION_MONTHS[item.month - 1] : fmt(item.day) + " " + HIJRI_OCCASION_MONTHS[item.month - 1];
+      return `<label class="occasion-choice">
         <input type="checkbox" value="${item.id}" checked />
-        <span>${item.name} <small class="hint">${fmt(item.day)} ${HIJRI_OCCASION_MONTHS[item.month - 1]}</small></span>
-      </label>`).join("");
+        <span>${item.name} <small class="hint">${when}</small></span>
+      </label>`;
+    }).join("");
+    if($("#mawlidPresetChips")){
+      $("#mawlidPresetChips").innerHTML = MAWLID_DIRECTORY.map((m, idx) =>
+        `<button type="button" class="user-chip" data-mawlid-preset="${idx}">${esc(m.name)}</button>`).join("");
+      $("#mawlidPresetChips").addEventListener("click", e => {
+        const btn = e.target.closest("[data-mawlid-preset]");
+        if(!btn) return;
+        const preset = MAWLID_DIRECTORY[Number(btn.dataset.mawlidPreset)];
+        if(!preset) return;
+        resetMawlidForm();
+        $("#mawlidName").value = preset.name;
+        $("#mawlidCalendar").value = preset.calendar || "hijri";
+        if($("#mawlidDuration")) $("#mawlidDuration").value = String(preset.duration || 7);
+        showMawlidDateFields();
+        if(preset.calendar === "hijri" && preset.month) $("#mawlidMonth").value = String(preset.month);
+        (preset.calendar === "hijri" ? $("#mawlidDay") : $("#mawlidDate")).focus();
+      });
+    }
     $("#mawlidMonth").innerHTML = HIJRI_OCCASION_MONTHS.map((month, i) =>
       `<option value="${i + 1}">${month}</option>`).join("");
     $("#religiousOccasions").addEventListener("change", () => {
@@ -4945,8 +5004,10 @@ const APP_RELEASE = "2026.12.10.44";
       if(!state.user) return;
       const form = event.currentTarget, editId = form.dataset.editId;
       const calendar = $("#mawlidCalendar").value;
+      const duration = Math.max(1, Number($("#mawlidDuration")?.value) || 1);
       const item = {
         id:editId || agendaId(), name:$("#mawlidName").value.trim(), calendar, show:$("#mawlidShow").checked,
+        ...(duration > 1 ? {duration} : {}),
         ...(calendar === "hijri" ? {month:Number($("#mawlidMonth").value), day:Number($("#mawlidDay").value)} :
           {date:$("#mawlidDate").value})
       };
@@ -4977,6 +5038,7 @@ const APP_RELEASE = "2026.12.10.44";
       form.dataset.editId = item.id;
       $("#mawlidName").value = item.name;
       $("#mawlidCalendar").value = item.calendar;
+      if($("#mawlidDuration")) $("#mawlidDuration").value = String(item.duration || 1);
       $("#mawlidDate").value = item.date || "";
       $("#mawlidMonth").value = item.month || 1;
       $("#mawlidDay").value = item.day || "";
@@ -5132,9 +5194,9 @@ const APP_RELEASE = "2026.12.10.44";
 
     /* ---------- notification settings ---------- */
     function renderNotifSettings(){
-      const cats = [["dhikr","الأذكار والأوراد"],["deeds","الأعمال المضافة والعادات"],["agenda","أجندتي الشخصية"]];
+      const cats = [["dhikr","الأذكار والأوراد"],["deeds","الأعمال المضافة والعادات"],["agenda","أجندتي الشخصية"],["seasons","المواسم وليلة الجمعة وغُرّة الشهر"]];
       $("#notifCats").innerHTML = cats.map(([k, label]) =>
-        `<div class="switch-row"><label><input type="checkbox" data-notif-cat="${k}" ${state.notifSettings.cats[k] ? "checked" : ""} /> ${label}</label></div>`).join("");
+        `<div class="switch-row"><label><input type="checkbox" data-notif-cat="${k}" ${state.notifSettings.cats[k] !== false ? "checked" : ""} /> ${label}</label></div>`).join("");
       $$('input[name="notifChannel"]').forEach(r => r.checked = r.value === state.notifSettings.channel);
       const nr = $("#notifReminders");
       if(nr) nr.checked = !!state.notifSettings.reminders;
@@ -5252,7 +5314,35 @@ const APP_RELEASE = "2026.12.10.44";
         addNotif(title, body, "summary");
         toast(title + " · " + body);
       }
+      if(settings.cats?.seasons !== false){
+        const seasonSent = checkSeasonalReminders(now, day, sent);
+        if(seasonSent) delivered = true;
+      }
       if(delivered || pending.length) saveData();
+    }
+    function checkSeasonalReminders(now, day, sent){
+      let fired = false;
+      const times = getTodayPrayerTimes(now);
+      const wall = cityWallParts(now);
+      const cityDate = new Date(wall.year, wall.month - 1, wall.day, 12);
+      const dow = cityDate.getDay();
+      const afterMaghrib = wall.hour * 60 + wall.minute >= (times?.maghrib ?? 1080);
+      const season = resolveSeasonBanner(now, undefined, times);
+      if(season && season.t && season.t.includes("غُرّة وهلال شهر") && !sent["crescent:" + day]){
+        sent["crescent:" + day] = now.getTime();
+        addNotif(season.t, "اللهم أهله علينا باليُمن والإيمان والسلامة والإسلام.", "seasons");
+        fired = true;
+      }
+      if(dow === 4 && afterMaghrib && !sent["friday-night:" + day]){
+        sent["friday-night:" + day] = now.getTime();
+        addNotif("🌿 ليلة الجمعة المباركة", "أكثروا من الصلاة على النبي ﷺ في هذه الليلة المباركة.", "seasons");
+        fired = true;
+      } else if(dow === 5 && !afterMaghrib && !sent["friday-day:" + day]){
+        sent["friday-day:" + day] = now.getTime();
+        addNotif("🌿 يوم الجمعة المبارك", "أكثروا من الصلاة على النبي ﷺ ولا تنسَ سورة الكهف.", "seasons");
+        fired = true;
+      }
+      return fired;
     }
     setInterval(() => { checkWardReminder(); checkReminders(); }, 30000);
     window.addEventListener("focus", () => {
@@ -6991,7 +7081,7 @@ const APP_RELEASE = "2026.12.10.44";
         if(m === 10 && day >= 1 && day <= 3) season = {t:"🎉 عيد فطر مبارك · تقبل الله منا ومنكم", s:"أيام فرح وبهجة — كل عام وأنتم بخير"};
         else if(m === 12 && day >= 10 && day <= 13) season = {t:"🎉 عيد أضحى مبارك · تقبل الله منا ومنكم", s:"أيام عيد وتكبير — كل عام وأنتم بخير"};
         else if(m === 12 && day >= 1 && day <= 9) season = {t:"✨ العشر الأوائل من ذي الحجة · اليوم " + fmt(day), s: day === 9 ? "يوم عرفة — صيامه يكفّر سنتين" : "خير أيام الدنيا — أكثروا من التكبير والذكر"};
-        else if(day === 1 && m !== 1) season = {t:"🌙 هلال شهر " + mName, s:"اللهم أهله علينا باليُمن والإيمان والسلامة والإسلام"};
+        else if(day === 1 && m !== 1) season = {t:"🌙 غُرّة وهلال شهر " + mName, s:"اللهم أهله علينا باليُمن والإيمان والسلامة والإسلام"};
         if(!season){
           const dow = cityDate.getDay();
           if(dow === 4 || dow === 5){

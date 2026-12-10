@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="alwird-release" content="2026.12.10.44" />
+    <meta name="alwird-release" content="2026.12.10.45" />
     <meta name="description" content="الورد الخليلي — تطبيق ويب عربي مجاني لمتابعة الصلوات والسنن والأوراد اليومية وأذكار الصباح والمساء والقرآن الكريم والتقارير دون اتصال." />
     <link rel="canonical" href="https://alaaahmedabdou.github.io/alwird/" />
     <meta name="color-scheme" content="light dark" />
@@ -45,9 +45,6 @@
       .ramadan-only{display:none!important}
       html[data-theme="ramadan"] .ramadan-only{display:block!important;color:#f9e7aa;font-weight:700;margin-top:.15rem}
       .ramadan-banner{background:linear-gradient(115deg,#182342,#24335c);border:1px solid var(--gold);color:#f9e7aa;border-radius:14px;padding:.55rem .8rem;margin-bottom:.75rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.35rem .5rem;font-weight:800}
-      .brand-profile{flex-wrap:wrap}
-      .brand-profile .ramadan-banner{width:100%;margin:.25rem 0 0;padding:.34rem .62rem;border-radius:10px;background:rgba(8,26,20,.42);border:1px solid rgba(228,190,82,.55);font-size:.82rem;line-height:1.45;gap:.2rem .45rem}
-      .brand-profile .ramadan-banner #occasionBannerNotices{font-size:.78rem;font-weight:700;margin-top:.15rem}
       .welcome-modal-box{display:grid;gap:.65rem}
       .welcome-tree-preview{max-width:260px;margin-inline:auto;border:1px solid var(--line);border-radius:14px;overflow:hidden}
       .welcome-tree-preview svg{display:block;width:100%;height:auto}
@@ -652,12 +649,14 @@
         html{scroll-behavior:auto}
         *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
       }
-      .brand-profile{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(6.8rem,27vw,10rem);background:linear-gradient(115deg,#103f30,#155840 72%,#0a3024);border:1px solid #9b8043;border-radius:16px;padding:0;margin:.35rem 0 .6rem}
+      .brand-profile{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(6.8rem,27vw,10rem);background:linear-gradient(115deg,#103f30,#155840 72%,#0a3024);border:1px solid #9b8043;border-radius:16px;padding:0;margin:.35rem 0 .6rem;display:flex;flex-wrap:wrap;align-items:center}
       .brand-profile .portrait{position:absolute;inset:0 0 0 auto;width:48%;overflow:hidden;mask-image:linear-gradient(to left,#000 75%,transparent)}
       .brand-profile img{position:absolute;inset:0 auto auto 50%;transform:translateX(-50%);width:148%;height:100%;max-width:none;object-fit:cover;object-position:50% 30%;border:0;border-radius:0}
-      .brand-copy{margin-inline-start:50%;color:#fff5da;padding:.6rem;line-height:1.4}
+      .brand-copy{position:relative;z-index:2;flex:1 1 auto;margin-inline-start:50%;color:#fff5da;padding:.6rem;line-height:1.4}
       .brand-profile strong{display:block;color:#fff5da;font:700 clamp(1.8rem,7vw,3rem)/1.25 Georgia,serif}
       .brand-copy small{display:block;color:#ead7a0;margin-bottom:.25rem}
+      .brand-profile .ramadan-banner{position:relative;z-index:2;flex:1 0 100%;width:100%;margin:0;padding:.42rem .75rem;border:0;border-top:1px solid rgba(228,190,82,.55);border-radius:0 0 15px 15px;background:rgba(8,26,20,.82);color:#f9e7aa;font-size:.82rem;line-height:1.45;gap:.2rem .45rem}
+      .brand-profile .ramadan-banner #occasionBannerNotices{font-size:.78rem;font-weight:700;margin-top:.15rem}
       .history-nav,.daily-wird-row,.day-dialog header{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
       .history-nav{margin:.35rem 0}.history-nav button{min-height:44px}
       .history-nav #activeDayLabel{display:block;flex:1;min-width:0;font-size:clamp(.72rem,3.05vw,.84rem);margin:0;padding-inline:.4rem;white-space:normal;line-height:1.35}
@@ -1240,6 +1239,11 @@
           </div>
           <div class="card">
             <h2>الموالد اللي سجّلتها</h2>
+            <details class="tree-details" style="margin:0 0 .7rem;border-top:0;padding-top:0">
+              <summary>📋 حصر الموالد (اضغط على أي اسم لإضافته سريعًا)</summary>
+              <p class="hint" style="margin:.25rem 0 .45rem">اضغط على أي مولد لملء اسمه في النموذج بالأسفل وتحديد تاريخه ومدته:</p>
+              <div class="user-chips" id="mawlidPresetChips"></div>
+            </details>
             <div id="mawlidList"></div>
             <form id="mawlidForm">
               <div class="grid2">
@@ -1249,12 +1253,19 @@
                   <option value="hijri">هجري · كل سنة</option>
                 </select></div>
               </div>
-              <div class="field" id="mawlidGregorianField"><label for="mawlidDate">التاريخ الميلادي</label><input id="mawlidDate" type="date" required /></div>
+              <div class="grid2">
+                <div class="field" id="mawlidGregorianField"><label for="mawlidDate">تاريخ البداية (ميلادي)</label><input id="mawlidDate" type="date" required /></div>
+                <div class="field"><label for="mawlidDuration">المدة</label><select id="mawlidDuration">
+                  <option value="1">يوم واحد</option>
+                  <option value="7">أسبوع كامل (٧ أيام · حتى الليلة الكبيرة)</option>
+                  <option value="3">٣ أيام</option>
+                </select></div>
+              </div>
               <div class="grid2" id="mawlidHijriFields" hidden>
                 <div class="field"><label for="mawlidMonth">الشهر الهجري</label><select id="mawlidMonth" required disabled></select></div>
-                <div class="field"><label for="mawlidDay">اليوم الهجري</label><input id="mawlidDay" type="number" min="1" max="30" required disabled /></div>
+                <div class="field"><label for="mawlidDay">يوم البداية (هجري)</label><input id="mawlidDay" type="number" min="1" max="30" required disabled /></div>
               </div>
-              <label class="occasion-choice"><input id="mawlidShow" type="checkbox" checked /> إظهار في البانر يوم المولد</label>
+              <label class="occasion-choice"><input id="mawlidShow" type="checkbox" checked /> إظهار في البانر أيام المولد</label>
               <div class="rowflex">
                 <button class="btn" id="mawlidSubmit" type="submit">إضافة المولد</button>
                 <button class="btn ghost" id="mawlidCancel" type="button" hidden>إلغاء التعديل</button>
@@ -1487,8 +1498,8 @@
           <div class="card">
             <h2>📲 التطبيق وبياناتي على موبايلي</h2>
             <p class="hint rowflex">
-              <span>إصدار التطبيق <bdi dir="ltr">2026.12.10.44</bdi></span>
-              <span>تنزيل الواجهة حوالي <bdi dir="ltr" id="appInterfaceDownloadKb">285</bdi> كيلوبايت</span>
+              <span>إصدار التطبيق <bdi dir="ltr">2026.12.10.45</bdi></span>
+              <span>تنزيل الواجهة حوالي <bdi dir="ltr" id="appInterfaceDownloadKb">290</bdi> كيلوبايت</span>
             </p>
             <p class="hint">تقدير لأول فتح للصفحة والكود والخط والصورة الافتراضية، قبل الملفات الإضافية للأوفلاين.</p>
             <p class="hint">كل تسجيلاتك بتتحفظ تلقائيا على <b>الموبايل ده</b> لحظة ما تعملها، وتفضل موجودة لما تقفل التطبيق وتفتحه تاني — حتى من غير إنترنت. كل واحد يثبّت التطبيق على موبايله، وبياناته خاصة بيه على جهازه هو.</p>
@@ -1776,7 +1787,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=2026.12.10.44" defer></script>
+    <script src="app.js?v=2026.12.10.45" defer></script>
   </body>
 </html>
 
