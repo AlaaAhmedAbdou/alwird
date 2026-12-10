@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="alwird-release" content="2026.12.10.43" />
+    <meta name="alwird-release" content="2026.12.10.44" />
     <meta name="description" content="الورد الخليلي — تطبيق ويب عربي مجاني لمتابعة الصلوات والسنن والأوراد اليومية وأذكار الصباح والمساء والقرآن الكريم والتقارير دون اتصال." />
     <link rel="canonical" href="https://alaaahmedabdou.github.io/alwird/" />
     <meta name="color-scheme" content="light dark" />
@@ -45,6 +45,14 @@
       .ramadan-only{display:none!important}
       html[data-theme="ramadan"] .ramadan-only{display:block!important;color:#f9e7aa;font-weight:700;margin-top:.15rem}
       .ramadan-banner{background:linear-gradient(115deg,#182342,#24335c);border:1px solid var(--gold);color:#f9e7aa;border-radius:14px;padding:.55rem .8rem;margin-bottom:.75rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.35rem .5rem;font-weight:800}
+      .brand-profile{flex-wrap:wrap}
+      .brand-profile .ramadan-banner{width:100%;margin:.25rem 0 0;padding:.34rem .62rem;border-radius:10px;background:rgba(8,26,20,.42);border:1px solid rgba(228,190,82,.55);font-size:.82rem;line-height:1.45;gap:.2rem .45rem}
+      .brand-profile .ramadan-banner #occasionBannerNotices{font-size:.78rem;font-weight:700;margin-top:.15rem}
+      .welcome-modal-box{display:grid;gap:.65rem}
+      .welcome-tree-preview{max-width:260px;margin-inline:auto;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+      .welcome-tree-preview svg{display:block;width:100%;height:auto}
+      .welcome-quote-box{background:var(--surface2);border:1px solid var(--line);border-inline-start:4px solid var(--gold);border-radius:12px;padding:.65rem .8rem}
+      .welcome-quote-box .quote-text{margin:.25rem 0 .15rem;font-size:1rem;line-height:1.75}
       #seasonBannerCopy{display:flex;width:100%;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.35rem .5rem}
       #occasionBannerNotices{width:100%;margin:0;padding-inline-start:1.15rem;overflow-wrap:anywhere}
       #seasonBannerCopy[hidden],#mawlidForm [hidden]{display:none}
@@ -155,7 +163,7 @@
       .gami-topbar .gtb-icon::before{content:"";position:absolute;width:27px;height:27px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);pointer-events:none}
       .gami-topbar .gtb-chip,.gami-topbar .gtb-pct,#dayPoints{position:relative;cursor:pointer}
       .gami-topbar .gtb-icon .dot{position:absolute;top:7px;left:7px;width:7px;height:7px;border-radius:50%;background:var(--gold);border:1px solid var(--surface);pointer-events:none}
-      .now-step-card{border-inline-start:4px solid var(--gold);padding:.45rem .65rem}
+      .now-step-card{border-inline-start:4px solid var(--gold);padding:.36rem .6rem;margin-bottom:.7rem}
       .now-step-row,.today-message-head{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
       .today-message-head b{flex:none}
       #todayMessageSource{white-space:normal;line-height:1.4}
@@ -741,6 +749,13 @@
       <div class="brand-profile">
         <div class="portrait"><img id="bannerImg" src="data:," width="400" height="500" alt="فضيلة الشيخ صالح أبو خليل" /></div>
         <div class="brand-copy"><small>الورد الخليلي</small><strong>مدد يا عم</strong><small class="ramadan-only">🌙 رمضان كريم — شهر القرآن والذكر</small></div>
+        <div class="ramadan-banner hidden" id="ramadanBanner" role="status">
+          <div id="seasonBannerCopy" hidden>
+            <span id="ramadanBannerText"></span>
+            <span class="hint" style="color:#e4be52;font-size:.78rem" id="ramadanBannerSub"></span>
+          </div>
+          <ul id="occasionBannerNotices" aria-label="مناسبات اليوم" hidden></ul>
+        </div>
       </div>
       <header class="topbar">
         <div class="userrow">
@@ -788,13 +803,6 @@
             <button type="button" class="btn small" id="ozrEndPromptBtn">نعم، انتهى العذر</button>
             <button type="button" class="btn ghost small" id="ozrContinuePromptBtn">لا، لا يزال مستمرًا</button>
           </div>
-        </div>
-        <div class="ramadan-banner hidden" id="ramadanBanner" role="status">
-          <div id="seasonBannerCopy" hidden>
-            <span id="ramadanBannerText"></span>
-            <span class="hint" style="color:#e4be52;font-size:.78rem" id="ramadanBannerSub"></span>
-          </div>
-          <ul id="occasionBannerNotices" aria-label="مناسبات اليوم" hidden></ul>
         </div>
         <div class="card now-step-card" id="nowStepCard">
           <div id="todayMessageIntro" hidden>
@@ -1479,7 +1487,7 @@
           <div class="card">
             <h2>📲 التطبيق وبياناتي على موبايلي</h2>
             <p class="hint rowflex">
-              <span>إصدار التطبيق <bdi dir="ltr">2026.12.10.43</bdi></span>
+              <span>إصدار التطبيق <bdi dir="ltr">2026.12.10.44</bdi></span>
               <span>تنزيل الواجهة حوالي <bdi dir="ltr" id="appInterfaceDownloadKb">285</bdi> كيلوبايت</span>
             </p>
             <p class="hint">تقدير لأول فتح للصفحة والكود والخط والصورة الافتراضية، قبل الملفات الإضافية للأوفلاين.</p>
@@ -1729,6 +1737,26 @@
       </div>
     </div>
 
+    <dialog class="day-dialog" id="dailyWelcomeModal" aria-labelledby="dailyWelcomeTitle">
+      <div class="modal-box welcome-modal-box">
+        <div class="rowflex" style="justify-content:space-between">
+          <h3 id="dailyWelcomeTitle" style="margin:0">🌅 رسالة اليوم وشجرتك</h3>
+          <button type="button" class="iconbtn" id="dailyWelcomeClose" aria-label="إغلاق">✕</button>
+        </div>
+        <div class="welcome-quote-box">
+          <div class="today-message-head"><b>📜 رسالة اليوم</b><span class="quote-src" id="welcomeQuoteSrc"></span></div>
+          <p class="quote-text" id="welcomeQuoteText"></p>
+        </div>
+        <div>
+          <p class="hint" style="margin:0 0 .35rem;text-align:center">🌳 لمحة من شجرة وردك هذا الشهر</p>
+          <div class="welcome-tree-preview" id="welcomeTreeWrap"></div>
+        </div>
+        <div class="rowflex" style="justify-content:space-between">
+          <button type="button" class="btn gold" id="welcomeStartBtn" style="flex:1">ابدأ يومي ✓</button>
+          <button type="button" class="btn ghost small" id="welcomeOpenReportsBtn">تقاريري</button>
+        </div>
+      </div>
+    </dialog>
     <div id="gamiCelebrate" role="dialog" aria-modal="true" aria-labelledby="gamiCelTitle" aria-describedby="gamiCelBody">
       <div class="gami-pop">
         <div class="gami-emoji" id="gamiCelEmoji">🏅</div>
@@ -1748,7 +1776,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=2026.12.10.43" defer></script>
+    <script src="app.js?v=2026.12.10.44" defer></script>
   </body>
 </html>
 

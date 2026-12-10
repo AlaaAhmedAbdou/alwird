@@ -105,3 +105,47 @@ test("backup JSON snapshot round-trip preserves points, finishedDays, and migrat
   assert.equal(imageAltForSrc("images/library-2.webp"), "صحن مسجد في الفجر");
   assert.equal(imageAltForSrc(restored.images.khatam), "صورة مخصصة من جهازك");
 });
+
+test("season banner lives inside brand-profile, dailyWelcomeModal exists, and Back stack stays shallow", () => {
+  const brandStart = html.indexOf('<div class="brand-profile">');
+  const topbarStart = html.indexOf('<header class="topbar">');
+  const brandBlock = html.slice(brandStart, topbarStart);
+  assert(brandBlock.includes('id="ramadanBanner"'), "ramadanBanner should be inside brand-profile");
+  assert(html.includes('id="dailyWelcomeModal"') && html.includes('id="welcomeTreeWrap"') && html.includes('id="welcomeStartBtn"'));
+
+  // Verify shallow mobile Back stack logic in recordNavigation
+  const navStart = app.indexOf("    let navSession = null");
+  const navEnd = app.indexOf("    const navigationObserver =", navStart);
+  let activePage = "page-daily", activeOverlay = null, pushes = 0, replaces = 0, goes = [];
+  const history = {
+    pushState: () => pushes++,
+    replaceState: () => replaces++,
+    go: delta => goes.push(delta)
+  };
+  const $ = sel => {
+    if (sel === "section.page.active") return { id: activePage };
+    if (sel === "dialog[open]") return activeOverlay ? { id: activeOverlay } : null;
+    if (sel === "#tasbihOverlay.open") return null;
+    if (sel === "#page-daily.active") return activePage === "page-daily" ? {} : null;
+    return null;
+  };
+  const nav = new Function("$", "history", "gotoTab", app.slice(navStart, navEnd) + "return {startNavigation, recordNavigation, state: () => ({navIndex, navTrail})};")($, history, () => {});
+  nav.startNavigation();
+  assert.equal(nav.state().navIndex, 0);
+  // Daily -> Reports pushes 1 entry
+  activePage = "page-reports";
+  nav.recordNavigation();
+  assert.equal(pushes, 1);
+  assert.equal(nav.state().navIndex, 1);
+  // Reports -> Settings -> Agenda replaces instead of pushing
+  activePage = "page-settings";
+  nav.recordNavigation();
+  activePage = "page-agenda";
+  nav.recordNavigation();
+  assert.equal(pushes, 1, "switching non-daily tabs should not push extra Back entries");
+  assert.equal(nav.state().navIndex, 1);
+  // Returning to Daily collapses back to index 0
+  activePage = "page-daily";
+  nav.recordNavigation();
+  assert.deepEqual(goes, [-1]);
+});
