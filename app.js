@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.10.45";
+const APP_RELEASE = "2026.12.10.46";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -4142,6 +4142,8 @@ const APP_RELEASE = "2026.12.10.45";
         [194,86],[226,86],[210,134]
       ].slice(0, daysInMonth);
       const leafSpots = [{x:-4,y:-4,a:-66},{x:4,y:-11,a:66},{x:-4,y:-18,a:-56},{x:4,y:-25,a:56},{x:0,y:-32,a:0}];
+      const recordedKeys = Object.keys(byDay).sort();
+      const firstRecordedDay = recordedKeys[0] || null;
       let totalScore = 0, activeDays = 0;
       const clusters = coords.map(([cx, cy], idx) => {
         const k = ym + "-" + String(idx + 1).padStart(2, "0");
@@ -4149,13 +4151,21 @@ const APP_RELEASE = "2026.12.10.45";
         const ozr = !hideOzr && typeof isOzrDay === "function" && isOzrDay(k);
         const vis = treeDayVisual(k, pct, entriesByDay[k], ozr);
         const prayers = vis.prayers, wird = vis.wird, quran = vis.quran;
+        const pastMissed = !ozr && k < today && !!firstRecordedDay && k >= firstRecordedDay;
         if(Object.hasOwn(byDay,k)){ totalScore += pct; activeDays++; }
         const leaves = leafSpots.map((sp, p) => {
           const on = ozr || p < prayers;
-          return `<path class="${on ? "tree-leaf" : ""}" style="--leaf-delay:${idx % 8 * 35}ms" d="M0,0 C-4.5,-4 -4.5,-10 0,-13.5 C4.5,-10 4.5,-4 0,0 Z" transform="translate(${sp.x},${sp.y}) rotate(${sp.a})" fill="${ozr ? "#7cc6d6" : (on ? "#359457" : "#fffdf8")}" stroke="${ozr ? "#3b7685" : (on ? "#19522e" : "#c7bea9")}" stroke-width="0.9"/>`;
+          const fill = ozr ? "#7cc6d6" : on ? "#359457" : (pastMissed ? "#e8cf86" : "#fffdf8");
+          const stroke = ozr ? "#3b7685" : on ? "#19522e" : (pastMissed ? "#a68532" : "#c7bea9");
+          return `<path class="${on ? "tree-leaf" : ""}" style="--leaf-delay:${idx % 8 * 35}ms" d="M0,0 C-4.5,-4 -4.5,-10 0,-13.5 C4.5,-10 4.5,-4 0,0 Z" transform="translate(${sp.x},${sp.y}) rotate(${sp.a})" fill="${fill}" stroke="${stroke}" stroke-width="0.9"/>`;
         }).join("");
-        const fruit = `<circle cx="-6.5" cy="4.5" r="4.2" fill="${wird ? "#f0a92b" : "#fffdf8"}" stroke="${wird ? "#8c5108" : "#c7bea9"}" stroke-width="0.9"/>`;
-        const flower = `<g transform="translate(8,5.5)">${[0,72,144,216,288].map(r => `<ellipse cx="0" cy="-3.2" rx="2" ry="3.2" transform="rotate(${r})" fill="${quran ? "#d45d79" : "#fffdf8"}" stroke="${quran ? "#7d233a" : "#c7bea9"}" stroke-width="0.7"/>`).join("")}<circle cx="0" cy="0" r="1.6" fill="${quran ? "#ffd966" : "#e2d9c8"}"/></g>`;
+        const fruitFill = wird ? "#f0a92b" : (pastMissed ? "#d9c8a6" : "#fffdf8");
+        const fruitStroke = wird ? "#8c5108" : (pastMissed ? "#998157" : "#c7bea9");
+        const fruit = `<circle cx="-6.5" cy="4.5" r="4.2" fill="${fruitFill}" stroke="${fruitStroke}" stroke-width="0.9"/>`;
+        const petalFill = quran ? "#d45d79" : (pastMissed ? "#e3d3d7" : "#fffdf8");
+        const petalStroke = quran ? "#7d233a" : (pastMissed ? "#9c8188" : "#c7bea9");
+        const centerFill = quran ? "#ffd966" : (pastMissed ? "#d4c5b2" : "#e2d9c8");
+        const flower = `<g transform="translate(8,5.5)">${[0,72,144,216,288].map(r => `<ellipse cx="0" cy="-3.2" rx="2" ry="3.2" transform="rotate(${r})" fill="${petalFill}" stroke="${petalStroke}" stroke-width="0.7"/>`).join("")}<circle cx="0" cy="0" r="1.6" fill="${centerFill}"/></g>`;
         const control = k <= today ? `class="tree-branch" data-tree-day="${k}" role="button" tabindex="0" aria-label="${reportRangeLabel({start:k,end:k})}"` : "";
         return `<g ${control} transform="translate(${cx},${cy}) scale(1.1)"><rect x="-12" y="-36" width="24" height="49" fill="transparent"/><path d="M0,12 Q-2,-8 0,-34" stroke="#6e4524" stroke-width="1.6" fill="none" stroke-linecap="round"/>${leaves}${fruit}${flower}</g>`;
       }).join("");
