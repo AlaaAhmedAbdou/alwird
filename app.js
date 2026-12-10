@@ -1,23 +1,40 @@
     "use strict";
-const APP_RELEASE = "2026.12.09.42";
+const APP_RELEASE = "2026.12.10.43";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
     const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    const lazyModules = {};
+    function loadLazyModule(name){
+      return lazyModules[name] ||= import("./modules/" + name + "?v=" + APP_RELEASE);
+    }
 
     const LIBRARY = [
-      {src:"images/library-1.jpg", label:"فضيلة الشيخ صالح أبو خليل"},
-      {src:"images/sheikh-portrait.jpg", label:"بورتريه فضيلة الشيخ صالح"},
+      {src:"images/library-1.webp", label:"فضيلة الشيخ صالح أبو خليل"},
+      {src:"images/sheikh-portrait.webp", label:"بورتريه فضيلة الشيخ صالح"},
       {src:"images/sheikh-mosque.jpg", label:"فضيلة الشيخ صالح في المسجد"},
       {src:"images/sheikh-dua.jpg", label:"فضيلة الشيخ صالح في الدعاء"},
-      {src:"images/sheikh-blue.jpg", label:"فضيلة الشيخ صالح — عباءة زرقاء"},
-      {src:"images/about-hadra.jpg", label:"حلقة الحضرة والذكر"},
+      {src:"images/sheikh-blue.webp", label:"فضيلة الشيخ صالح — عباءة زرقاء"},
+      {src:"images/about-hadra.webp", label:"حلقة الحضرة والذكر"},
       {src:"images/hadra-art.jpg", label:"حضرة أهل الله"},
       {src:"images/library-2.webp", label:"صحن مسجد في الفجر"},
       {src:"images/library-3.webp", label:"مصحف ومسبحة"},
       {src:"images/library-4.webp", label:"فانوس ومسجد في الليل"},
       {src:"images/library-5.webp", label:"مسجد وواحة وقت الغروب"}
     ];
+    const WEBP_IMAGE_MIGRATION = {
+      "images/library-1.jpg": "images/library-1.webp",
+      "images/sheikh-portrait.jpg": "images/sheikh-portrait.webp",
+      "images/sheikh-blue.jpg": "images/sheikh-blue.webp",
+      "images/about-hadra.jpg": "images/about-hadra.webp"
+    };
+    function imageAltForSrc(src, fallback = "فضيلة الشيخ صالح أبو خليل"){
+      const normalized = WEBP_IMAGE_MIGRATION[src] || src;
+      const found = LIBRARY.find(item => item.src === normalized);
+      if(found) return found.label;
+      if(String(src || "").startsWith("data:image/")) return "صورة مخصصة من جهازك";
+      return fallback;
+    }
     /* بصمات صور المكتبة الخمسة لما كانت مدمجة في الكود القديم (طول النص وأول ٦٤ حرف).
        بتستخدم مرة واحدة بس عشان ترحيل الحسابات القديمة من الصورة المخزنة لمسار الملف. */
     const OLD_LIBRARY_PATHS = {
@@ -839,7 +856,8 @@ const APP_RELEASE = "2026.12.09.42";
         if(hit) state.images[k] = hit;
       });
       ["banner","login","khatam","fawatih","adhkarMorning","adhkarEvening"].forEach(key => {
-        if(!validProfileImage(state.images[key])) state.images[key] = key === "fawatih" ? "images/sheikh-dua.jpg" : key === "adhkarMorning" ? "images/sheikh-mosque.jpg" : key === "adhkarEvening" ? "images/sheikh-blue.jpg" : LIBRARY[0].src;
+        if(WEBP_IMAGE_MIGRATION[state.images[key]]) state.images[key] = WEBP_IMAGE_MIGRATION[state.images[key]];
+        if(!validProfileImage(state.images[key])) state.images[key] = key === "fawatih" ? "images/sheikh-dua.jpg" : key === "adhkarMorning" ? "images/sheikh-mosque.jpg" : key === "adhkarEvening" ? "images/sheikh-blue.webp" : LIBRARY[0].src;
       });
       if(Array.isArray(s.agenda)) state.agenda = s.agenda;
       if(s.prayers) PRAYERS.forEach(p => { if(s.prayers[p.id]) state.prayers[p.id] = Object.assign(state.prayers[p.id], s.prayers[p.id]); });
@@ -1219,7 +1237,15 @@ const APP_RELEASE = "2026.12.09.42";
       if(view.inner && navigationView().overlay === view.overlay) document.getElementById(view.inner)?.click();
       navTrail[navIndex] = navigationView();
     });
-    $$("#tabsBar button").forEach(b => b.addEventListener("click", () => gotoTab(b.dataset.tab)));
+    $$("#tabsBar button").forEach(b => {
+      b.addEventListener("click", () => gotoTab(b.dataset.tab));
+      const mod = b.dataset.tab === "reports" ? "media-export.js" : b.dataset.tab === "agenda" ? "agenda-view.js" : "";
+      if(mod){
+        const warm = () => { loadLazyModule(mod).catch(() => {}); };
+        b.addEventListener("pointerenter", warm, {once:true});
+        b.addEventListener("focusin", warm, {once:true});
+      }
+    });
     function gotoTab(tab, reportTabId = "reportTabHistory"){
       const b = $(`#tabsBar button[data-tab="${tab}"]`);
       if(!b) return;
@@ -1657,14 +1683,21 @@ const APP_RELEASE = "2026.12.09.42";
     const selectKhatamTab = bindSectionTabs("#khatamTabs");
     $("#openKhatamFormula").addEventListener("click", () => {
       selectKhatamTab($("#khatamTabFormula"));
-      $("#khatamImgView").decoding = "async";
-      $("#khatamImgView").src = state.images.khatam;
+      const img = $("#khatamImgView");
+      img.decoding = "async";
+      img.src = state.images.khatam;
+      img.alt = imageAltForSrc(state.images.khatam);
       renderFormulaDialog($("#khatamModal"), $("#khatamTextView"), () => DEFAULT_KHATAM || state.formulas.khatam || "");
     });
     $("#khatamClose").addEventListener("click", () => $("#khatamModal").close());
     $("#openFawatihFormula").addEventListener("click", () => {
-      $("#fawatihImgView").decoding = "async";
-      if($("#fawatihImgView")) $("#fawatihImgView").src = state.images.fawatih || "images/sheikh-dua.jpg";
+      const img = $("#fawatihImgView");
+      if(img){
+        const src = state.images.fawatih || "images/sheikh-dua.jpg";
+        img.decoding = "async";
+        img.src = src;
+        img.alt = imageAltForSrc(src);
+      }
       renderFormulaDialog($("#fawatihModal"), $("#fawatihTextView"), () => DEFAULT_FAWATIH);
     });
     $("#fawatihClose").addEventListener("click", () => $("#fawatihModal").close());
@@ -2472,8 +2505,11 @@ const APP_RELEASE = "2026.12.09.42";
       adhkarOpenKey = key;
       const isM = key === "morning";
       $("#adhkarModalTitle").textContent = isM ? "أذكار الصباح" : "أذكار المساء";
-      $("#adhkarImgView").decoding = "async";
-      $("#adhkarImgView").src = isM ? (state.images.adhkarMorning || "images/sheikh-mosque.jpg") : (state.images.adhkarEvening || "images/sheikh-blue.jpg");
+      const aImg = $("#adhkarImgView");
+      const aSrc = isM ? (state.images.adhkarMorning || "images/sheikh-mosque.jpg") : (state.images.adhkarEvening || "images/sheikh-blue.webp");
+      aImg.decoding = "async";
+      aImg.src = aSrc;
+      aImg.alt = imageAltForSrc(aSrc);
       const getText = () => isM ? DEFAULT_ADHKAR_MORNING : DEFAULT_ADHKAR_EVENING;
       renderFormulaDialog($("#adhkarModal"), $("#adhkarTextView"), getText, $("#adhkarDoneBtn"));
     }
@@ -2797,28 +2833,10 @@ const APP_RELEASE = "2026.12.09.42";
     const quranDialog = $("#quranReader");
     const quranText = $("#quranText");
 
-    function parseQuran(text){
-      const surahs = SURAH_NAMES.map(() => []);
-      let count = 0, current = 0;
-      for(const line of text.split(/\r?\n/)){
-        if(!line.trim() || line.startsWith("#")) continue;
-        const match = /^(\d+)\|(\d+)\|(.+)$/.exec(line);
-        if(!match) throw new Error("Invalid Quran record");
-        const number = Number(match[1]);
-        const verses = surahs[number - 1];
-        if(!verses || number < current || number > current + 1 || Number(match[2]) !== verses.length + 1) throw new Error("Invalid Quran order");
-        current = number;
-        verses.push(match[3]);
-        count++;
-      }
-      if(count !== 6236 || surahs.some(verses => !verses.length)) throw new Error("Incomplete Quran text");
-      return surahs;
-    }
     function loadQuran(){
-      quranData ||= fetch("./quran-simple.txt").then(response => {
-        if(!response.ok) throw new Error("Quran unavailable");
-        return response.text();
-      }).then(parseQuran).catch(error => { quranData = null; throw error; });
+      quranData ||= loadLazyModule("quran-loader.js")
+        .then(mod => mod.loadQuranText("./quran-simple.txt"))
+        .catch(error => { quranData = null; throw error; });
       return quranData;
     }
     function surahOptions(query = ""){
@@ -4517,36 +4535,14 @@ const APP_RELEASE = "2026.12.09.42";
       const button = e.currentTarget, source = $("#monthlyTreeWrap svg");
       if(!source) return;
       const month = $("#treeMonth").value;
-      const svg = source.cloneNode(true);
-      svg.setAttribute("width","840");
-      svg.setAttribute("height","1120");
       button.disabled = true;
-      let url;
       try{
-        const image = svg.querySelector("image");
-        if(image){
-          try{
-            const response = await fetch(image.getAttribute("href"));
-            if(!response.ok) throw new Error("Tree background unavailable");
-            const bytes = new Uint8Array(await response.arrayBuffer());
-            image.setAttribute("href", "data:image/webp;base64," + btoa(Array.from(bytes, n => String.fromCharCode(n)).join("")));
-          }catch(e){ image.remove(); }
-        }
-        url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml;charset=utf-8"}));
-        const img = new Image();
-        img.src = url;
-        await img.decode();
-        const canvas = document.createElement("canvas");
-        canvas.width = 840;
-        canvas.height = 1120;
-        canvas.getContext("2d").drawImage(img,0,0);
-        const png = await new Promise(resolve => canvas.toBlob(resolve,"image/png"));
-        if(!png) throw new Error("Tree image unavailable");
-        downloadBlob(png,"alwird-tree-" + month + ".png");
+        const {exportTreePng} = await loadLazyModule("media-export.js");
+        const png = await exportTreePng(source);
+        downloadBlob(png, "alwird-tree-" + month + ".png");
       }catch(e){
         toast("تعذّر حفظ صورة الشجرة. جرّب تاني بعد تحميلها.");
       }finally{
-        if(url) URL.revokeObjectURL(url);
         button.disabled = false;
       }
     });
@@ -4954,10 +4950,16 @@ const APP_RELEASE = "2026.12.09.42";
       renderOccasionSettings();
       if(agendaUndo && (agendaUndo.list !== state.agenda || agendaUndo.userId !== state.userId)) agendaUndo = null;
       $("#agendaUndoRow").hidden = !agendaUndo;
-      $("#agendaList").innerHTML = state.agenda.length ? state.agenda.map((a, i) =>
-        `<div class="list-item"><span style="font-size:1rem;flex:none">📌</span><div style="flex:1 1 auto;min-width:0"><span class="dname">${esc(a.title)}</span><span class="dmeta">${esc(a.date || "بدون تاريخ")} ${esc(a.time || "")}${a.note ? " — " + esc(a.note) : ""}</span></div>
-        <button class="iconbtn" type="button" data-agenda-del="${i}" aria-label="حذف موعد ${esc(a.title)}">🗑</button></div>`).join("")
-        : '<p class="hint">أجندتك لسه فاضية.</p>';
+      const box = $("#agendaList");
+      if(!state.agenda.length){ box.innerHTML = '<p class="hint">أجندتك لسه فاضية.</p>'; return; }
+      const snap = state.agenda.slice();
+      loadLazyModule("agenda-view.js").then(({buildAgendaListHTML}) => {
+        if($("#agendaList")) $("#agendaList").innerHTML = buildAgendaListHTML(state.agenda, esc);
+      }).catch(() => {
+        box.innerHTML = snap.map((a, i) =>
+          `<div class="list-item"><span style="font-size:1rem;flex:none">📌</span><div style="flex:1 1 auto;min-width:0"><span class="dname">${esc(a.title)}</span><span class="dmeta">${esc(a.date || "بدون تاريخ")} ${esc(a.time || "")}${a.note ? " — " + esc(a.note) : ""}</span></div>` +
+          `<button class="iconbtn" type="button" data-agenda-del="${i}" aria-label="حذف موعد ${esc(a.title)}">🗑</button></div>`).join("");
+      });
     }
     $("#agendaForm").addEventListener("submit", e => {
       e.preventDefault();
@@ -5246,51 +5248,23 @@ const APP_RELEASE = "2026.12.09.42";
       }
     }
     function applyImages(){
-      const b = $("#bannerImg"); if(b){ b.decoding = "async"; b.src = state.images.banner; }
+      const b = $("#bannerImg");
+      if(b){
+        b.decoding = "async";
+        b.src = state.images.banner;
+        b.alt = imageAltForSrc(state.images.banner);
+      }
       applyLoginBg();
     }
     async function shrinkImageFile(file, maxBytes){
-      const url = URL.createObjectURL(file);
-      try{
-        const img = new Image();
-        img.src = url;
-        await img.decode();
-        let scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
-        const c = document.createElement("canvas");
-        c.width = c.height = 1;
-        const cx = c.getContext("2d");
-        const format = c.toDataURL("image/webp").startsWith("data:image/webp;") ? "image/webp" : "image/jpeg";
-        for(let attempt = 0; attempt < 5; attempt++){
-          c.width = Math.max(1, Math.round(img.naturalWidth * scale));
-          c.height = Math.max(1, Math.round(img.naturalHeight * scale));
-          if(format === "image/jpeg"){
-            cx.fillStyle = "#fff";
-            cx.fillRect(0, 0, c.width, c.height);
-          }
-          cx.drawImage(img, 0, 0, c.width, c.height);
-          for(const quality of [0.82, 0.68, 0.54]){
-            const blob = await new Promise(resolve => c.toBlob(resolve, format, quality));
-            if(blob?.size && blob.size <= maxBytes){
-              return await new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => resolve(reader.result);
-                reader.onerror = reject;
-                reader.readAsDataURL(blob);
-              });
-            }
-          }
-          scale *= 0.72;
-        }
-        return null;
-      }finally{
-        URL.revokeObjectURL(url);
-      }
+      const mod = await loadLazyModule("media-export.js");
+      return mod.shrinkImageFile(file, maxBytes);
     }
     function renderImageSettings(){
       const [key,label] = IMG_SLOTS.find(([id]) => id === imageSlot.value) || IMG_SLOTS[0];
       $("#imageSlotView").innerHTML = `
         <div class="imgset">
-          <img class="preview" src="${esc(state.images[key])}" alt="الصورة الحالية — ${label}" loading="lazy" decoding="async" />
+          <img class="preview" src="${esc(state.images[key])}" width="160" height="112" alt="${esc(imageAltForSrc(state.images[key], label))}" loading="lazy" decoding="async" />
           <div class="rowflex" style="margin-top:.6rem">
             <span class="upload-wrap btn"><span>📷 رفع صورة من جهازي</span><input type="file" accept="image/*" data-upload="${key}" aria-label="رفع ${label}" /></span>
           </div>
@@ -5298,7 +5272,7 @@ const APP_RELEASE = "2026.12.09.42";
           <div class="lib-grid">
             ${LIBRARY.map(l => {
               const selected = state.images[key] === l.src;
-              return `<button type="button" class="${selected ? "sel" : ""}" aria-pressed="${selected}" data-lib="${key}:${l.src}" title="${l.label}"><img src="${l.thumb || l.src}" loading="lazy" decoding="async" alt="${l.label}" /></button>`;
+              return `<button type="button" class="${selected ? "sel" : ""}" aria-pressed="${selected}" data-lib="${key}:${l.src}" title="${l.label}"><img src="${l.thumb || l.src}" width="80" height="64" loading="lazy" decoding="async" alt="${l.label}" /></button>`;
             }).join("")}
           </div>
         </div>`;
