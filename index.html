@@ -4,7 +4,9 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="alwird-release" content="2026.12.09.42" />
+    <meta name="alwird-release" content="2026.12.10.43" />
+    <meta name="description" content="الورد الخليلي — تطبيق ويب عربي مجاني لمتابعة الصلوات والسنن والأوراد اليومية وأذكار الصباح والمساء والقرآن الكريم والتقارير دون اتصال." />
+    <link rel="canonical" href="https://alaaahmedabdou.github.io/alwird/" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0b4f3a" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -21,7 +23,7 @@
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; }
       * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
       :root{
-        --bg:#f6f1e6; --surface:#fffdf6; --surface2:#efe8d8; --ink:#20302a; --muted:#5f6f66;
+        --bg:#f6f1e6; --surface:#fffdf6; --surface2:#efe8d8; --ink:#20302a; --muted:#536158;
         --green:#0b4f3a; --green2:#0e6a4e; --gold:#c19a2b; --gold-soft:#f3e5bd;
         --line:#ddd2ba; --danger:#b3402e; --warning:#765000; --status-danger:#963b31; --shadow:0 2px 10px rgba(60,50,20,.08);
         color-scheme: light;
@@ -29,14 +31,14 @@
       @media (prefers-color-scheme: dark){
         :root{
           --bg:#0d1712; --surface:#16241c; --surface2:#1d2f24; --ink:#ece5d1; --muted:#9db0a4;
-          --green:#1d7a58; --green2:#27936c; --gold:#d4af37; --gold-soft:#3a3520; --line:#33463a; --danger:#e07a63; --warning:#e5bf5c; --status-danger:#f08b7c; --shadow:0 2px 10px rgba(0,0,0,.35);
+          --green:#1d7a58; --green2:#3ec493; --gold:#d4af37; --gold-soft:#3a3520; --line:#33463a; --danger:#e07a63; --warning:#e5bf5c; --status-danger:#f08b7c; --shadow:0 2px 10px rgba(0,0,0,.35);
           color-scheme: dark;
         }
       }
-      html[data-theme="andalus"]{--bg:#f5efe2;--surface:#fcf8ee;--surface2:#eadfcd;--green:#6b4423;--green2:#8c5a32;--gold:#b8860b;--gold-soft:#f3e3b8;--line:#d8c8a8}
+      html[data-theme="andalus"]{--bg:#f5efe2;--surface:#fcf8ee;--surface2:#eadfcd;--muted:#4f5d55;--green:#6b4423;--green2:#734723;--gold:#b8860b;--gold-soft:#f3e3b8;--line:#d8c8a8}
       html[data-theme="haram"]{--bg:#fafaf8;--surface:#ffffff;--surface2:#f0efe9;--green:#1c4d3e;--green2:#256652;--gold:#c5a028;--gold-soft:#f7eed0;--line:#e2dfd5}
       html[data-theme="layl"]{--bg:#0f1722;--surface:#172233;--surface2:#1f2d42;--ink:#eef2f7;--muted:#9fb0c7;--green:#c9a227;--green2:#dfb93b;--gold:#e6c24a;--gold-soft:#2b3648;--line:#2d3d54;color-scheme:dark}
-      html[data-theme="rawdah"]{--bg:#edf4ef;--surface:#f8fcf9;--surface2:#dce9e0;--green:#0a422b;--green2:#115e3e;--gold:#b69121;--gold-soft:#e8e3c5;--line:#c3d6c8}
+      html[data-theme="rawdah"]{--bg:#edf4ef;--surface:#f8fcf9;--surface2:#dce9e0;--muted:#48564e;--green:#0a422b;--green2:#115e3e;--gold:#b69121;--gold-soft:#e8e3c5;--line:#c3d6c8}
       html[data-theme="ramadan"]{--bg:#0d1324;--surface:#151e36;--surface2:#1e2947;--ink:#f3ecd8;--muted:#a7b2cc;--green:#278c66;--green2:#31a87b;--gold:#e4be52;--gold-soft:#302b1b;--line:#2d3a5c;--shadow:0 4px 16px rgba(0,0,0,.45);color-scheme:dark}
       html[data-theme="ramadan"] .brand-profile{border-color:#e4be52;box-shadow:0 0 18px rgba(228,190,82,.25);background:linear-gradient(115deg,#121a33,#1e2a52 70%,#0b1021)}
       html[data-theme="ramadan"] .brand-profile::after{content:"✨ 🌙 🏮 ✨ 🌙 🏮 ✨";position:absolute;top:4px;left:10px;right:10px;text-align:center;font-size:.78rem;letter-spacing:.35rem;pointer-events:none;text-shadow:0 0 8px rgba(228,190,82,.85);z-index:2}
@@ -737,7 +739,7 @@
     <!-- ================= App ================= -->
     <div id="app" class="hidden">
       <div class="brand-profile">
-        <div class="portrait"><img id="bannerImg" src="data:," alt="فضيلة الشيخ صالح أبو خليل" /></div>
+        <div class="portrait"><img id="bannerImg" src="data:," width="400" height="500" alt="فضيلة الشيخ صالح أبو خليل" /></div>
         <div class="brand-copy"><small>الورد الخليلي</small><strong>مدد يا عم</strong><small class="ramadan-only">🌙 رمضان كريم — شهر القرآن والذكر</small></div>
       </div>
       <header class="topbar">
@@ -762,6 +764,7 @@
         <button data-tab="settings"><span class="app-icon ic-settings" aria-hidden="true"></span>الإعدادات</button>
       </nav>
 
+      <main id="mainContent">
       <!-- ===== Daily ===== -->
       <section class="page active" id="page-daily">
         <nav class="history-nav" aria-label="تاريخ التسجيل"><button type="button" class="btn ghost small" id="activeDayLabel" aria-haspopup="dialog"></button><button type="button" class="btn ghost small" id="openYesterday">امبارح</button></nav>
@@ -1166,17 +1169,17 @@
       <section class="page" id="page-about">
         <div class="card about-copy">
           <div class="rowflex" style="justify-content:space-between"><h2>📖 عن الورد الخليلي</h2><button class="btn ghost small" id="aboutBack" type="button">رجوع للإعدادات</button></div>
-          <img class='about-section-image' src='images/sheikh-mosque.jpg' alt='فضيلة الشيخ صالح أبو خليل في المسجد' loading='lazy' decoding='async' />
+          <img class='about-section-image' src='images/sheikh-mosque.jpg' width='506' height='346' alt='فضيلة الشيخ صالح أبو خليل في المسجد' loading='lazy' decoding='async' />
           <h3>يعني إيه ورد؟</h3>
           <p>الورد هو ما يداوم عليه المسلم من ذكرٍ وطاعة، وقليله الدائم أحبُّ إلى الله من كثيره المنقطع. التطبيق يساعدك على متابعة أورادك وأعمالك اليومية وتسجيلها، مع بقاء كل بياناتك على جهازك الخاص.</p>
         </div>
         <div class="card about-copy">
-          <img class='about-section-image' src='images/about-hadra.jpg' alt='حلقة الحضرة والذكر' loading='lazy' decoding='async' />
+          <img class='about-section-image' src='images/about-hadra.webp' width='605' height='330' alt='حلقة الحضرة والذكر' loading='lazy' decoding='async' />
           <h3>عن الطريقة الخليلية</h3>
           <p>الطريقة الخليلية طريقة صوفية سنية نشأت في محافظة الشرقية بمصر، تقوم على التمسك بالكتاب والسنة ولزوم الجماعة، والمحافظة على أذكار وأوراد يومية موزعة على أوقات الصلاة، تشمل الاستغفار، والصلاة على النبي ﷺ، والتهليل («لا إله إلا الله»)، ومجالس الذكر والإنشاد.</p>
         </div>
         <div class="card about-copy">
-          <img class='about-section-image' src='images/sheikh-portrait.jpg' alt='العارف بالله سيدي الشيخ صالح أحمد الشافعي أبو خليل' loading='lazy' decoding='async' />
+          <img class='about-section-image' src='images/sheikh-portrait.webp' width='400' height='500' alt='العارف بالله سيدي الشيخ صالح أحمد الشافعي أبو خليل' loading='lazy' decoding='async' />
           <h3>العارف بالله سيدي الشيخ صالح أحمد الشافعي أبو خليل</h3>
           <p>هو الإمام الجليل، العالم الأزهري، وارث البيت الخليلي المحمدي، صاحب العلم الغزير، ممن شهد لهم أكابر العلماء بالعلم والولاية. ينتهي نسبه إلى الإمام الحسين، ويسعى العلماء الأكابر إلى زيارته والاجتماع به. هدى الله على يديه ملايين القلوب، وشهدت الطريقة الخليلية في عهده أكبر الفتوح.</p>
           <p>أخذ رضي الله عنه العهد على مريديه بالطاعة ولزوم الجماعة واتباع الشريعة السمحة، وأمرهم بالذكر والصلاة على النبي ﷺ قدر طاقتهم، وبخدمة الفقراء والمساكين، وتجنب المعاصي والبعد عن المنهيات.</p>
@@ -1476,7 +1479,7 @@
           <div class="card">
             <h2>📲 التطبيق وبياناتي على موبايلي</h2>
             <p class="hint rowflex">
-              <span>إصدار التطبيق <bdi dir="ltr">2026.12.09.42</bdi></span>
+              <span>إصدار التطبيق <bdi dir="ltr">2026.12.10.43</bdi></span>
               <span>تنزيل الواجهة حوالي <bdi dir="ltr" id="appInterfaceDownloadKb">285</bdi> كيلوبايت</span>
             </p>
             <p class="hint">تقدير لأول فتح للصفحة والكود والخط والصورة الافتراضية، قبل الملفات الإضافية للأوفلاين.</p>
@@ -1545,6 +1548,7 @@
           </div>
         </div>
       </section>
+      </main>
     </div>
 
     <!-- notifications popover -->
@@ -1607,7 +1611,7 @@
           </div>
         </div>
         <div id="khatamPanelFormula" role="tabpanel" aria-labelledby="khatamTabFormula" tabindex="0">
-          <img id="khatamImgView" src="data:," alt="صورة فضيلة الشيخ صالح أبو خليل" />
+          <img id="khatamImgView" src="data:," width="400" height="300" alt="صورة فضيلة الشيخ صالح أبو خليل" loading="lazy" decoding="async" />
           <div class="formula" id="khatamTextView" tabindex="0"></div>
         </div>
       </div>
@@ -1619,7 +1623,7 @@
           <h3 id="fawatihTitle" style="margin:0">صيغة الفواتح</h3>
           <button class="iconbtn" id="fawatihClose" aria-label="إغلاق">✕</button>
         </div>
-        <img id="fawatihImgView" src="data:," alt="صورة فضيلة الشيخ صالح أبو خليل" />
+        <img id="fawatihImgView" src="data:," width="400" height="300" alt="صورة فضيلة الشيخ صالح أبو خليل" loading="lazy" decoding="async" />
         <div class="formula" id="fawatihTextView" tabindex="0"></div>
       </div>
     </dialog>
@@ -1629,7 +1633,7 @@
           <h3 id="adhkarModalTitle" style="margin:0">أذكار الصباح</h3>
           <button class="iconbtn" id="adhkarClose" aria-label="إغلاق">✕</button>
         </div>
-        <img id="adhkarImgView" src="data:," alt="صورة فضيلة الشيخ صالح أبو خليل" />
+        <img id="adhkarImgView" src="data:," width="400" height="300" alt="صورة فضيلة الشيخ صالح أبو خليل" loading="lazy" decoding="async" />
         <div class="formula" id="adhkarTextView" tabindex="0"></div>
         <div class="rowflex" style="margin-top:.6rem;justify-content:flex-end">
            <button type="button" class="btn small" id="adhkarDoneBtn" disabled>أتممت الأذكار ✓</button>
@@ -1692,7 +1696,7 @@
           <h2 id="wardReaderTitle">قراءة الورد</h2>
           <button class="btn ghost" id="wardReaderClose" type="button">إغلاق</button>
         </div>
-        <img class="ward-reader-portrait" src="images/sheikh-dua.jpg" alt="فضيلة الشيخ صالح أبو خليل" loading="lazy" decoding="async" />
+        <img class="ward-reader-portrait" src="images/sheikh-dua.jpg" width="400" height="300" alt="فضيلة الشيخ صالح أبو خليل" loading="lazy" decoding="async" />
         <div class="ward-reader-end">
           <button class="btn ghost" id="wardReaderSize" type="button" aria-pressed="false" disabled>خط أكبر</button>
         </div>
@@ -1744,7 +1748,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=2026.12.09.42" defer></script>
+    <script src="app.js?v=2026.12.10.43" defer></script>
   </body>
 </html>
 

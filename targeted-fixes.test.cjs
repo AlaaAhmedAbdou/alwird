@@ -31,7 +31,9 @@ test("a repeated mood tap preserves the note and timeline days are buttons", () 
 
 test("tree uses per-counter recorded days and can drop the unavailable image", () => {
   assert.match(section("    function renderMonthlyTree()", "    function moodReportModel("), /dhikrPeriodTotals\(dhLog, id,/);
-  assert.match(section('    $("#saveTreeImage").addEventListener', '    $("#reportPeriod")'), /catch[^\n]*\{[^\n]*image\.remove\(/);
+  const mediaExport = fs.readFileSync(__dirname + "/modules/media-export.js", "utf8");
+  assert.match(section('    $("#saveTreeImage").addEventListener', '    $("#reportPeriod")'), /exportTreePng/);
+  assert.match(mediaExport, /catch[^\n]*\{[^\n]*image\.remove\(/);
 });
 
 test("level reads do not update state and accept the remembered level", () => {

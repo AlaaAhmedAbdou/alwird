@@ -1,15 +1,18 @@
-const APP_RELEASE = "2026.12.09.42";
+const APP_RELEASE = "2026.12.10.43";
 const CACHE_PREFIX = "alwird-v";
-const CACHE = CACHE_PREFIX + "91";
+const CACHE = CACHE_PREFIX + "92";
 const HOME = new URL("index.html", self.registration.scope).href;
 const CORE_ASSETS = ["manifest.webmanifest", "app.js", "wird-texts.json", "fonts/Amiri-Regular.ttf", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 const RELEASE_ASSETS = new Set(["app.js", "wird-texts.json"]);
 const releaseAssetURL = path => new URL(path + "?v=" + APP_RELEASE, self.registration.scope).href;
 const BACKGROUND_ASSETS = [
   "quran-simple.txt",
+  "modules/media-export.js?v=" + APP_RELEASE,
+  "modules/quran-loader.js?v=" + APP_RELEASE,
+  "modules/agenda-view.js?v=" + APP_RELEASE,
   "images/wird-tree-bg.webp",
-  "images/library-1.jpg", "images/library-2.webp", "images/library-3.webp", "images/library-4.webp", "images/library-5.webp",
-  "images/about-hadra.jpg", "images/hadra-art.jpg", "images/sheikh-dua.jpg", "images/sheikh-blue.jpg", "images/sheikh-portrait.jpg", "images/sheikh-mosque.jpg"
+  "images/library-1.webp", "images/library-1.jpg", "images/library-2.webp", "images/library-3.webp", "images/library-4.webp", "images/library-5.webp",
+  "images/about-hadra.webp", "images/about-hadra.jpg", "images/hadra-art.jpg", "images/sheikh-dua.jpg", "images/sheikh-blue.webp", "images/sheikh-portrait.webp", "images/sheikh-mosque.jpg"
 ];
 
 // The published file uses LF; a Windows checkout may use CRLF.
