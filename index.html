@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="alwird-release" content="2026.12.10.45" />
+    <meta name="alwird-release" content="2026.12.10.46" />
     <meta name="description" content="الورد الخليلي — تطبيق ويب عربي مجاني لمتابعة الصلوات والسنن والأوراد اليومية وأذكار الصباح والمساء والقرآن الكريم والتقارير دون اتصال." />
     <link rel="canonical" href="https://alaaahmedabdou.github.io/alwird/" />
     <meta name="color-scheme" content="light dark" />
@@ -1023,6 +1023,30 @@
           <button type="button" id="reportTabDetails" role="tab" aria-selected="false" aria-controls="reportPanelDetails" tabindex="-1">التقارير التفصيلية</button>
         </div>
         <div id="reportPanelHistory" role="tabpanel" aria-labelledby="reportTabHistory" tabindex="0">
+          <div class="card" id="monthlyTreeCard">
+            <div class="tree-heading">
+              <h2>🌳 شجرة الورد الشهرية</h2>
+              <input type="month" id="treeMonth" aria-label="شهر الشجرة" />
+            </div>
+            <div id="monthlyTreeWrap"></div>
+            <button type="button" class="btn ghost small" id="saveTreeImage">حفظ صورة الشجرة</button>
+            <p class="hint">الأوراق تمثل الفروض الخمسة الفعلية، والثمرة للورد، والزهرة للقرآن. الأخضر والذهبي والوردي للمنجز، والأصفر الهادئ لما فات، والأبيض لما لم يأتِ بعد، والسماوي للعذر. اضغط على أي غصن لتفاصيل اليوم.</p>
+            <details class="tree-details" id="treeMonthDetails">
+              <summary>تطوّر أيام الشهر وخريطة المواظبة</summary>
+              <h3>تطوّر الإنجاز يوم بيوم</h3>
+              <div id="dashboardTrend"></div>
+              <h3>خريطة المواظبة</h3>
+              <p id="dashboardStreak" class="hint"></p>
+              <div id="dashboardHeat"></div>
+            </details>
+          </div>
+          <div class="card" id="weeklyDiagnosisCard">
+            <div class="rowflex" style="justify-content:space-between;align-items:baseline">
+              <h2 style="margin:0">🧭 تشخيص التزامك</h2>
+              <span class="hint" id="diagConsistencyBadge"></span>
+            </div>
+            <div id="weeklyDiagnosisBody"></div>
+          </div>
           <div class="card report-quick-bar">
             <button type="button" class="btn gold small" id="openAchievementsBtn">🏆 إنجازاتي والشارات</button>
             <button type="button" class="btn ghost small" id="openYesterdayFromReports">تصحيح ورد امبارح</button>
@@ -1036,30 +1060,6 @@
               <button class="btn small" type="submit">حفظ تصحيح امبارح</button>
             </form>
           </details>
-          <div class="card" id="weeklyDiagnosisCard">
-            <div class="rowflex" style="justify-content:space-between;align-items:baseline">
-              <h2 style="margin:0">🧭 تشخيص التزامك</h2>
-              <span class="hint" id="diagConsistencyBadge"></span>
-            </div>
-            <div id="weeklyDiagnosisBody"></div>
-          </div>
-          <div class="card" id="monthlyTreeCard">
-            <div class="tree-heading">
-              <h2>🌳 شجرة الورد الشهرية</h2>
-              <input type="month" id="treeMonth" aria-label="شهر الشجرة" />
-            </div>
-            <div id="monthlyTreeWrap"></div>
-            <button type="button" class="btn ghost small" id="saveTreeImage">حفظ صورة الشجرة</button>
-            <p class="hint">الأوراق تمثل الفروض الخمسة الفعلية، والثمرة للورد، والزهرة للقرآن (مع تقريب تلقائي للأيام القديمة). السماوي يدل على العذر. اضغط على أي غصن لتفاصيل اليوم.</p>
-            <details class="tree-details" id="treeMonthDetails">
-              <summary>تطوّر أيام الشهر وخريطة المواظبة</summary>
-              <h3>تطوّر الإنجاز يوم بيوم</h3>
-              <div id="dashboardTrend"></div>
-              <h3>خريطة المواظبة</h3>
-              <p id="dashboardStreak" class="hint"></p>
-              <div id="dashboardHeat"></div>
-            </details>
-          </div>
           <div class="card">
             <h2>📊 ملخص ومقارنة الفترات</h2>
             <div class="rowflex">
@@ -1498,7 +1498,7 @@
           <div class="card">
             <h2>📲 التطبيق وبياناتي على موبايلي</h2>
             <p class="hint rowflex">
-              <span>إصدار التطبيق <bdi dir="ltr">2026.12.10.45</bdi></span>
+              <span>إصدار التطبيق <bdi dir="ltr">2026.12.10.46</bdi></span>
               <span>تنزيل الواجهة حوالي <bdi dir="ltr" id="appInterfaceDownloadKb">290</bdi> كيلوبايت</span>
             </p>
             <p class="hint">تقدير لأول فتح للصفحة والكود والخط والصورة الافتراضية، قبل الملفات الإضافية للأوفلاين.</p>
@@ -1787,7 +1787,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=2026.12.10.45" defer></script>
+    <script src="app.js?v=2026.12.10.46" defer></script>
   </body>
 </html>
 
