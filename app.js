@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.10.46";
+const APP_RELEASE = "2026.12.11.47";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -2963,6 +2963,7 @@ const APP_RELEASE = "2026.12.10.46";
       }
       const verse = quranText.children[low];
       if(!verse) return;
+      state.quran.lastSurah = openSurah;
       (state.quran.positions ||= {})[openSurah] = Number(verse.dataset.ayah);
       saveDataSoon();
     }
@@ -2994,10 +2995,19 @@ const APP_RELEASE = "2026.12.10.46";
         });
         quranText.replaceChildren(fragment);
         openSurah = number;
+        state.quran.lastSurah = number;
         const position = Number(state.quran.positions?.[number]) || 1;
         const verse = quranText.children[position - 1];
+        const scrollToVerse = () => {
+          if(!verse || openSurah !== number) return;
+          quranText.scrollTop = Math.max(0, verse.getBoundingClientRect().top - quranText.getBoundingClientRect().top + quranText.scrollTop);
+        };
         quranText.scrollTop = 0;
-        if(verse) quranText.scrollTop = verse.getBoundingClientRect().top - quranText.getBoundingClientRect().top;
+        if(verse){
+          scrollToVerse();
+          requestAnimationFrame(scrollToVerse);
+        }
+        saveDataSoon();
         const daily = quranReaderMode && wardEnabled("quran");
         const status = quranSurahResult(state.quran, number);
         $("#quranActions").classList.toggle("hidden", !daily);
@@ -3037,7 +3047,9 @@ const APP_RELEASE = "2026.12.10.46";
       quranReaderMode = daily;
       quranShortcutSurah = daily && list.includes(shortcutSurah) ? shortcutSurah : null;
       const pending = daily && list.find(n => quranSurahResult(state.quran,n) !== "done");
-      const first = quranShortcutSurah || pending || list[0] || 1;
+      const savedLast = Number(state.quran.lastSurah);
+      const validLast = Number.isInteger(savedLast) && savedLast >= 1 && savedLast <= 114 ? savedLast : 0;
+      const first = quranShortcutSurah || (restricted ? (pending || list[0] || 1) : (validLast || pending || list[0] || 1));
       $("#surahSearch").value = "";
       $("#surahSelect").innerHTML = surahOptions();
       $("#surahSelect").value = first;
@@ -3588,14 +3600,6 @@ const APP_RELEASE = "2026.12.10.46";
       const day = todayKey();
       if(state.gam.msgSeen === day) return;
       renderDailyQuote(progressParts().pct, $("#welcomeQuoteText"), $("#welcomeQuoteSrc"), null, day);
-      try{
-        const treeMonth = $("#treeMonth");
-        if(treeMonth) treeMonth.value = day.slice(0, 7);
-        renderMonthlyTree();
-        const srcSvg = $("#monthlyTreeWrap svg");
-        const dst = $("#welcomeTreeWrap");
-        if(srcSvg && dst) dst.replaceChildren(srcSvg.cloneNode(true));
-      }catch(e){}
       try{ modal.showModal(); }catch(e){}
     }
     function closeDailyWelcomeModal(openReports = false){
@@ -4170,6 +4174,21 @@ const APP_RELEASE = "2026.12.10.46";
         return `<g ${control} transform="translate(${cx},${cy}) scale(1.1)"><rect x="-12" y="-36" width="24" height="49" fill="transparent"/><path d="M0,12 Q-2,-8 0,-34" stroke="#6e4524" stroke-width="1.6" fill="none" stroke-linecap="round"/>${leaves}${fruit}${flower}</g>`;
       }).join("");
       const avgPct = activeDays ? Math.round(totalScore / activeDays) : 0;
+      const kpiBox = $("#treePeriodKpis");
+      if(kpiBox){
+        try{
+          const liveNowPct = Number(progressParts().pct) || 0;
+          const fin = state.finishedDays || [];
+          const wtd = reportProgressModel("weekly", today, fin, liveNowPct).summary.average;
+          const mtd = reportProgressModel("monthly", today, fin, liveNowPct).summary.average;
+          const ytd = reportProgressModel("yearly", today, fin, liveNowPct).summary.average;
+          const pctLabel = v => v == null ? "—" : fmt(v) + "٪";
+          kpiBox.innerHTML =
+            `<div class="tree-kpi"><span class="tk-lbl">الأسبوع حتى اليوم</span><span class="tk-val">${pctLabel(wtd)}</span></div>` +
+            `<div class="tree-kpi main"><span class="tk-lbl">الشهر حتى اليوم</span><span class="tk-val">${pctLabel(mtd)}</span></div>` +
+            `<div class="tree-kpi"><span class="tk-lbl">السنة حتى اليوم</span><span class="tk-val">${pctLabel(ytd)}</span></div>`;
+        }catch(e){}
+      }
       const light = Math.min(1,avgPct / 100);
       const haloR = (22 + light * 36).toFixed(1), haloOp = (light * .68).toFixed(2);
       let ptsAvg = 0, ptsTotal = 0, ptsRec = 0;
@@ -7092,13 +7111,17 @@ const APP_RELEASE = "2026.12.10.46";
         else if(m === 12 && day >= 10 && day <= 13) season = {t:"🎉 عيد أضحى مبارك · تقبل الله منا ومنكم", s:"أيام عيد وتكبير — كل عام وأنتم بخير"};
         else if(m === 12 && day >= 1 && day <= 9) season = {t:"✨ العشر الأوائل من ذي الحجة · اليوم " + fmt(day), s: day === 9 ? "يوم عرفة — صيامه يكفّر سنتين" : "خير أيام الدنيا — أكثروا من التكبير والذكر"};
         else if(day === 1 && m !== 1) season = {t:"🌙 غُرّة وهلال شهر " + mName, s:"اللهم أهله علينا باليُمن والإيمان والسلامة والإسلام"};
-        if(!season){
-          const dow = cityDate.getDay();
-          if(dow === 4 || dow === 5){
-            const times = pt || getTodayPrayerTimes(d);
-            const afterMaghrib = wall.hour * 60 + wall.minute >= (times?.maghrib ?? 1080);
-            if((dow === 4 && afterMaghrib) || (dow === 5 && !afterMaghrib)){
-              season = {t:dow === 4 ? "🌿 ليلة الجمعة المباركة" : "🌿 يوم الجمعة المبارك", s:"أكثروا من الصلاة على النبي ﷺ"};
+        const dow = cityDate.getDay();
+        if(dow === 4 || dow === 5){
+          const times = pt || getTodayPrayerTimes(d);
+          const afterMaghrib = wall.hour * 60 + wall.minute >= (times?.maghrib ?? 1080);
+          if((dow === 4 && afterMaghrib) || (dow === 5 && !afterMaghrib)){
+            const friTitle = dow === 4 ? "🌿 ليلة الجمعة المباركة" : "🌿 يوم الجمعة المبارك";
+            const friSub = "أكثروا من الصلاة على النبي ﷺ";
+            if(!season){
+              season = {t:friTitle, s:friSub};
+            } else {
+              season = {t:season.t + " · " + friTitle, s:season.s + " · " + friSub};
             }
           }
         }

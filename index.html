@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="alwird-release" content="2026.12.10.46" />
+    <meta name="alwird-release" content="2026.12.11.47" />
     <meta name="description" content="الورد الخليلي — تطبيق ويب عربي مجاني لمتابعة الصلوات والسنن والأوراد اليومية وأذكار الصباح والمساء والقرآن الكريم والتقارير دون اتصال." />
     <link rel="canonical" href="https://alaaahmedabdou.github.io/alwird/" />
     <meta name="color-scheme" content="light dark" />
@@ -241,6 +241,11 @@
       .tree-heading{display:flex;align-items:center;justify-content:space-between;gap:.4rem;flex-wrap:wrap;margin-bottom:.4rem}
       #monthlyTreeCard h2{font-size:1.15rem;margin:0}
       #treeMonth{width:auto;min-width:0;max-width:100%}
+      .tree-kpi-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin:.35rem 0 .6rem}
+      .tree-kpi{border:1px solid var(--line);border-radius:12px;padding:.45rem .35rem;background:var(--surface2);text-align:center}
+      .tree-kpi.main{background:var(--gold-soft);border-color:var(--gold)}
+      .tree-kpi .tk-lbl{display:block;font-size:.72rem;color:var(--muted);font-weight:700;line-height:1.3}
+      .tree-kpi .tk-val{display:block;font-size:1.15rem;font-weight:900;color:var(--green2);margin-top:.1rem}
       #monthlyTreeWrap{max-width:420px;margin-inline:auto;border:1px solid var(--line);border-radius:16px;overflow:hidden}
       #saveTreeImage{display:block;margin:.55rem auto}
       .report-quick-bar{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
@@ -1028,6 +1033,7 @@
               <h2>🌳 شجرة الورد الشهرية</h2>
               <input type="month" id="treeMonth" aria-label="شهر الشجرة" />
             </div>
+            <div class="tree-kpi-strip" id="treePeriodKpis" aria-label="نسب الالتزام حتى اليوم"></div>
             <div id="monthlyTreeWrap"></div>
             <button type="button" class="btn ghost small" id="saveTreeImage">حفظ صورة الشجرة</button>
             <p class="hint">الأوراق تمثل الفروض الخمسة الفعلية، والثمرة للورد، والزهرة للقرآن. الأخضر والذهبي والوردي للمنجز، والأصفر الهادئ لما فات، والأبيض لما لم يأتِ بعد، والسماوي للعذر. اضغط على أي غصن لتفاصيل اليوم.</p>
@@ -1498,7 +1504,7 @@
           <div class="card">
             <h2>📲 التطبيق وبياناتي على موبايلي</h2>
             <p class="hint rowflex">
-              <span>إصدار التطبيق <bdi dir="ltr">2026.12.10.46</bdi></span>
+              <span>إصدار التطبيق <bdi dir="ltr">2026.12.11.47</bdi></span>
               <span>تنزيل الواجهة حوالي <bdi dir="ltr" id="appInterfaceDownloadKb">290</bdi> كيلوبايت</span>
             </p>
             <p class="hint">تقدير لأول فتح للصفحة والكود والخط والصورة الافتراضية، قبل الملفات الإضافية للأوفلاين.</p>
@@ -1751,16 +1757,12 @@
     <dialog class="day-dialog" id="dailyWelcomeModal" aria-labelledby="dailyWelcomeTitle">
       <div class="modal-box welcome-modal-box">
         <div class="rowflex" style="justify-content:space-between">
-          <h3 id="dailyWelcomeTitle" style="margin:0">🌅 رسالة اليوم وشجرتك</h3>
+          <h3 id="dailyWelcomeTitle" style="margin:0">🌅 رسالة اليوم</h3>
           <button type="button" class="iconbtn" id="dailyWelcomeClose" aria-label="إغلاق">✕</button>
         </div>
         <div class="welcome-quote-box">
           <div class="today-message-head"><b>📜 رسالة اليوم</b><span class="quote-src" id="welcomeQuoteSrc"></span></div>
           <p class="quote-text" id="welcomeQuoteText"></p>
-        </div>
-        <div>
-          <p class="hint" style="margin:0 0 .35rem;text-align:center">🌳 لمحة من شجرة وردك هذا الشهر</p>
-          <div class="welcome-tree-preview" id="welcomeTreeWrap"></div>
         </div>
         <div class="rowflex" style="justify-content:space-between">
           <button type="button" class="btn gold" id="welcomeStartBtn" style="flex:1">ابدأ يومي ✓</button>
@@ -1787,7 +1789,7 @@
       </div>
     </div>
 
-    <script src="app.js?v=2026.12.10.46" defer></script>
+    <script src="app.js?v=2026.12.11.47" defer></script>
   </body>
 </html>
 

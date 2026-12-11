@@ -111,7 +111,9 @@ test("season banner lives inside brand-profile, dailyWelcomeModal exists, and Ba
   const topbarStart = html.indexOf('<header class="topbar">');
   const brandBlock = html.slice(brandStart, topbarStart);
   assert(brandBlock.includes('id="ramadanBanner"'), "ramadanBanner should be inside brand-profile");
-  assert(html.includes('id="dailyWelcomeModal"') && html.includes('id="welcomeTreeWrap"') && html.includes('id="welcomeStartBtn"'));
+  assert(html.includes('id="dailyWelcomeModal"') && !html.includes('id="welcomeTreeWrap"') && html.includes('id="welcomeStartBtn"'));
+  assert(html.includes('id="treePeriodKpis"'));
+  assert(app.includes('state.quran.lastSurah = openSurah') && app.includes('state.quran.lastSurah = number'));
 
   // Verify shallow mobile Back stack logic in recordNavigation
   const navStart = app.indexOf("    let navSession = null");
