@@ -151,3 +151,13 @@ test("P1 markup is present in index.html without P2 focus mode", () => {
   assert(html.includes('id="gamiConsistencyChip"'));
   assert(!html.includes('id="dailyFocusModeToggle"'));
 });
+
+test("weekly Quran reading tip follows the profile's chosen goal without changing the score", () => {
+  for (const [readMode, expected] of [[undefined, /آيات/], ["ayah", /آيات/], ["surah", /سور/], ["both", /آيات وسور/]]) {
+    const env = makeEnv({ quran: { readMode } }, "2026-12-09", [{key:"q_read", value:1, target:4}], 25);
+    const q = env.computeWeeklyDiagnosis("2026-12-09").pillars.find(p => p.id === "quran");
+    assert.match(q.tip, expected);
+    assert.doesNotMatch(q.tip, /صفحة|صفحتين/);
+    assert.equal(q.w7.rate, 25);
+  }
+});

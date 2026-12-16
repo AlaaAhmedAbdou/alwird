@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.16.48";
+const APP_RELEASE = "2026.12.16.49";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -4026,9 +4026,14 @@ const APP_RELEASE = "2026.12.16.48";
         });
       }
       if(secOn("quran") && actOn("q_read")){
+        const readMode = state.quran?.readMode;
         pillarsDef.push({
           id:"quran", label:"القرآن",
-          tip:"خفّف ورد القراءة اليومي لصفحة أو صفحتين ثابتتين الأسبوع ده عشان ترجع المواظبة.",
+          tip:({
+            ayah:"خفّف هدف القراءة لعدد آيات تقدر تثبت عليه كل يوم الأسبوع ده.",
+            surah:"اختار سور تقدر تثبت على قراءتها كل يوم الأسبوع ده.",
+            both:"اختار عدد آيات وسور تقدر تثبت على قراءتهم كل يوم الأسبوع ده."
+          })[readMode === "surah" || readMode === "both" ? readMode : "ayah"],
           dayFraction: day => {
             if(isOzrDay(day, today)) return null;
             const res = reportWorkDay(day, {key:"q_read", label:"قراءة القرآن", wardKey:"quran"}, records, today);
