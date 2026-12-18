@@ -1,5 +1,5 @@
     "use strict";
-const APP_RELEASE = "2026.12.16.49";
+const APP_RELEASE = "2026.12.18.50";
     const $ = s => document.querySelector(s);
     const $$ = s => Array.from(document.querySelectorAll(s));
     const fmt = n => Number(n).toLocaleString("ar-EG");
@@ -2350,7 +2350,9 @@ const APP_RELEASE = "2026.12.16.49";
         retry.hidden = false;
         return;
       }
-      const paragraphs = wardText.split(/\r?\n[ \t]*\r?\n+/);
+      // Decorative elongation is display-only; keep runs that carry vowel marks.
+      const displayWardText = wardText.replace(/ـ+(\p{M})?/gu, (run, mark) => mark ? run : "");
+      const paragraphs = displayWardText.split(/\r?\n[ \t]*\r?\n+/);
       view.innerHTML = paragraphs.map(paragraph => `<p>${esc(paragraph.trim()).replace(/\r?\n/g, "<br>")}</p>`).join("");
       status.textContent = "";
       view.hidden = false;
